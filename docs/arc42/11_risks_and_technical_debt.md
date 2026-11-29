@@ -15,7 +15,7 @@ prioritization require maintainer review._
 
 | ID | Item | Evidence / consequence | Suggested follow-up |
 |---|---|---|---|
-| R-4 | Default SNOMED and FHIR providers depend on remote endpoints | `extension/src/config/terminology-config.js`; adapters | Define host-level proxy, authentication, timeout, retry, and offline behavior |
+| R-4 | Server-backed SNOMED CT and FHIR providers, once configured, depend on remote endpoints | `extension/src/config/terminology-config.js`; adapters | Define host-level proxy, authentication, timeout, retry, and offline behavior |
 | R-5 | Browser CORS and remote availability can prevent searches | README and adapter transport design | Use a same-origin proxy or consumer-supplied `fetchFn`; document deployment expectations |
 | R-6 | Eagerly bundled FHIR package resources increase startup and application size | ADR-0002; generated HL7 JSON resource | Revisit lazy loading or curated subsets without breaking zero-configuration defaults |
 | R-7 | External terminology licensing and version selection are deployment concerns | package-backed FHIR resources and provider configuration | Maintain explicit package/version inventories and consumer governance |

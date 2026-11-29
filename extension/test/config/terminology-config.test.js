@@ -118,6 +118,147 @@ describe('default terminology configuration matrix', () => {
     ]);
   });
 
+  describe('dynamic loader and SNOMED CT', () => {
+    const SNOMED_SYSTEM = 'http://snomed.info/sct';
+    const OTHER_SYSTEM = 'http://example.org/CodeSystem/local';
+
+    function createLoaderFetch() {
+      return vi.fn(async (url) => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          entry: [{
+            resource: {
+              url: new URL(url).searchParams.get('url'),
+              title: 'Loaded system',
+              version: 'http://snomed.info/sct/900000000000207008/version/20260101'
+            }
+          }]
+        })
+      }));
+    }
+
+    function createLoaderServices(config, fetchFn = createLoaderFetch()) {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      return {
+        fetchFn,
+        services: createDefaultTerminologyServices({
+          serverConfig: { fhirBaseUrl: 'https://fhir.example.test/fhir' },
+          enablePackageDefaults: false,
+          packageAutoDiscovery: false,
+          fetchFn,
+          ...config
+        })
+      };
+    }
+
+    it.each([
+      [ 'a server without an edition', {} ],
+      [ 'enableSnomed: false', { enableSnomed: false, snomedConfig: { edition: '11000274103' } } ],
+      [
+        'disabledProviderIds: [snomed-ct]',
+        { disabledProviderIds: [ 'snomed-ct' ], snomedConfig: { edition: '11000274103' } }
+      ]
+    ])('does not load SNOMED CT dynamically with %s', async (_label, config) => {
+      const { services, fetchFn } = createLoaderServices(config);
+      const { terminologyRegistry, terminologyProviderLoader } = services;
+
+      await expect(terminologyProviderLoader.ensureProvider(SNOMED_SYSTEM))
+        .rejects.toThrow(/SNOMED CT is not loaded dynamically/);
+
+      const results = await terminologyProviderLoader.preload([ SNOMED_SYSTEM, OTHER_SYSTEM ]);
+
+      expect(results.map(result => result.status)).toEqual([ 'rejected', 'fulfilled' ]);
+      expect(terminologyRegistry.findProviderBySystem(SNOMED_SYSTEM)).toBeFalsy();
+      expect(terminologyRegistry.findProviderBySystem(OTHER_SYSTEM)).toBeTruthy();
+      // Only the other code system was requested from the server.
+      expect(fetchFn.mock.calls.map(([ url ]) => new URL(url).searchParams.get('url')))
+        .toEqual([ OTHER_SYSTEM ]);
+    });
+
+    it.each([
+      'http://snomed.info/sct/11000274103',
+      'http://snomed.info/sct/11000274103/version/20260815',
+      'http://snomed.info/sct?fhir_vs',
+      ' http://snomed.info/sct '
+    ])('does not load the SNOMED CT URI "%s" dynamically', async (systemUri) => {
+      const { services, fetchFn } = createLoaderServices({});
+
+      await expect(services.terminologyProviderLoader.ensureProvider(systemUri))
+        .rejects.toThrow(/SNOMED CT is not loaded dynamically/);
+      expect(fetchFn).not.toHaveBeenCalled();
+    });
+
+    // One services instance per URI: the mocked server gives every code
+    // system the same title, and with it the same provider id.
+    it.each([
+      'http://snomed.info/sctx',
+      'http://snomed.info/id/1',
+      'http://snomed.info.example.org/sct'
+    ])('loads "%s", which only resembles the SNOMED CT URI, from the server', async (systemUri) => {
+      const { services, fetchFn } = createLoaderServices({});
+
+      const provider = await services.terminologyProviderLoader.ensureProvider(systemUri);
+
+      expect(provider.systemUri).toBe(systemUri);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      const requestUrl = new URL(fetchFn.mock.calls[0][0]);
+      expect(requestUrl.pathname).toBe('/fhir/CodeSystem');
+      expect(requestUrl.searchParams.get('url')).toBe(systemUri);
+    });
+
+    it('warns once on the console when it rejects SNOMED CT', async () => {
+      // `warnOnce` remembers its messages per module instance.
+      vi.resetModules();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const freshConfigModule = await import('../../src/config/terminology-config.js');
+      const { terminologyProviderLoader } = freshConfigModule.createDefaultTerminologyServices({
+        serverConfig: { fhirBaseUrl: 'https://fhir.example.test/fhir' },
+        enablePackageDefaults: false,
+        packageAutoDiscovery: false,
+        fetchFn: createLoaderFetch()
+      });
+
+      await expect(terminologyProviderLoader.ensureProvider(SNOMED_SYSTEM)).rejects.toThrow();
+      await expect(terminologyProviderLoader.ensureProvider(SNOMED_SYSTEM)).rejects.toThrow();
+
+      // The same configuration also warns that SNOMED CT is disabled.
+      const loaderWarnings = warn.mock.calls
+        .map(([message]) => message)
+        .filter(message => message.includes('SNOMED CT is not loaded dynamically'));
+      expect(loaderWarnings).toHaveLength(1);
+    });
+
+    it('returns the default SNOMED CT provider when an edition is configured', async () => {
+      const { services, fetchFn } = createLoaderServices({ snomedConfig: { edition: '11000274103' } });
+
+      const provider = await services.terminologyProviderLoader.ensureProvider(SNOMED_SYSTEM);
+
+      expect(provider.id).toBe('snomed-ct');
+      expect(fetchFn).not.toHaveBeenCalled();
+    });
+
+    it('leaves the decision to a loadProvider of the host', async () => {
+      const hostProvider = {
+        id: 'host-snomed',
+        displayName: 'Host SNOMED CT',
+        systemUri: SNOMED_SYSTEM,
+        capabilities: { search: true }
+      };
+      const loadProvider = vi.fn(async () => hostProvider);
+      const { services } = createLoaderServices({ loaderConfig: { loadProvider } });
+
+      await expect(services.terminologyProviderLoader.ensureProvider(SNOMED_SYSTEM))
+        .resolves.toBe(hostProvider);
+      expect(loadProvider).toHaveBeenCalledWith(
+        SNOMED_SYSTEM,
+        'https://fhir.example.test/fhir',
+        expect.any(Function)
+      );
+    });
+  });
+
   it('snomedConfig.edition pins search, lookup and stored version to that edition', async () => {
     const fetchFn = vi.fn(async () => ({
       ok: true,
@@ -315,6 +456,21 @@ describe('default terminology configuration matrix', () => {
     expect(() => createSnomedEditionUri('11000274103', '2026-08-15')).toThrow(/YYYYMMDD/);
     expect(createSnomedEditionUri('900000000000207008'))
       .toBe('http://snomed.info/sct/900000000000207008');
+  });
+
+  it('rejects a SNOMED CT edition given as a number, which loses digits above 2^53', () => {
+    // 900000000000207008 as a number literal is already 900000000000207000.
+    expect(() => createSnomedEditionUri(900000000000207008)).toThrow(/given as a string/);
+    expect(() => createSnomedEditionUri(11000274103)).toThrow(/given as a string/);
+    expect(() => createSnomedEditionUri(undefined)).toThrow(/given as a string/);
+    expect(() => createDefaultTerminologyConfig({
+      ...LICENSED_SERVER_CONFIG,
+      enableFhirDefaults: false,
+      enablePackageDefaults: false,
+      packageAutoDiscovery: false,
+      loaderConfig: false,
+      snomedConfig: { edition: 900000000000207008 }
+    })).toThrow(/given as a string/);
   });
 
   it('accepts an explicit SNOMED CT value set instead of an edition', async () => {

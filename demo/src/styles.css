@@ -78,8 +78,9 @@ body {
   white-space: nowrap;
 }
 
-/* The subtitle gives way first (ellipsis), so the longer German texts never
- * push the example picker and the XML buttons out of the viewport. */
+/* The subtitle gives way first (ellipsis), so the longer German texts do not
+ * push the example picker and the XML buttons out of the viewport. Below
+ * 760px the header wraps instead (see the media query further down). */
 .app-header__subtitle {
   flex: 1 1 auto;
   min-width: 0;
@@ -117,6 +118,33 @@ body {
   background: var(--c-accent-dim);
   border-color: var(--c-accent);
   color: #fff;
+}
+
+/* Narrow viewports, also 200% zoom on a laptop: title and actions no longer
+ * fit on one line, even without the subtitle. The actions move to their own
+ * line and the example picker shrinks; the footer links wrap as well. */
+@media (max-width: 760px) {
+  .app-header {
+    flex-wrap: wrap;
+  }
+
+  .app-header__subtitle {
+    display: none;
+  }
+
+  .app-header__actions {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #sample-select {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+
+  .app-footer {
+    flex-wrap: wrap;
+  }
 }
 
 /* ─── Demo Non-Production & License Notice ──────────────── */
@@ -450,6 +478,12 @@ body {
 .license-dialog__body a:hover,
 .license-dialog__link:hover {
   color: var(--bpmn-accent-hover);
+}
+
+/* Long URIs and links break inside a narrow dialog instead of widening it. */
+.license-dialog__body code,
+.license-dialog__body a {
+  overflow-wrap: anywhere;
 }
 
 .license-dialog__body code {

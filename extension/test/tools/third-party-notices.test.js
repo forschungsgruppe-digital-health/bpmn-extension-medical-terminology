@@ -3,6 +3,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { EXCLUDED_HL7_CODE_SYSTEMS, getHl7ExclusionReason } from '../../src/providers/presets/hl7-exclusions.js';
+import {
+  HL7_PUBLISHER_PATTERN,
+  REVIEWED_COPYRIGHT_STATEMENTS,
+  REVIEWED_NON_HL7_CODE_SYSTEMS,
+  countConcepts,
+  getUnreviewedReason,
+  hashCopyrightStatement
+} from '../../../tools/hl7-review.mjs';
 
 // Keeps THIRD_PARTY_NOTICES.md, and the figures the READMEs and the licensing
 // page repeat from it, in step with what the package actually ships.
@@ -12,7 +20,6 @@ const read = file => readFileSync(join(repoRoot, file), 'utf8');
 const notices = read('extension/THIRD_PARTY_NOTICES.md');
 const packageJson = JSON.parse(read('extension/package.json'));
 const hl7CodeSystems = JSON.parse(read('extension/src/providers/presets/hl7-code-systems.json'));
-const generatorSource = read('tools/generate-hl7-code-systems.mjs');
 
 /** Documents that repeat figures or duties from THIRD_PARTY_NOTICES.md. */
 const DOCUMENTS = [
@@ -112,10 +119,10 @@ function loincFigures(text) {
 }
 
 function reviewedCopyrightStatements() {
-  const block = generatorSource.match(/const REVIEWED_COPYRIGHT_STATEMENTS = Object\.freeze\(\{([\s\S]*?)\n\}\);/);
-  if (!block) throw new Error('REVIEWED_COPYRIGHT_STATEMENTS not found in tools/generate-hl7-code-systems.mjs.');
-  return [...block[1].matchAll(/^\s*'([^']+)':/gm)].map(match => match[1]);
+  return Object.keys(REVIEWED_COPYRIGHT_STATEMENTS);
 }
+
+const bundledCodeSystem = url => hl7CodeSystems.find(candidate => candidate.url === url);
 
 describe('THIRD_PARTY_NOTICES.md', () => {
   const hl7 = section(notices, 'HL7 Terminology (THO)');
@@ -161,6 +168,125 @@ describe('THIRD_PARTY_NOTICES.md', () => {
       expect(codeSystem, url).toBeDefined();
       expect(codeSystem.copyright, url).toBeTruthy();
     }
+  });
+
+  it('names every bundled code system of another publisher that has concepts', () => {
+    // Reviewed code systems whose publisher is not HL7 and that carry content.
+    const thirdParty = Object.keys(REVIEWED_NON_HL7_CODE_SYSTEMS).filter(url => {
+      const codeSystem = bundledCodeSystem(url);
+      return codeSystem?.publisher?.trim() && countConcepts(codeSystem.concept) > 0;
+    });
+
+    expect(thirdParty.length).toBeGreaterThan(0);
+    for (const url of thirdParty) {
+      expect(notices, url).toContain(`\`${url}\``);
+    }
+  });
+
+  it('describes the code system of another publisher that has no copyright statement', () => {
+    const table = section(notices, 'Code system of another publisher without a copyright statement');
+    const rows = [...table.matchAll(/^\| `(https?:\/\/[^`]+)` \| ([^|]+) \| ([^|]+) \|$/gm)];
+    // Exactly the bundled code systems with a publisher other than HL7,
+    // concepts and no copyright statement.
+    const expected = hl7CodeSystems
+      .filter(codeSystem => codeSystem.publisher?.trim() && !HL7_PUBLISHER_PATTERN.test(codeSystem.publisher)
+        && countConcepts(codeSystem.concept) > 0 && !codeSystem.copyright)
+      .map(codeSystem => codeSystem.url);
+
+    expect(sorted(rows.map(row => row[1]))).toEqual(sorted(expected));
+
+    for (const [, url, publisher, content] of rows) {
+      const codeSystem = bundledCodeSystem(url);
+      expect(publisher, url).toContain(codeSystem.publisher.trim());
+      expect(content, url).toContain(`${countConcepts(codeSystem.concept)} concepts`);
+    }
+
+    // No legal basis is asserted for it without a source.
+    expect(table).not.toMatch(/public domain/i);
+
+    // The licensing page repeats the entry with the same figure.
+    const licensing = normalize(read('docs-site/src/content/docs/licensing.md'));
+    for (const [, url ] of rows) {
+      expect(licensing, url).toContain(
+        `(\`${url}\`, ${countConcepts(bundledCodeSystem(url).concept)} concepts)`
+      );
+    }
+  });
+
+  describe('review records of the generator', () => {
+    it('match the publisher, concepts and copyright statement of the bundled code systems', () => {
+      for (const [ url, review ] of Object.entries(REVIEWED_NON_HL7_CODE_SYSTEMS)) {
+        const codeSystem = bundledCodeSystem(url);
+        expect(codeSystem, url).toBeDefined();
+        expect((codeSystem.publisher || '').trim(), url).toBe(review.publisher);
+        expect(HL7_PUBLISHER_PATTERN.test(review.publisher), url).toBe(false);
+        if (review.concepts !== undefined) {
+          expect(countConcepts(codeSystem.concept), url).toBe(review.concepts);
+        }
+      }
+
+      for (const [ url, review ] of Object.entries(REVIEWED_COPYRIGHT_STATEMENTS)) {
+        const codeSystem = bundledCodeSystem(url);
+        expect(codeSystem, url).toBeDefined();
+        expect(hashCopyrightStatement(codeSystem.copyright), url).toBe(review.sha256);
+      }
+
+      expect(hl7CodeSystems.map(getUnreviewedReason).filter(Boolean)).toEqual([]);
+    });
+
+    it('record every placeholder that was reviewed as empty with its concept count', () => {
+      const empty = Object.entries(REVIEWED_NON_HL7_CODE_SYSTEMS)
+        .filter(([, review ]) => /without (publisher or )?concepts/.test(review.note));
+
+      expect(empty).toHaveLength(4);
+      expect(empty.every(([, review ]) => review.concepts === 0)).toBe(true);
+    });
+
+    it('stop a reviewed code system whose copyright statement changed', () => {
+      const url = 'http://terminology.hl7.org/CodeSystem/audit-event-type';
+      const codeSystem = bundledCodeSystem(url);
+
+      expect(getUnreviewedReason(codeSystem)).toBeNull();
+      // Line breaks alone are no change.
+      expect(getUnreviewedReason({ ...codeSystem, copyright: codeSystem.copyright.replace(/ /g, '\n  ') }))
+        .toBeNull();
+      expect(getUnreviewedReason({
+        ...codeSystem,
+        copyright: 'Copyright (c) 2027 Example Standards Body. All rights reserved.'
+      })).toBe('a copyright statement that changed since its review');
+      expect(getUnreviewedReason({ ...codeSystem, copyright: undefined }))
+        .toBe('a copyright statement that changed since its review');
+    });
+
+    it('stop a placeholder that was reviewed as empty and now has concepts', () => {
+      const url = 'http://terminology.hl7.org/CodeSystem/v3-ISO3166-1retired';
+      const codeSystem = bundledCodeSystem(url);
+
+      expect(getUnreviewedReason(codeSystem)).toBeNull();
+      expect(getUnreviewedReason({
+        ...codeSystem,
+        concept: [{ code: 'SYN-1', concept: [{ code: 'SYN-2' }] }]
+      })).toBe('2 concepts, reviewed with 0');
+    });
+
+    it('stop a reviewed code system whose publisher changed, and unknown ones as before', () => {
+      const url = 'http://terminology.hl7.org/CodeSystem/deviceassociation-relationship';
+      const codeSystem = bundledCodeSystem(url);
+
+      expect(getUnreviewedReason(codeSystem)).toBeNull();
+      expect(getUnreviewedReason({ ...codeSystem, publisher: 'Example Inc.' }))
+        .toBe('publisher "Example Inc.", reviewed as "none"');
+      // An HL7 publisher needs no record.
+      expect(getUnreviewedReason({ ...codeSystem, publisher: 'Health Level Seven International' })).toBeNull();
+
+      expect(getUnreviewedReason({ url: 'https://example.invalid/CodeSystem/new', publisher: 'Example Inc.' }))
+        .toBe('publisher "Example Inc."');
+      expect(getUnreviewedReason({
+        url: 'https://example.invalid/CodeSystem/new',
+        publisher: 'HL7 International',
+        copyright: 'Copyright Example Inc. All rights reserved.'
+      })).toBe('a copyright statement other than the THO CC0 boilerplate');
+    });
   });
 
   describe('SNOMED CT and LOINC identifiers in HL7 concepts', () => {

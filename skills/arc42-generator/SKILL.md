@@ -77,9 +77,12 @@ formal accepted ADRs in `docs/adr/`:
 - Provider building blocks are `TerminologyProvider`, `TerminologyRegistry`,
   `SnomedCtProvider`, `FhirProvider`, `StaticProvider`, `FallbackProvider`,
   Snowstorm/FHIR adapters, package presets, and package discovery.
-- The default configuration covers SNOMED, FHIR-hosted systems, and bundled
-  package-backed terminology. Preserve the distinction between a FHIR
-  terminology provider and the BPMN annotation model.
+- Without configuration the defaults register only the bundled
+  package-backed providers. SNOMED CT and the FHIR providers (LOINC,
+  ICD-10-GM, OPS, ATC) are defined but stay disabled until
+  `serverConfig.fhirBaseUrl` and, for SNOMED CT, an edition or Snowstorm
+  branch are set. Preserve the distinction between a FHIR terminology
+  provider and the BPMN annotation model.
 - The properties-panel integration is under
   `extension/src/properties-panel/`; the private integration app is under
   `demo/`.

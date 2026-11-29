@@ -158,20 +158,52 @@ export function renderThirdPartyLicenses(moduleIds) {
 }
 
 /**
+ * What the development server answers for `THIRD_PARTY_LICENSES.txt`. The
+ * file lists the packages of a finished bundle, which exists only after a
+ * build; without this answer the server would return the demo page itself.
+ */
+export const DEV_SERVER_NOTE = [
+  'Third-party software and content bundled in this demo',
+  '',
+  'This is the Vite development server. The list of bundled packages with',
+  'their licence texts is written by the production build:',
+  '',
+  '  npm run build                      writes demo/dist/THIRD_PARTY_LICENSES.txt',
+  '  npm run preview --workspace=demo   serves the built demo with that file',
+  ''
+].join('\n');
+
+/**
  * Vite plugin that writes `THIRD_PARTY_LICENSES.txt` next to the built demo,
- * covering every npm package that ends up in the bundle.
+ * covering every npm package that ends up in the bundle. On the development
+ * server the same path answers with a short note instead.
  *
  * @returns {import('vite').Plugin}
  */
 export function thirdPartyLicenses() {
   return {
     name: PLUGIN_NAME,
-    apply: 'build',
+    // Runs for builds only.
     generateBundle() {
       this.emitFile({
         type: 'asset',
         fileName: OUTPUT_FILE,
         source: renderThirdPartyLicenses(this.getModuleIds())
+      });
+    },
+    // Runs for the development server only; `vite preview` serves the built file.
+    configureServer(server) {
+      const paths = new Set([ `${server.config.base || '/'}${OUTPUT_FILE}`, `/${OUTPUT_FILE}` ]);
+
+      server.middlewares.use((request, response, next) => {
+        if (!paths.has(String(request.url || '').split(/[?#]/)[0])) {
+          next();
+          return;
+        }
+
+        response.statusCode = 200;
+        response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        response.end(DEV_SERVER_NOTE);
       });
     }
   };

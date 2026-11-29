@@ -419,11 +419,14 @@ again.
 
 The SNOMED provider uses the FHIR API of the configured server. It stays
 disabled until a server and either `snomedConfig.edition` (the module id of the
-edition, for example `11000274103` for the German National Edition or
-`900000000000207008` for the International Edition) or an explicit
+edition as a string, for example `'11000274103'` for the German National
+Edition or `'900000000000207008'` for the International Edition) or an explicit
 `snomedConfig.valueSetUri` are set, so a server can never silently answer from
-an edition you did not choose. Prefer `edition`, and configure only an edition
-your licence covers. The edition determines the value set
+an edition you did not choose. The dynamic loader of the default configuration
+does not load SNOMED CT either; a loader you build yourself with
+`createTerminologyServices` or `createFhirTerminologyProviderLoader` has no such
+rule unless you pass a `loadProvider` that applies it. Prefer `edition`, and
+configure only an edition your licence covers. The edition determines the value set
 (`http://snomed.info/sct/<edition>?fhir_vs`) and the `$lookup` version. If
 `valueSetUri` is an implicit SNOMED CT value set such as
 `http://snomed.info/sct/11000274103?fhir_vs`, `$lookup` uses the edition named
@@ -622,9 +625,9 @@ The built-in package providers remain available; configure
 Automatic discovery is deliberately limited to the package resources used by
 the four bundled presets: `hl7.terminology.r4`, the two selected IHE XDS
 CodeSystems from `de.ihe-d.terminology`, and the KDL CodeSystem from
-`dvmd.kdl.r4`. FHIR core and implementation-guide extension packages are
-dependencies of those packages, but are not imported, parsed, bundled, or
-registered as providers. Use `packageDiscovery.packages` for any other
+`dvmd.kdl.r4`. The FHIR core package (`hl7.fhir.r4.core`) is a dependency of
+those packages, but is not imported, parsed, bundled, or registered as a
+provider. Use `packageDiscovery.packages` for any other
 terminology package; explicit package discovery is not subject to this
 default allowlist.
 
@@ -724,9 +727,8 @@ export default defineConfig({
 
 The default plugin imports only the CodeSystems required by the bundled
 providers. It does not follow technical FHIR dependencies into the virtual
-module. In particular, it does not import `hl7.fhir.r4.core`,
-`hl7.fhir.uv.extensions.r4`, or unrelated resources from
-`de.ihe-d.terminology`.
+module. In particular, it does not import `hl7.fhir.r4.core` or unrelated
+resources from `de.ihe-d.terminology`.
 
 Applications that intentionally need another package can opt into it
 explicitly. Each explicit package entry supports the documented resource
@@ -749,7 +751,8 @@ export default defineConfig({
 });
 ```
 
-Enable discovery in the terminology services:
+Enable discovery in the terminology services. With the default plugin
+configuration, `packageAutoDiscovery: true` is enough:
 
 ```js
 createDefaultTerminologyServices({
@@ -757,10 +760,29 @@ createDefaultTerminologyServices({
 });
 ```
 
+`packageAutoDiscovery: true` applies the default allowlist to the plugin's
+registry: it registers only the default packages, so an explicit selection such
+as `my.terminology` does not become a provider. To register an explicit
+selection as it is, pass the registry yourself:
+
+```js
+import packages, { packageMetadata } from 'virtual:fdh-terminology-packages';
+
+createDefaultTerminologyServices({
+  packageAutoDiscovery: false,
+  packageDiscovery: {
+    enabled: true,
+    packages,
+    metadata: packageMetadata
+  }
+});
+```
+
 The plugin discovers installed FHIR terminology packages from the application's
 dependency graph and exposes them on
 `globalThis.__FDH_TERMINOLOGY_PACKAGES__`. The services create one provider
-per discovered package version. If npm has deduplicated equal direct and
+per registered package version (with `packageAutoDiscovery: true`, per default
+package version). If npm has deduplicated equal direct and
 transitive requirements, the registry contains one provider and emits the
 warning described above. Each provider searches only the CodeSystems from its
 own package version, so parallel versions remain independently searchable and
@@ -774,7 +796,8 @@ and the production build bundles it normally. Do not add that virtual module
 URI as an application script URL, pass it to `fetch()`, or import it from
 runtime-generated strings. It is an internal bundler module, not an HTTP
 resource, and package discovery does not create a CORS request. Applications
-only configure `terminologyVitePlugin` and use `packageAutoDiscovery`.
+configure `terminologyVitePlugin` and use `packageAutoDiscovery`, or import
+the module statically as shown above to register an explicit selection.
 
 The package names are explicit keys in `packages`; when parallel versions are
 provided manually, use version-qualified keys and matching metadata:
@@ -1035,7 +1058,8 @@ them.
 The package does bundle HL7 Terminology (CC0-1.0, without the third-party code systems
 SNODENT, ADA tooth codes, the NUCC taxonomy and the W3C colour codes; a few bundled code
 systems excerpt DICOM, ISO 21089, ASTM E1762 or IHE content and keep their copyright
-statements). It imports the IHE Deutschland XDS value sets, whose package declares no
+statements, and the bundled CMS Place of Service Codes come from another publisher
+without a copyright statement). It imports the IHE Deutschland XDS value sets, whose package declares no
 licence, and the KDL, which DVMD e.V. makes available under GPL-3.0-or-later (the
 package manifest declares none). The GPL covers only the KDL content; this package's
 own code is MIT-licensed. A bundler copies the KDL into your application together with

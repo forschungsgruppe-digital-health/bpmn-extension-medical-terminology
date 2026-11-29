@@ -96,6 +96,75 @@ describe('FallbackProvider', () => {
     warn.mockRestore();
   });
 
+  it('passes a cancelled primary search on without warning or fallback search', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      const controller = new AbortController();
+      const aborted = Object.assign(new Error('Terminology request was cancelled.'), { kind: 'aborted' });
+      const primary = createProvider({
+        search: vi.fn(async () => {
+          controller.abort();
+          throw aborted;
+        })
+      });
+      const fallback = createProvider({
+        search: vi.fn(async () => ({ concepts: [{ code: 'B2' }], total: 1 }))
+      });
+      const provider = new FallbackProvider({
+        id: 'dual-track',
+        primaryProvider: primary,
+        fallbackProvider: fallback
+      });
+
+      await expect(provider.search('b2', { signal: controller.signal }))
+        .rejects.toMatchObject({ kind: 'aborted' });
+      expect(fallback.search).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+
+      // A custom primary may throw the raw AbortError, without `kind`.
+      const rawController = new AbortController();
+      const rawAbort = new DOMException('The operation was aborted.', 'AbortError');
+      primary.search.mockImplementationOnce(async () => {
+        rawController.abort();
+        throw rawAbort;
+      });
+
+      await expect(provider.search('b2', { signal: rawController.signal })).rejects.toBe(rawAbort);
+      expect(fallback.search).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('still falls back with a warning when the primary search fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      const primary = createProvider({
+        search: vi.fn(async () => { throw new Error('primary unavailable'); })
+      });
+      const fallback = createProvider({
+        search: vi.fn(async () => ({ concepts: [{ code: 'B2' }], total: 1 }))
+      });
+      const provider = new FallbackProvider({
+        id: 'dual-track',
+        primaryProvider: primary,
+        fallbackProvider: fallback
+      });
+
+      await expect(provider.search('b2', { signal: new AbortController().signal }))
+        .resolves.toEqual({ concepts: [{ code: 'B2' }], total: 1 });
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('Primary provider "provider" failed during search'),
+        expect.any(Error)
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('reports remoteSearch when the primary or the fallback provider queries a server', () => {
     const local = () => createProvider();
     const server = () => createProvider({ sourceType: 'api' });

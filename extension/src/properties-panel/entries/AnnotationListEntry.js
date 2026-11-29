@@ -753,9 +753,16 @@ export function AnnotationListEntry(props) {
     closeForm();
   }, [bo]);
 
-  // A search scheduled while typing must not reach the server after the panel
-  // is gone.
-  useEffect(() => cancelScheduledSearch, []);
+  // A search scheduled or running while typing must not reach the server, or
+  // report an error, after the panel is gone. A host that delays requests
+  // itself (`serverSearchDebounceMs: 0` with a throttling `fetchFn`) can drop
+  // one only through the abort signal. The cleanup touches refs only.
+  useEffect(() => () => {
+    cancelScheduledSearch();
+    searchAbortController.current?.abort();
+    searchAbortController.current = null;
+    searchRequestSequence.current += 1;
+  }, []);
 
   useEffect(() => {
     if (!eventBus) return;
@@ -803,6 +810,12 @@ export function AnnotationListEntry(props) {
   const searchableProviders = getSearchableProviders();
   const providerGroups = getProviderGroups(searchableProviders);
   const hasSearchableProviders = searchableProviders.length > 0;
+  // A provider can be unregistered while it is selected. The render that
+  // follows still holds its id, and a <select> given a value without a
+  // matching option shows nothing at all; fall back to the placeholder.
+  const selectedProviderValue = searchableProviders.some(provider => provider.id === selectedProviderId)
+    ? selectedProviderId
+    : '';
   const activeSearchResult = searchResults[activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0] || null;
   const searchCompletion = getAutocompleteSuffix(searchTerm, activeSearchResult);
   const showSearchSuggestions = searchFocused && searchResults.length > 0;
@@ -975,7 +988,7 @@ export function AnnotationListEntry(props) {
                <label class="bio-properties-panel-label">Terminology</label>
                <select
                  class="bio-properties-panel-input"
-                 value=${selectedProviderId}
+                 value=${selectedProviderValue}
                  onChange=${handlePreset}
                  onKeyDownCapture=${!selectedProviderId ? handleSubmitOnTab : undefined}
                >

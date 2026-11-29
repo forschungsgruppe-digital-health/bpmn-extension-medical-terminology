@@ -493,7 +493,8 @@ describe('setupLiveSearch with the demo page', () => {
     expect(isShown(overlay())).toBe(false);
     expect(isShown(licence())).toBe(true);
     expect(licence().hasAttribute('inert')).toBe(false);
-    expect(banner().hasAttribute('inert')).toBe(false);
+    // The licence dialog underneath is still open and keeps the page inert.
+    expect(banner().hasAttribute('inert')).toBe(true);
     expect(document.activeElement).toBe(link);
 
     open();
@@ -511,6 +512,8 @@ describe('setupLiveSearch with the demo page', () => {
     // With the consent dialog closed, Escape reaches the licence dialog again.
     pressEscape();
     expect(isShown(licence())).toBe(false);
+    expect(banner().hasAttribute('inert')).toBe(false);
+    expect(all('body > [inert]')).toEqual([]);
 
     await flush();
     expect(controller.isActive()).toBe(false);

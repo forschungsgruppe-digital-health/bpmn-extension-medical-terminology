@@ -16,6 +16,7 @@ import {
 import {
   filterDefaultPackageRegistry
 } from '../services/PackageDiscoveryDefaults.js';
+import { loadCodeSystemFromFhir } from '../services/FhirCodeSystemLoader.js';
 import { createTerminologyModule, createTerminologyServices } from '../services/TerminologyServices.js';
 
 // No terminology server is preconfigured. SNOMED CT, LOINC, ICD-10-GM, OPS and
@@ -47,6 +48,8 @@ const DEFAULT_SNOMED_FHIR_EXPAND_PARAMETERS = Object.freeze({
 });
 
 const SNOMED_SYSTEM_URI = 'http://snomed.info/sct';
+// The SNOMED CT system URI itself, or any URI below it.
+const SNOMED_URI_PATTERN = /^http:\/\/snomed\.info\/sct(?:[/?#]|$)/;
 const SNOMED_MODULE_ID_PATTERN = /^\d{6,18}$/;
 const SNOMED_RELEASE_VERSION_PATTERN = /^\d{8}$/;
 // Implicit SNOMED CT value set of one edition, optionally of one release:
@@ -146,7 +149,17 @@ function filterDisabled(providers, disabledProviderIds) {
  * @returns {string}
  */
 export function createSnomedEditionUri(edition, editionVersion) {
-  const moduleId = String(edition ?? '').trim();
+  // Module ids have up to 18 digits. As a number, an id above 2^53 such as
+  // 900000000000207008 is silently rounded, so only strings are accepted.
+  if (typeof edition !== 'string') {
+    throw new Error(
+      'SNOMED CT edition must be a module id given as a string, for example "11000274103" ' +
+      '(German National Edition) or "900000000000207008" (International Edition). ' +
+      `Got ${edition === null ? 'null' : typeof edition}; a number loses digits above 2^53.`
+    );
+  }
+
+  const moduleId = edition.trim();
 
   if (!SNOMED_MODULE_ID_PATTERN.test(moduleId)) {
     throw new Error(
@@ -391,6 +404,35 @@ function createDefaultSnomedProvider(snomedConfig, serverConfig, fetchFn) {
   throw new Error(
     `Unsupported SNOMED transport "${transport}". Expected "fhir" or "snowstorm".`
   );
+}
+
+/**
+ * `loadProvider` of the default dynamic loader. It loads any code system from
+ * the configured FHIR server, except SNOMED CT: a provider loaded that way
+ * names no edition, so the server would answer from its default edition.
+ * SNOMED CT is searchable only through the default `snomed-ct` provider, which
+ * needs `snomedConfig.edition` or a Snowstorm `branch`, or through a provider
+ * the host registers. The loader returns either of them before it gets here.
+ * A host's own `loaderConfig.loadProvider` replaces this function.
+ *
+ * @param {string} systemUri
+ * @param {string} fhirBaseUrl
+ * @param {typeof fetch} [fetchFn]
+ * @returns {Promise<FhirProvider>}
+ */
+async function loadDefaultProvider(systemUri, fhirBaseUrl, fetchFn) {
+  if (SNOMED_URI_PATTERN.test(String(systemUri ?? '').trim())) {
+    const message =
+      'SNOMED CT is not loaded dynamically: a provider loaded without an edition would be answered ' +
+      "from the server's default edition. Set snomedConfig.edition to the module id of the edition " +
+      'covered by your licence, for example "11000274103" (German National Edition), set ' +
+      'snomedConfig.branch for Snowstorm, or register your own SNOMED CT provider.';
+
+    warnOnce(`[terminology] ${message}`);
+    throw new Error(message);
+  }
+
+  return loadCodeSystemFromFhir(systemUri, fhirBaseUrl, fetchFn);
 }
 
 export function createDefaultServerConfig(serverConfig = {}) {
@@ -662,7 +704,10 @@ export function createDefaultTerminologyConfig(config = {}) {
       : {
         fhirBaseUrl: resolvedServerConfig.fhirBaseUrl,
         ...(fetchFn ? { fetchFn } : {}),
-        ...loaderConfig
+        ...loaderConfig,
+        // The edition gate of the default SNOMED CT provider also holds for
+        // the loader; a host's own `loadProvider` wins.
+        loadProvider: loaderConfig?.loadProvider || loadDefaultProvider
       }
   };
 }

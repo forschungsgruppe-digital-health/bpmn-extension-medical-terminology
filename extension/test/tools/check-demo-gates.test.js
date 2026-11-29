@@ -329,6 +329,139 @@ describe('demo build gates', () => {
     expect(checkDemoGates(root).errors).toEqual([]);
   });
 
+  it.each([
+    [
+      "an escaped quote ('') in a single-quoted flow value",
+      [
+        'jobs:',
+        '  build:',
+        '    steps:',
+        '      - name: Build',
+        "        env: { NOTE: 'it''s # fine', VITE_FHIR_BASE_URL: https://terminology.example.org/fhir }",
+        '        run: npm run build'
+      ],
+      5
+    ],
+    [
+      "an escaped quote ('') in a single-quoted run value",
+      [
+        'jobs:',
+        '  build:',
+        '    steps:',
+        "      - run: 'echo ''a # b''; VITE_FHIR_BASE_URL=https://terminology.example.org/fhir npm run build'"
+      ],
+      4
+    ],
+    [
+      "the shell idiom '\\''",
+      [
+        'jobs:',
+        '  build:',
+        '    steps:',
+        '      - run: |',
+        "          echo 'It'\\''s build # 2'; VITE_FHIR_BASE_URL=https://terminology.example.org/fhir npm run build"
+      ],
+      5
+    ],
+    [
+      'a command substitution in backticks',
+      [
+        'jobs:',
+        '  build:',
+        '    steps:',
+        '      - run: |',
+        '          echo `echo a # b`; VITE_FHIR_BASE_URL=https://terminology.example.org/fhir npm run build'
+      ],
+      5
+    ],
+    [
+      'a parameter expansion',
+      [
+        'jobs:',
+        '  build:',
+        '    steps:',
+        '      - run: |',
+        '          x=${v:- #x}; VITE_FHIR_BASE_URL=https://terminology.example.org/fhir npm run build'
+      ],
+      5
+    ],
+    [
+      'a JavaScript template literal',
+      [
+        'jobs:',
+        '  build:',
+        '    steps:',
+        '      - uses: actions/github-script@v7',
+        '        with:',
+        '          script: |',
+        "            const t = `a # b`; core.exportVariable('VITE_FHIR_BASE_URL', 'https://terminology.example.org/fhir')"
+      ],
+      7
+    ],
+    [
+      'a JavaScript string with an escaped quote',
+      [
+        'jobs:',
+        '  build:',
+        '    steps:',
+        '      - uses: actions/github-script@v7',
+        '        with:',
+        '          script: |',
+        "            const t = 'it\\'s # x'; core.exportVariable('VITE_FHIR_BASE_URL', 'https://terminology.example.org/fhir')"
+      ],
+      7
+    ]
+  ])('does not take a # inside %s for a comment that hides an assignment', (_, lines, errorLine) => {
+    write(`${workflowsDir}/pages.yml`, `${lines.join('\n')}\n`);
+
+    expect(checkDemoGates(root).errors.map(error => error.split(': ')[0])).toEqual([
+      `${workflowsDir}/pages.yml:${errorLine}`
+    ]);
+  });
+
+  it.each([
+    [ 'a double-quoted } in a parameter expansion', 'echo ${V:-"}"} "x # y"' ],
+    [ 'double-quoted braces in a parameter expansion', 'echo ${P:-"{}"} "x # y"' ],
+    [ 'a single-quoted } in a parameter expansion', "echo ${V:-'}'} 'x # y'" ],
+    [ 'a GitHub expression with a {0} placeholder', "echo ${{ format('{0}', github.sha) }} 'a # b'" ],
+    [ 'a GitHub expression string inside shell quotes', "echo '${{ format(' # ') }}'" ],
+    [ 'an escaped space before the #', 'echo a\\ #b' ],
+    [ 'quotes nested in a quoted command substitution', 'echo "$(echo "a # b")"' ],
+    [ 'an ANSI-C string with an escaped quote', "echo $'it\\'s # x'" ],
+    [ 'quotes nested in a quoted parameter expansion', 'echo "${V:-"x # y"}"' ],
+    [ 'quotes nested in quoted backticks', 'echo "a `echo "b # c"` d"' ]
+  ])('finds the assignment on a run line after %s', (_, command) => {
+    write(`${workflowsDir}/pages.yml`, runStep([
+      `${command}; VITE_FHIR_BASE_URL=https://terminology.example.org/fhir npm run build`
+    ]));
+
+    expect(checkDemoGates(root).errors.map(error => error.split(': ')[0])).toEqual([
+      `${workflowsDir}/pages.yml:9`
+    ]);
+  });
+
+  it('still removes real comments after quotes, expansions and escapes', () => {
+    write(`${workflowsDir}/pages.yml`, [
+      'jobs:',
+      '  build:',
+      '    steps:',
+      "      - env: { NOTE: 'it''s fine' } # VITE_FHIR_BASE_URL: https://terminology.example.org/fhir",
+      '        run: |',
+      "          echo 'It'\\''s build' # VITE_FHIR_BASE_URL=x",
+      '          echo `date` # VITE_FHIR_BASE_URL=x',
+      // An escaped quote opens no string, so the shell reads a comment here.
+      '          echo \\"quoted # VITE_FHIR_BASE_URL=x',
+      '          echo "${GITHUB_REF#refs/heads/}" ${GITHUB_SHA:0:7} # VITE_FHIR_BASE_URL=x',
+      '          echo ${{ github.sha }} # VITE_SNOMED_EDITION=1',
+      // A } inside the quotes of an expression or an expansion closes nothing.
+      "          echo ${{ format('refs/heads/{0}', github.sha) }} # VITE_FHIR_BASE_URL=x",
+      '          echo ${V:-"}"} # VITE_FHIR_BASE_URL=x',
+      ''
+    ].join('\n'));
+
+    expect(checkDemoGates(root).errors).toEqual([]);
+  });
+
   it('still checks the run script after a name or description block', () => {
     write(`${workflowsDir}/pages.yml`, [
       'jobs:',

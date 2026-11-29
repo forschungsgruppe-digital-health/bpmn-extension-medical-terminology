@@ -76,7 +76,12 @@ wide. The complete clinical data remains in `mt:`.
 ## Scenario 4 — Serialize and check a roundtrip
 
 The demo uses `modeler.saveXML({ format: true })` for its XML preview and
-download. The conformance tool performs the same operation without a modeler:
+download and passes the result through `addTerminologyNotices`
+(`demo/src/terminology-notices.js`). That step inserts one XML comment with
+the notices of the code systems the diagram uses; the comment carries no
+clinical semantics, and bpmn-js drops it on the next import. The conformance
+tool serializes without a modeler and works on the raw serialization, without
+that comment:
 
 1. Discover `.bpmn` files under `examples/valid/` and `docs/`.
 2. Parse each file with `mt` registered.

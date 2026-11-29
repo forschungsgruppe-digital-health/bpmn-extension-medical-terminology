@@ -1,3 +1,5 @@
+import { inertBackground, restoreFocus } from './modal.js';
+
 export const LICENSE_NOTICE_ACK_KEY = 'fdh-demo-license-notice-ack-v4';
 export const REPO_MAINPAGE_URL =
   'https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
@@ -44,6 +46,9 @@ export function setupLicenseNotice({
   }
 
   let acknowledged = isLicenseNoticeAcknowledged(storage);
+  // Set while the dialog is open: undoes the inert background.
+  let restoreBackground = null;
+  let lastFocus = null;
 
   // The page labels the button in both languages (`[data-accept-label]`
   // variants "accept" and "close"); without them, plain English text.
@@ -61,6 +66,20 @@ export function setupLicenseNotice({
   }
 
   function openDialog({ requireAck = false } = {}) {
+    // Already open: keep the opener and the background this dialog made inert.
+    if (restoreBackground) {
+      return;
+    }
+
+    lastFocus = doc.activeElement;
+    // The consent dialogs open on top of this one (its "details and consent"
+    // links), so their overlays must stay usable. Once open, they make this
+    // dialog inert in turn.
+    restoreBackground = inertBackground(
+      doc,
+      overlay,
+      node => node.classList.contains('license-overlay')
+    );
     overlay.classList.remove('license-overlay--hidden');
     if (closeButton) {
       closeButton.hidden = requireAck;
@@ -78,6 +97,17 @@ export function setupLicenseNotice({
       markLicenseNoticeAcknowledged(storage);
     }
     overlay.classList.add('license-overlay--hidden');
+
+    // Not open: the page starts with the dialog shown, and an acknowledged
+    // visit only hides it. Focus stays where it is.
+    if (!restoreBackground) {
+      return;
+    }
+
+    restoreBackground();
+    restoreBackground = null;
+    restoreFocus(doc, lastFocus, [ 'btn-license-notice' ]);
+    lastFocus = null;
   }
 
   acceptButton.addEventListener('click', () => {

@@ -1,8 +1,9 @@
 import { UI_LANGUAGES } from './i18n.js';
 
 /**
- * Focus and modality helpers shared by the demo's consent dialogs (live
- * search, SNOMED CT unlock).
+ * Focus and modality helpers shared by the demo's dialogs: the licence
+ * notice and the consent dialogs that can open on top of it (live search,
+ * SNOMED CT unlock).
  */
 
 // Controls that can hold keyboard focus inside a language variant.
@@ -28,11 +29,13 @@ function shownLanguage(doc) {
  *
  * @param {Document} doc
  * @param {Element} overlay
+ * @param {(node: Element) => boolean} [keep] - Elements to leave as they are,
+ *   such as the overlays of dialogs that open on top of this one.
  * @returns {() => void} Restores the elements this call made inert.
  */
-export function inertBackground(doc, overlay) {
+export function inertBackground(doc, overlay, keep) {
   const nodes = [ ...(doc.body?.children ?? []) ]
-    .filter(node => node !== overlay && !node.hasAttribute('inert'));
+    .filter(node => node !== overlay && !node.hasAttribute('inert') && !keep?.(node));
 
   for (const node of nodes) {
     node.setAttribute('inert', '');

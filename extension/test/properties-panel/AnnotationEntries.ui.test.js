@@ -2217,6 +2217,203 @@ describe('terminology properties panel UI', () => {
       expect(search).toHaveBeenCalledTimes(1);
       expect(search).toHaveBeenCalledWith('Med', 'kdl', expect.anything());
     });
+
+    function createPendingSearch() {
+      const pending = [];
+      const search = vi.fn((term, id, options) => new Promise((resolve, reject) => {
+        pending.push({ term, options, resolve, reject });
+      }));
+
+      return { pending, search };
+    }
+
+    it('sends nothing when the field is cleared before the delay ends', async () => {
+      const { search, type } = await openSearch();
+
+      type('stage');
+      await advance(100);
+      type('');
+      await advance(1000);
+
+      expect(search).not.toHaveBeenCalled();
+    });
+
+    it('drops shown results when the term shrinks below the minimum length', async () => {
+      const { view, input, type } = await openSearch();
+
+      type('stage');
+      await advance(300);
+      expect(view.container.querySelectorAll('.search-suggestion')).toHaveLength(1);
+
+      type('st');
+      expect(view.container.querySelectorAll('.search-suggestion')).toHaveLength(0);
+      expect(view.container.textContent).not.toContain('(searching...)');
+
+      fireEvent.keyDown(input, { key: 'Enter' });
+      await advance(1000);
+
+      expect(view.container.querySelectorAll('.selected-coding')).toHaveLength(0);
+      expect(screen.getByText('Enter at least 3 characters to search LOINC.')).toBeTruthy();
+    });
+
+    it('aborts the waiting and the running search when the term shrinks below the minimum length', async () => {
+      const { pending, search } = createPendingSearch();
+      const { view, type } = await openSearch({ search });
+
+      // A search that still waits for the delay.
+      type('stage');
+      await advance(100);
+      type('st');
+      await advance(1000);
+
+      expect(search).not.toHaveBeenCalled();
+      expect(view.container.textContent).not.toContain('(searching...)');
+
+      // A search that is already running.
+      type('stage');
+      await advance(300);
+      expect(pending).toHaveLength(1);
+      expect(view.container.textContent).toContain('(searching...)');
+
+      type('st');
+
+      expect(pending[0].options.signal.aborted).toBe(true);
+      expect(view.container.textContent).not.toContain('(searching...)');
+    });
+
+    it('ignores a stale result or cancellation that arrives while the next term still waits', async () => {
+      const { pending, search } = createPendingSearch();
+      const errorListener = vi.fn();
+      const { context, view, type } = await openSearch({ search });
+      context.eventBus.on('medicalTerminology.error', errorListener);
+
+      type('stage');
+      await advance(300);
+      type('stage group');
+      await advance(100);
+      expect(pending).toHaveLength(1);
+
+      await act(async () => {
+        pending[0].resolve({ items: [{ ...SEARCH_RESULTS.loinc[1] }] });
+      });
+
+      expect(view.container.querySelector('.search-suggestion')).toBeNull();
+
+      await advance(200);
+      expect(pending).toHaveLength(2);
+      type('stage group x');
+      await advance(100);
+
+      await act(async () => {
+        pending[1].reject(new TerminologyRequestError('aborted', { kind: 'aborted' }));
+      });
+
+      expect(errorListener).not.toHaveBeenCalled();
+      expect(view.container.querySelector('.bio-properties-panel-error')).toBeNull();
+      expect(view.container.querySelector('.search-suggestion')).toBeNull();
+    });
+
+    it('keeps the minimum length for an accepted suggestion', async () => {
+      const search = vi.fn(async () => ({
+        items: [{ code: '2744-1', display: 'pH', system: 'http://loinc.org' }]
+      }));
+      const { input, type } = await openSearch({ search });
+
+      type('stage');
+      await advance(300);
+      expect(search).toHaveBeenCalledTimes(1);
+
+      fireEvent.keyDown(input, { key: 'ArrowRight' });
+      await advance(1000);
+
+      expect(search).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Enter at least 3 characters to search LOINC.')).toBeTruthy();
+    });
+
+    it('aborts a search that a throttling fetch still holds back when the panel closes', async () => {
+      // A host may move the delay into its own `fetchFn`; then only the
+      // abort signal can drop the request.
+      const { pending, search } = createPendingSearch();
+      const { view, type } = await openSearch({
+        search,
+        config: { serverSearchDebounceMs: 0, serverSearchMinLength: 3 }
+      });
+
+      type('stage');
+      await flush();
+      expect(pending).toHaveLength(1);
+      expect(pending[0].options.signal.aborted).toBe(false);
+
+      view.unmount();
+
+      expect(pending[0].options.signal.aborted).toBe(true);
+    });
+
+    it('aborts the running search when the panel closes and reports no error for it', async () => {
+      const { pending, search } = createPendingSearch();
+      const errorListener = vi.fn();
+      const { context, view, type } = await openSearch({ search });
+      context.eventBus.on('medicalTerminology.error', errorListener);
+
+      type('stage');
+      await advance(300);
+      expect(pending).toHaveLength(1);
+
+      view.unmount();
+      expect(pending[0].options.signal.aborted).toBe(true);
+
+      await act(async () => {
+        pending[0].reject(new TerminologyRequestError('aborted', { kind: 'aborted' }));
+      });
+      await advance(1000);
+
+      expect(errorListener).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a provider unregistered while it is selected', () => {
+    function createProvider(id, displayName, sourceType) {
+      return {
+        id,
+        displayName,
+        systemUri: `https://example.invalid/${id}`,
+        sourceType,
+        capabilities: { search: true },
+        search: async () => ({ items: [] })
+      };
+    }
+
+    it.each([
+      [ 'the only server provider', [ 'api-a' ], 'api-a' ],
+      [ 'one of two server providers', [ 'api-a', 'api-b' ], 'api-a' ],
+      [ 'a package provider', [ 'api-a' ], 'package-a' ]
+    ])('shows the placeholder again after %s is removed', async (_label, apiIds, selectedId) => {
+      const { TerminologyRegistry } = await import('../../src/core/TerminologyRegistry.js');
+      const registry = new TerminologyRegistry();
+
+      registry.register(createProvider('package-a', 'Package A', 'package'));
+      registry.register(createProvider('package-b', 'Package B', 'package'));
+      apiIds.forEach(id => registry.register(createProvider(id, id.toUpperCase(), 'api')));
+
+      const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+      setServices(context, { terminologyRegistry: registry });
+      const view = render(h(AnnotationListEntry, { element: context.element }));
+      const select = () => getControlByLabel(view.container, 'Terminology');
+
+      fireEvent.click(screen.getByText('+ Add annotation'));
+      fireEvent.change(select(), { target: { value: selectedId } });
+      await waitFor(() => expect(select().value).toBe(selectedId));
+      expect(findLabel(view.container, 'Search')).toBeTruthy();
+
+      await act(async () => {
+        registry.unregister(selectedId);
+      });
+
+      await waitFor(() => expect(findLabel(view.container, 'Search')).toBeUndefined());
+      expect(Array.from(select().options).map(option => option.value)).not.toContain(selectedId);
+      expect(select().selectedIndex).toBe(0);
+      expect(select().value).toBe('');
+    });
   });
 
   describe('results hidden by the provider (filteredOut)', () => {
@@ -2477,9 +2674,13 @@ async function addAnnotationToElement(context, elementId, config) {
   view.unmount();
 }
 
-function getControlByLabel(container, labelText) {
-  const label = Array.from(container.querySelectorAll('label'))
+function findLabel(container, labelText) {
+  return Array.from(container.querySelectorAll('label'))
     .find((node) => node.textContent.trim().startsWith(labelText));
+}
+
+function getControlByLabel(container, labelText) {
+  const label = findLabel(container, labelText);
 
   if (!label) {
     throw new Error(`Could not find label: ${labelText}`);

@@ -223,11 +223,14 @@ lines.push('## Lazy provider loader');
 lines.push('');
 if (config.loaderConfig === false) {
   lines.push('Disabled by default, because no terminology server is configured. It is enabled with');
-  lines.push('`serverConfig.fhirBaseUrl` or an explicit `loaderConfig.fhirBaseUrl`.');
+  lines.push('`serverConfig.fhirBaseUrl` or an explicit `loaderConfig.fhirBaseUrl`. It does not load');
+  lines.push('SNOMED CT (`http://snomed.info/sct`): that needs `snomedConfig.edition` or a Snowstorm');
+  lines.push('`branch`, unless you supply your own `loaderConfig.loadProvider`.');
 } else {
   lines.push('| Setting | Default |');
   lines.push('| --- | --- |');
   for (const [key, value] of Object.entries(config.loaderConfig || {})) {
+    if (typeof value === 'function') continue;
     lines.push(`| \`${key}\` | ${code(value)} |`);
   }
 }

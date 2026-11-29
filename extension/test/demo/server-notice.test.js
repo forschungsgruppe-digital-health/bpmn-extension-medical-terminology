@@ -310,9 +310,17 @@ describe('demo terminology server notice', () => {
 
     expect(isShown(snomedItem)).toBe(true);
     expect(visibleText(snomedItem)).toContain('(edition 11000274103, release 20260815)');
-    expect(visibleText(snomedItem)).toContain('You unlocked it with a self-declaration');
+    // The recap names both alternatives of the first statement (own licence
+    // or end user under one), not only the licence holder.
+    expect(visibleText(snomedItem)).toContain(
+      'You unlocked it with a self-declaration that you hold such a licence, or use SNOMED CT as an end ' +
+      'user under one, and that you use it in Germany.'
+    );
     expect(visibleText(snomedItem, 'de')).toContain('(Edition 11000274103, Release 20260815)');
-    expect(visibleText(snomedItem, 'de')).toContain('Sie haben es mit einer Selbstauskunft freigeschaltet');
+    expect(visibleText(snomedItem, 'de')).toContain(
+      'Sie haben es mit einer Selbstauskunft freigeschaltet, dass Sie eine solche Lizenz besitzen oder ' +
+      'SNOMED CT als Endnutzer im Rahmen einer solchen Lizenz nutzen, und dass Sie es in Deutschland nutzen.'
+    );
 
     applyServerNotice(document, describeDemoTerminologyServer({
       VITE_FHIR_BASE_URL: 'https://tx.fhir.de/fhir',

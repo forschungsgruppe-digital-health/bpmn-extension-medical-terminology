@@ -51,6 +51,12 @@ copyright statement unchanged in `CodeSystem.copyright`:
 - IHE International: `endpoint-connection-type` (some IHE content) and `time-period-ranges`
   (adapted from IHE content under CC BY 4.0).
 
+**Code system of another publisher in HL7 Terminology.** One bundled code system with concepts
+is published by an organisation other than HL7 and carries no copyright or licence statement: the
+CMS Place of Service Codes (`https://www.cms.gov/Medicare/Coding/place-of-service-codes/Place_of_Service_Code_Set`,
+52 concepts), published by the Centers for Medicare & Medicaid Services, a US federal agency.
+Check the publisher's terms before you redistribute that code system on its own.
+
 **SNOMED CT and LOINC identifiers in HL7 Terminology.** HL7's own concepts use a few
 identifiers from these terminologies, and the bundle keeps them: 13 bundled code systems use the
 SNOMED CT concept `900000000000013009` (Synonym) 308 times as `designation.use`, and

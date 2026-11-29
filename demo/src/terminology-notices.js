@@ -92,7 +92,7 @@ export const KDL_NOTICE =
   '<https://packages.simplifier.net/dvmd.kdl.r4/2026.0.0>.';
 
 // Copyright statements of the bundled HL7 Terminology code systems that
-// excerpt other standards (tools/generate-hl7-code-systems.mjs,
+// excerpt other standards (tools/hl7-review.mjs,
 // REVIEWED_COPYRIGHT_STATEMENTS), unchanged from their CodeSystem.copyright.
 const DICOM_PS3_16_COPYRIGHT =
   'These codes are excerpted from Digital Imaging and Communications in Medicine (DICOM) Standard, ' +

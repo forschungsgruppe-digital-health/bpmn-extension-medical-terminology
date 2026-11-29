@@ -301,10 +301,17 @@ lokale Action unter `.github/actions/`, ein npm-Skript einer versionierten
 Sie erkennt die üblichen Zuweisungen (YAML-Schlüssel, `NAME=…`, `export`,
 `+=`, `${NAME:=…}`, Schreiben nach `$GITHUB_ENV`, `core.exportVariable`), aber
 keine Werte, die `demo/vite.config.js` oder der Demo-Code selbst festlegen.
+Sie ist damit ein Stolperdraht und kein vollständiger Schutz. Nicht erkannt
+werden andere Step-Shells (`shell: pwsh`, `shell: python`), Shell-Befehle ohne
+`NAME=` (`printf -v NAME`, `read NAME`, `export NAME` allein), Skriptdateien,
+die ein Workflow aufruft, und Dateien, die ein Schritt nach `demo/.env*` kopiert
+oder dort erzeugt.
 Verglichen wird der ganze Wert: Text, der an den Ausdruck angehängt ist, eine
 YAML-Folgezeile oder ein mehrzeiliger Wert (auch `NAME<<EOF` für `$GITHUB_ENV`)
 lässt die Prüfung fehlschlagen. Kommentare und der Text von `name:`- und
-`description:`-Werten zählen nicht.
+`description:`-Werten zählen nicht. Kommentare erkennt die Prüfung zeilenweise
+und damit nur heuristisch: Ein Anführungszeichen oder ein Here-Dokument, das in
+einer früheren Zeile beginnt, kennt sie in den Folgezeilen nicht.
 
 Vor dem Setzen der Repository-Variable `DEMO_OPT_IN_FHIR_BASE_URL`:
 
@@ -316,7 +323,7 @@ Bevor `VITE_OPT_IN_SNOMED_EDITION` jemals in einem öffentlichen Build gesetzt w
 
 - [ ] Die schriftliche Bestätigung des BfArM liegt vor, dass die Freischaltung per Selbstauskunft in der öffentlichen Demo zulässig ist.
 - [ ] Die Nutzung in der öffentlichen Demo ist in der MLDS-Nutzungserklärung angegeben.
-- [ ] Datum und Ablageort beider Nachweise sind festgehalten. Bis dahin setzen weder `pages.yml` noch `docs-preview.yml` `VITE_OPT_IN_SNOMED_EDITION`; `npm run check:demo-gates` lässt das nicht zu. Die Sperre aufzuheben erfordert eine Änderung an `tools/check-demo-gates.mjs` per Pull Request, erst nachdem beide Nachweise festgehalten sind. Die Prüfung erfasst nur die oben genannten Dateien: Änderungen an `demo/vite.config.js` oder am Demo-Code, die diese Variablen setzen oder Werte fest einbauen, brauchen im Review dieselbe Freigabe.
+- [ ] Datum und Ablageort beider Nachweise sind festgehalten. Bis dahin setzen weder `pages.yml` noch `docs-preview.yml` `VITE_OPT_IN_SNOMED_EDITION`; `npm run check:demo-gates` schlägt bei den oben genannten Zuweisungsformen fehl. Wer die Variable in einem Workflow setzen will, ändert dafür `tools/check-demo-gates.mjs` per Pull Request, erst nachdem beide Nachweise festgehalten sind. Die Prüfung erfasst nur die oben genannten Dateien und Zuweisungsformen. Jeder andere Weg braucht im Review dieselbe Freigabe: andere Step-Shells, Shell-Befehle ohne `NAME=`, aufgerufene Skriptdateien, nach `demo/.env*` kopierte Dateien sowie Änderungen an `demo/vite.config.js` oder am Demo-Code, die diese Variablen setzen oder Werte fest einbauen.
 
 ## 8. Ergebnis und Freigabe
 

@@ -87,6 +87,12 @@ export class FallbackProvider extends TerminologyProvider {
         return primaryResult;
       }
     } catch (error) {
+      // A search the caller cancelled is no provider failure: pass the
+      // cancellation on, without a warning and without a fallback search.
+      if (error?.kind === 'aborted' || options?.signal?.aborted) {
+        throw error;
+      }
+
       this._warnFallback('search', error);
       primaryResult = null;
     }

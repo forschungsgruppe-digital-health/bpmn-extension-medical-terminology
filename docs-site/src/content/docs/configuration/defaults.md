@@ -111,7 +111,9 @@ GPL-3.0-or-later for the KDL in its implementation guide. See
 ## Lazy provider loader
 
 Disabled by default, because no terminology server is configured. It is enabled with
-`serverConfig.fhirBaseUrl` or an explicit `loaderConfig.fhirBaseUrl`.
+`serverConfig.fhirBaseUrl` or an explicit `loaderConfig.fhirBaseUrl`. It does not load
+SNOMED CT (`http://snomed.info/sct`): that needs `snomedConfig.edition` or a Snowstorm
+`branch`, unless you supply your own `loaderConfig.loadProvider`.
 
 ## Properties panel
 

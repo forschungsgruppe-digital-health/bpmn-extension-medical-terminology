@@ -162,7 +162,7 @@ const modeler = new BpmnModeler({
 
 This one setting registers LOINC, ICD-10-GM, OPS and ATC against that server and enables the
 dynamic loader. SNOMED CT stays disabled until you configure an edition (or an explicit value
-set); see [Add SNOMED CT](#add-snomed-ct).
+set), and the dynamic loader does not load it either; see [Add SNOMED CT](#add-snomed-ct).
 
 ### Check the result
 
@@ -482,6 +482,7 @@ VITE_FHIR_BASE_URL=https://tx.fhir.de/fhir
 # VITE_SNOWSTORM_LANGUAGE=de
 # VITE_SNOWSTORM_LANGUAGE_STRATEGY=header
 # VITE_SNOWSTORM_DEFAULT_ECL=< 404684003
+# No effect in the demo: the properties panel always requests 15 results
 # VITE_SNOWSTORM_MAX_RESULTS=15
 ```
 

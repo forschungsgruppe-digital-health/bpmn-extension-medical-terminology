@@ -380,6 +380,26 @@ describe('demo opt-in live search configuration', () => {
     }
   });
 
+  it('offers no SNOMED CT unlock for a release that is not written as YYYYMMDD', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      for (const release of [ '2026-08-15', '202608', 'latest', '202608150' ]) {
+        warn.mockClear();
+
+        expect(describeDemoOptInSnomed({
+          ...OPT_IN_SNOMED,
+          VITE_OPT_IN_SNOMED_EDITION_VERSION: release
+        })).toBeNull();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain(`"${release}"`);
+        expect(warn.mock.calls[0][0]).toContain('YYYYMMDD');
+      }
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('does not warn about another edition while no opt-in server is configured', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 

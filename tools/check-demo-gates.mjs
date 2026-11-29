@@ -20,7 +20,8 @@
  * name on a line that writes to GITHUB_ENV (such as `printf '%s=%s' KEY
  * value`), `core.exportVariable('KEY', …)` and `process.env.KEY = …`; and the
  * lines of env files. Comments, reads such as `$KEY` or `env.KEY`, and the
- * prose of `name:` and `description:` values do not count. The opt-in value
+ * prose of `name:` and `description:` values do not count (a `script:` block
+ * holds JavaScript, where `#` starts no comment). The opt-in value
  * must be exactly the expression: the whole shell word or YAML scalar is
  * compared, so text appended to the expression, a YAML continuation line or a
  * multi-line value fails. Env and package files count only when git tracks
@@ -45,6 +46,9 @@ const ENV_FILE_PATTERN = /^(?:demo\/)?\.env[^/]*$/;
 const PACKAGE_FILE_PATTERN = /^(?:[^/]+\/)*package\.json$/;
 // Keys whose values GitHub only displays, never runs.
 const PROSE_KEYS = new Set(['name', 'description']);
+// Keys whose block scalars hold JavaScript (actions/github-script). JavaScript
+// has no `#` comments, so nothing is removed from these lines.
+const JAVASCRIPT_KEYS = new Set(['script']);
 
 /**
  * Rule for a variable name, or `null` when the name is not gated.
@@ -61,24 +65,93 @@ export function classifyVariable(name) {
 }
 
 /**
- * Remove a trailing `#` comment (YAML, shell and dotenv agree here: `#` at the
- * line start or after whitespace, outside quotes).
+ * Index after the GitHub expression `${{ … }}` at `index`: its `}}` outside
+ * the expression's own `'…'` strings (`''` escapes a quote), or the line
+ * length when it does not close on this line. GitHub substitutes expressions
+ * before the shell reads the line, so the scan treats each one as a unit.
+ */
+function githubExpressionEnd(line, index) {
+  let quoted = false;
+  for (let position = index + 3; position < line.length; position += 1) {
+    if (line[position] === "'") quoted = !quoted;
+    else if (!quoted && line.startsWith('}}', position)) return position + 2;
+  }
+  return line.length;
+}
+
+/**
+ * Index after the `'` that closes the single-quoted string whose text starts
+ * at `index`, or the line length when it does not close on this line. In the
+ * ANSI-C form `$'…'` (`ansi`) a backslash escapes the next character.
+ */
+function singleQuoteEnd(line, index, ansi) {
+  for (let position = index; position < line.length; position += 1) {
+    if (line.startsWith('${{', position)) position = githubExpressionEnd(line, position) - 1;
+    else if (ansi && line[position] === '\\') position += 1;
+    else if (line[position] === "'") return position + 1;
+  }
+  return line.length;
+}
+
+/**
+ * Index after the escape, quoted string, substitution or expansion that
+ * starts at `index`, or `index` itself when none starts there. `double` is
+ * true inside double quotes, where `'` is an ordinary character; `closer` is
+ * the character that ends the enclosing construct and so opens nothing.
+ */
+function shellNestingEnd(line, index, double, closer) {
+  const char = line[index];
+  if (char === '\\') return index + 2;
+  if (line.startsWith('${{', index)) return githubExpressionEnd(line, index);
+  if (line.startsWith('${', index)) return shellConstructEnd(line, index + 2, '}', double);
+  if (line.startsWith('$(', index)) return shellConstructEnd(line, index + 2, ')', false);
+  if (char === '`' && closer !== '`') return shellConstructEnd(line, index + 1, '`', false);
+  if (char === '"' && closer !== '"') return shellConstructEnd(line, index + 1, '"', true);
+  if (!double && line.startsWith("$'", index)) return singleQuoteEnd(line, index + 2, true);
+  if (!double && char === "'") return singleQuoteEnd(line, index + 1, false);
+  return index;
+}
+
+/**
+ * Index after the `closer` (`"`, `` ` ``, `)` or `}`) of the shell construct
+ * whose text starts at `index`, or the line length when it does not close on
+ * this line. Quotes, substitutions and expansions nested in it are skipped
+ * with their own quoting, so a `}` in `${V:-"}"}` closes nothing.
+ */
+function shellConstructEnd(line, index, closer, double) {
+  let depth = 0;
+  for (let position = index; position < line.length; position += 1) {
+    const end = shellNestingEnd(line, position, double, closer);
+    if (end > position) {
+      position = end - 1;
+    } else if (closer === ')' && line[position] === '(') {
+      depth += 1;
+    } else if (line[position] === closer) {
+      if (depth === 0) return position + 1;
+      depth -= 1;
+    }
+  }
+  return line.length;
+}
+
+/**
+ * Remove a trailing `#` comment from a shell or dotenv line: `#` at the line
+ * start or after unescaped whitespace, outside quotes (`'…'`, `"…"`, `$'…'`,
+ * backticks), command substitutions, parameter expansions and GitHub
+ * expressions, each with the quotes nested in it. The scan reads one line at
+ * a time, so it is a heuristic: a quote or here-document that began on an
+ * earlier line is not known here.
  *
  * @param {string} line
  * @returns {string}
  */
 export function stripComment(line) {
-  let quote = null;
+  let wordStart = true;
   for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (quote) {
-      if (char === '\\' && quote === '"') index += 1;
-      else if (char === quote) quote = null;
-    } else if (char === '"' || char === "'") {
-      quote = char;
-    } else if (char === '#' && (index === 0 || /\s/.test(line[index - 1]))) {
-      return line.slice(0, index);
-    }
+    if (line[index] === '#' && wordStart) return line.slice(0, index);
+    wordStart = /\s/.test(line[index]);
+    const end = shellNestingEnd(line, index, false, null);
+    if (end > index) index = end - 1;
   }
   return line;
 }
@@ -99,6 +172,8 @@ export function stripYamlComment(line) {
     const char = line[index];
     if (quote) {
       if (char === '\\' && quote === '"') index += 1;
+      // `''` is an escaped quote inside a single-quoted scalar.
+      else if (char === "'" && quote === "'" && line[index + 1] === "'") index += 1;
       else if (char === quote) {
         quote = null;
         previous = char;
@@ -537,7 +612,11 @@ export function checkDemoGates(root = repoRoot) {
     files.push(path);
     const rawLines = readFileSync(join(root, path), 'utf8').split(/\r?\n/);
     const contexts = yamlLineContexts(rawLines);
-    const lines = rawLines.map((line, index) => (contexts[index].block ? stripComment(line) : stripYamlComment(line)));
+    const lines = rawLines.map((line, index) => {
+      const { block, key } = contexts[index];
+      if (!block) return stripYamlComment(line);
+      return JAVASCRIPT_KEYS.has(key) ? line : stripComment(line);
+    });
     lines.forEach((line, index) => {
       const { block, key } = contexts[index];
       // The prose of a `name: |` or `description: >` block is never run.

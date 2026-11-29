@@ -106,8 +106,9 @@ responsible for authentication, licensing, availability, and CORS. The package d
 a proxy.
 
 SNOMED CT over FHIR also needs `snomedConfig.edition`, the module id of the edition, for
-example `11000274103` (German National Edition) or `900000000000207008` (International
-Edition). Without it, or an explicit `snomedConfig.valueSetUri`, the SNOMED provider stays
+example `'11000274103'` (German National Edition) or `'900000000000207008'` (International
+Edition). Pass it as a string: a number is rejected, because module ids above 2^53 lose digits.
+Without it, or an explicit `snomedConfig.valueSetUri`, the SNOMED provider stays
 disabled, so the server cannot silently answer from an edition you did not choose. The edition
 determines the value set (`http://snomed.info/sct/11000274103?fhir_vs`) and the `$lookup`
 version. Without `editionVersion`, the server answers from its latest release of that edition,
@@ -203,6 +204,10 @@ const TerminologyModule = createDefaultTerminologyModule({
   ]
 });
 ```
+
+`maxResults` is the number of results a provider requests when a search passes no `limit`, as in
+`terminologyRegistry.search(term, providerId)`. The properties panel always requests 15 results
+per search, so `maxResults` does not change what the panel shows.
 
 Snowstorm transport additionally supports `ApiKey` authentication (see below). Use `fetchFn`
 when authentication must apply across all FHIR providers or when tokens need to be refreshed.
@@ -430,9 +435,17 @@ included; see [Search throttling](/configuration/terminology-server/#search-thro
 
 ## Dynamic provider loader
 
-By default, the terminology module includes a lazy `terminologyProviderLoader` that can load
-an unknown FHIR `CodeSystem` on demand from `serverConfig.fhirBaseUrl` (for example when
-opening a diagram annotated with a code system not explicitly registered up front).
+With a FHIR base URL configured (`serverConfig.fhirBaseUrl` or `loaderConfig.fhirBaseUrl`), the
+terminology module includes a lazy `terminologyProviderLoader` that can load a FHIR `CodeSystem`
+no provider covers from that server. Without one, which is the default, there is no loader:
+check that `terminologyProviderLoader` is present before you use it. Nothing in the package calls
+the loader by itself. Your application calls `ensureProvider(systemUri)` or `preload(systemUris)`,
+for example with the code systems of a diagram it has just opened.
+
+The loader of the default configuration does not load SNOMED CT (`http://snomed.info/sct`): a
+provider loaded that way would name no edition. `ensureProvider` returns the `snomed-ct` provider when
+`snomedConfig.edition` (or a Snowstorm `branch`) is configured, and rejects otherwise. A
+`loaderConfig.loadProvider` of your own replaces this rule along with the default loading.
 
 Disable dynamic loading completely (recommended when you only want explicitly configured
 sources):

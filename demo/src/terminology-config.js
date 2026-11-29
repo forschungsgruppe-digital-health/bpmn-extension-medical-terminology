@@ -215,6 +215,7 @@ export function describeDemoOptInServer(env = import.meta.env) {
  * cover use in Germany.
  */
 const DEMO_OPT_IN_SNOMED_EDITION = '11000274103';
+const DEMO_OPT_IN_SNOMED_RELEASE_PATTERN = /^\d{8}$/;
 
 /**
  * Describe the SNOMED CT edition that licensed visitors may unlock in the
@@ -225,6 +226,7 @@ const DEMO_OPT_IN_SNOMED_EDITION = '11000274103';
  * Only the German National Edition (`11000274103`) is accepted, because the
  * self-declaration dialog describes that edition and use in Germany alone
  * (fail closed): any other module id offers no unlock and logs a warning.
+ * The same holds for a release that is not written as YYYYMMDD.
  * Returns `null` without an opt-in server.
  *
  * @param {Record<string, string | boolean | undefined>} [env]
@@ -245,9 +247,21 @@ export function describeDemoOptInSnomed(env = import.meta.env) {
     return null;
   }
 
+  const editionVersion = getOptionalEnvValue(env, 'VITE_OPT_IN_SNOMED_EDITION_VERSION');
+
+  // The package rejects any other form when the provider is created, which
+  // is only after the visitor's self-declaration. Fail closed here instead.
+  if (editionVersion && !DEMO_OPT_IN_SNOMED_RELEASE_PATTERN.test(editionVersion)) {
+    console.warn(
+      '[demo] SNOMED CT unlock is not offered: VITE_OPT_IN_SNOMED_EDITION_VERSION is ' +
+      `"${editionVersion}", but a release is a date in the form YYYYMMDD, for example 20260815.`
+    );
+    return null;
+  }
+
   return {
     edition,
-    editionVersion: getOptionalEnvValue(env, 'VITE_OPT_IN_SNOMED_EDITION_VERSION') ?? null
+    editionVersion: editionVersion ?? null
   };
 }
 

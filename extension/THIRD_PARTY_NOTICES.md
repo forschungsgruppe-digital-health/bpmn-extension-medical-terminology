@@ -38,6 +38,21 @@ its own.
 by IHE International, Inc. (copyright 2015) and used under the Creative Commons Attribution 4.0
 International licence (CC BY 4.0).
 
+#### Code system of another publisher without a copyright statement
+
+One bundled code system with concepts is published by an organisation other than HL7 and
+carries no `CodeSystem.copyright` element and no licence statement:
+
+| Code system | Publisher | Content |
+| --- | --- | --- |
+| `https://www.cms.gov/Medicare/Coding/place-of-service-codes/Place_of_Service_Code_Set` | Centers for Medicare & Medicaid Services (CMS), a US federal agency | CMS Place of Service Codes (POS), 52 concepts |
+
+Check the publisher's terms before you redistribute that code system on its own.
+
+Three retired ISO 3166 placeholders under `http://terminology.hl7.org/CodeSystem/`
+(`v3-ISO3166-1retired`, `v3-ISO3166-2retired` and `v3-ISO3166-3retired`, publisher ISO) are
+bundled as well. They carry no copyright statement either and contain no concepts.
+
 #### SNOMED CT and LOINC identifiers in HL7 concepts
 
 HL7's own code systems use a few SNOMED CT and LOINC identifiers, and the bundle keeps them:

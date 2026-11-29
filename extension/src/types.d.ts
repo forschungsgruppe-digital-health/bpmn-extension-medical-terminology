@@ -193,6 +193,12 @@ export interface PackageAutoDiscoveryConfig {
 export interface LoaderConfig {
   fhirBaseUrl?: string;
   fetchFn?: typeof fetch;
+  /**
+   * Replaces how the loader creates a provider for a code system. The default
+   * of `createDefaultTerminologyConfig` loads the code system from the FHIR
+   * server, except SNOMED CT (`http://snomed.info/sct`), which it rejects: a
+   * provider loaded that way would name no edition.
+   */
   loadProvider?: (
     systemUri: string,
     fhirBaseUrl: string,
@@ -205,8 +211,9 @@ export interface SnomedProviderConfig {
   baseUrl?: string;
   /**
    * Module id of the SNOMED CT edition covered by your licence, for example
-   * `11000274103` (German National Edition) or `900000000000207008`
-   * (International Edition). Required for the FHIR transport unless
+   * `'11000274103'` (German National Edition) or `'900000000000207008'`
+   * (International Edition). Always a string: a number loses digits above
+   * 2^53 and is rejected. Required for the FHIR transport unless
    * `valueSetUri` is set explicitly; without either, SNOMED CT stays disabled.
    */
   edition?: string;

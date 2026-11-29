@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createDemoViteConfig } from '../../../demo/vite.config.js';
 import {
+  DEV_SERVER_NOTE,
   findPackageRoot,
   LICENSE_OVERRIDES,
   renderThirdPartyLicenses
@@ -45,6 +46,45 @@ describe('demo Vite configuration', () => {
     expect(emitted[0].source).toContain('bpmn.io');
     expect(emitted[0].source).toContain('Technische Universität Dresden');
     expect(findPackageRoot(moduleIds[1])).toBeNull();
+  });
+
+  it('answers the licence file path on the development server instead of the demo page', () => {
+    for (const base of [ '/', '/bpmn-extension-medical-terminology/demo/' ]) {
+      const plugin = createDemoViteConfig({ BASE_PATH: base }).plugins[0];
+      const middlewares = [];
+
+      plugin.configureServer({
+        config: { base },
+        middlewares: { use: middleware => middlewares.push(middleware) }
+      });
+
+      expect(middlewares).toHaveLength(1);
+
+      const request = url => {
+        const response = {
+          headers: {},
+          setHeader(name, value) { this.headers[name] = value; },
+          end(body) { this.body = body; }
+        };
+        let passedOn = false;
+
+        middlewares[0]({ url }, response, () => { passedOn = true; });
+
+        return { response, passedOn };
+      };
+      const licences = request(`${base}THIRD_PARTY_LICENSES.txt?t=1`);
+
+      expect(licences.passedOn).toBe(false);
+      expect(licences.response.statusCode).toBe(200);
+      expect(licences.response.headers['Content-Type']).toBe('text/plain; charset=utf-8');
+      expect(licences.response.body).toBe(DEV_SERVER_NOTE);
+      expect(licences.response.body).toContain('npm run build');
+      expect(licences.response.body).not.toContain('<html');
+
+      for (const url of [ base, `${base}index.html`, `${base}src/app.js`, `${base}sample.bpmn` ]) {
+        expect(request(url)).toMatchObject({ passedOn: true, response: { headers: {} } });
+      }
+    }
   });
 
   it('names the KDL licence, its DVMD notice and source, although the KDL manifest declares none', () => {

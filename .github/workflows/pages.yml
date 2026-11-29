@@ -124,7 +124,11 @@ jobs:
           # Never set VITE_FHIR_BASE_URL, VITE_SNOMED_* or VITE_SNOWSTORM_* here.
           # VITE_OPT_IN_SNOMED_EDITION (SNOMED CT unlock by licence self-declaration)
           # stays unset until BfArM has confirmed in writing that this is acceptable.
-          # npm run check:demo-gates (part of check:conformance) enforces these rules.
+          # npm run check:demo-gates (part of check:conformance) fails on the usual
+          # ways of assigning them in workflows, actions, npm scripts and committed
+          # env files. It is a tripwire, not a guarantee: any other way of setting
+          # them (another step shell, a script file, a copied env file) needs the
+          # same sign-off in review.
           VITE_OPT_IN_FHIR_BASE_URL: ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}
         run: npm run build
 
