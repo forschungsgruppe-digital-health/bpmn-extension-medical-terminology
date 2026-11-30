@@ -536,9 +536,12 @@ The package separates the provider contract from protocol-specific adapters:
 - `TerminologyRegistry` presents a unified search, lookup, validation, and
   hierarchy facade.
 
-The default configuration includes SNOMED CT, FHIR terminology providers for
-systems such as LOINC, ICD-10-GM, OPS, and ATC, and bundled package-backed
-providers. The package discovery service and the Vite plugin discover
+Without configuration, the default configuration registers only the bundled
+package-backed providers (HL7 Terminology, the IHE XDS class and type codes,
+KDL). The providers for LOINC, ICD-10-GM, OPS, and ATC are defined but stay
+disabled until a FHIR terminology server is configured
+(`serverConfig.fhirBaseUrl`); SNOMED CT additionally needs an edition
+(`snomedConfig.edition`) or a Snowstorm branch. The package discovery service and the Vite plugin discover
 installed FHIR terminology package resources as `CodeSystem` JSON and filter
 them by exact canonical `CodeSystem.url`. See the
 [README package-discovery section](../README.md#package-discovery-with-vite)
