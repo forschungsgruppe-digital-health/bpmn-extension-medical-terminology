@@ -244,6 +244,20 @@ describe('AnnotationHelper', () => {
       expect(annotation.$parent.$type).toBe('mt:Annotations');
       expect(annotation.codings[0].$parent).toBe(annotation);
     });
+
+    it('should mint diagram-unique IDs across sibling elements linked by $parent', () => {
+      const task1 = { $type: 'bpmn:Task', id: 'Task_1' };
+      const task2 = { $type: 'bpmn:Task', id: 'Task_2' };
+      const process = { $type: 'bpmn:Process', flowElements: [task1, task2] };
+      task1.$parent = process;
+      task2.$parent = process;
+
+      const first = addAnnotation(task1, moddle, { text: 'First task' });
+      const second = addAnnotation(task2, moddle, { text: 'Second task' });
+
+      expect(first.id).toBe('mt-ann-1');
+      expect(second.id).toBe('mt-ann-2');
+    });
   });
 
   // ─── removeAnnotation ─────────────────────────────────────

@@ -499,11 +499,14 @@ await terminologyProviderLoader?.preload([
 ### Read and write `mt:` annotations programmatically
 
 Use the exported annotation helpers to inspect or modify a BPMN business object without the
-properties panel:
+properties panel. When `id` is omitted, `addAnnotation()` mints a diagram-unique `mt-ann-<n>`
+identifier from the owning moddle tree (when `$parent` links are present); pass `existingIds`
+explicitly when working on detached elements that belong to the same diagram:
 
 ```js
 import {
   getAnnotations,
+  getUsedIds,
   addAnnotation,
   removeAnnotation
 } from '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
@@ -512,6 +515,7 @@ const existing = getAnnotations(taskBusinessObject);
 
 addAnnotation(taskBusinessObject, moddle, {
   text: 'Primary staging imaging',
+  existingIds: getUsedIds(otherTaskBusinessObject),
   codings: [
     {
       system: 'http://snomed.info/sct',

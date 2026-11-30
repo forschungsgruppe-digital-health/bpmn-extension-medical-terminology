@@ -10,6 +10,10 @@ function hasRemoteSearch(provider) {
 }
 
 /**
+ * Composite terminology provider that queries a primary provider (such as an
+ * offline package snapshot) first and falls back to a secondary provider (such
+ * as a live FHIR server) when no match is returned or the primary fails.
+ *
  * @category Providers
  */
 export class FallbackProvider extends TerminologyProvider {
@@ -56,7 +60,10 @@ export class FallbackProvider extends TerminologyProvider {
   get id() { return this._id; }
   get displayName() { return this._displayName; }
   get systemUri() { return this._systemUri; }
-  /** Version advertised by the primary provider, falling back to the secondary provider. */
+  /**
+   * Version advertised by the primary provider, falling back to the secondary provider.
+   * @returns {string | undefined}
+   */
   get version() { return this._primaryProvider.version || this._fallbackProvider.version; }
   /**
    * Whether a search may reach a terminology server: `true` when the primary
@@ -78,6 +85,14 @@ export class FallbackProvider extends TerminologyProvider {
     };
   }
 
+  /**
+   * Search the primary provider first, falling back to the secondary provider
+   * when no concepts match or the primary throws a non-aborted error.
+   *
+   * @param {string} term
+   * @param {import('../core/types.js').SearchOptions} [options]
+   * @returns {Promise<import('../core/types.js').SearchResult>}
+   */
   async search(term, options) {
     let primaryResult = null;
 
@@ -109,6 +124,12 @@ export class FallbackProvider extends TerminologyProvider {
     return primaryResult;
   }
 
+  /**
+   * Look up a code in the primary provider, falling back to the secondary provider.
+   *
+   * @param {string} code
+   * @returns {Promise<import('../core/types.js').Concept | null>}
+   */
   async lookup(code) {
     try {
       const primaryConcept = await this._primaryProvider.lookup(code);
@@ -122,6 +143,12 @@ export class FallbackProvider extends TerminologyProvider {
     return this._fallbackProvider.lookup(code);
   }
 
+  /**
+   * Validate a code against the primary provider, falling back to the secondary provider.
+   *
+   * @param {string} code
+   * @returns {Promise<{ valid: boolean, message?: string }>}
+   */
   async validate(code) {
     try {
       const primaryResult = await this._primaryProvider.validate(code);
@@ -135,6 +162,12 @@ export class FallbackProvider extends TerminologyProvider {
     return this._fallbackProvider.validate(code);
   }
 
+  /**
+   * Retrieve hierarchy parents and children from the primary or fallback provider.
+   *
+   * @param {string} code
+   * @returns {Promise<{ parents: import('../core/types.js').Concept[], children: import('../core/types.js').Concept[] }>}
+   */
   async getHierarchy(code) {
     try {
       const primaryHierarchy = await this._primaryProvider.getHierarchy(code);

@@ -3,6 +3,8 @@ const { is } = require('bpmnlint-utils');
 const ANNOTATION_ID_PATTERN = /^[A-Za-z0-9._-]+$/;
 
 module.exports = function () {
+  const seenIds = new Set();
+
   function check(node, reporter) {
     const extensionElements = node.extensionElements;
 
@@ -27,7 +29,18 @@ module.exports = function () {
             node.id,
             'mt:Annotation requires a non-empty valid "id" attribute'
           );
+          return;
         }
+
+        if (seenIds.has(id)) {
+          reporter.report(
+            node.id,
+            `Duplicate mt:Annotation "id" attribute "${id}" in diagram`
+          );
+          return;
+        }
+
+        seenIds.add(id);
       });
     });
   }

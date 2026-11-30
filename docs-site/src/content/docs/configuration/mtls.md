@@ -1,5 +1,5 @@
 ---
-title: Connecting to an mTLS-secured terminology server
+title: mTLS-secured servers
 description: Connect to a terminology server that requires a client certificate.
 ---
 

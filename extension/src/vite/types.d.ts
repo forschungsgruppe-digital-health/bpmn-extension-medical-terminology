@@ -1,3 +1,7 @@
+/**
+ * Build-time configuration options accepted by `terminologyVitePlugin(options)`
+ * from `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite`.
+ */
 export interface TerminologyVitePluginOptions {
   /**
    * Explicit package selection. Explicit packages may be outside the default

@@ -10,8 +10,14 @@
  *   node tools/check-site-links.mjs [directory] [--base /prefix]
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const defaultRepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const DEFAULT_SITE_ORIGIN = 'https://forschungsgruppe-digital-health.github.io';
+const DEFAULT_REPO_URL =
+  'https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
+const CHECKED_REPO_REFS = new Set(['main', 'dev', 'HEAD']);
 
 function htmlFiles(directory) {
   const found = [];
@@ -62,14 +68,112 @@ function record(map, key, page) {
   map.get(key).add(page);
 }
 
+function markdownSlugs(markdown) {
+  const counts = new Map();
+  const slugs = new Set();
+  let inFence = false;
+
+  for (const line of markdown.split('\n')) {
+    if (/^(?:```|~~~)/.test(line.trim())) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+
+    const match = line.match(/^#{1,6}\s+(.+?)\s*#*$/);
+    if (!match) continue;
+
+    const baseSlug = match[1]
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/<[^>]+>/g, '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .trim()
+      .replace(/\s+/g, '-');
+
+    if (!baseSlug) continue;
+    const seen = counts.get(baseSlug) || 0;
+    counts.set(baseSlug, seen + 1);
+    slugs.add(seen === 0 ? baseSlug : `${baseSlug}-${seen}`);
+  }
+
+  return slugs;
+}
+
+function checkRepoTarget(url, repoUrl, repoRoot, pageName, broken, missingFragments) {
+  const prefix = `${repoUrl.replace(/\/$/, '')}/`;
+  if (!url.href.startsWith(prefix)) return false;
+
+  const rest = url.pathname.slice(new URL(prefix).pathname.length);
+  const match = rest.match(/^(blob|tree|edit)\/([^/]+)\/(.+)$/);
+  if (!match) return true;
+
+  const [, kind, ref, encodedPath] = match;
+  if (!CHECKED_REPO_REFS.has(ref)) return true;
+
+  let repoPath;
+  try {
+    repoPath = decodeURIComponent(encodedPath);
+  } catch {
+    record(broken, url.href, pageName);
+    return true;
+  }
+
+  const rootPath = resolve(repoRoot);
+  const target = resolve(rootPath, repoPath);
+  if (target !== rootPath && !target.startsWith(`${rootPath}/`)) {
+    record(broken, url.href, pageName);
+    return true;
+  }
+
+  if (!existsSync(target)) {
+    record(broken, `${url.href} -> missing ${repoPath}`, pageName);
+    return true;
+  }
+
+  const stats = statSync(target);
+  if (kind === 'tree' ? !stats.isDirectory() : !stats.isFile()) {
+    record(broken, `${url.href} -> wrong target type for ${repoPath}`, pageName);
+    return true;
+  }
+
+  if (kind === 'blob' && repoPath.endsWith('.md') && url.hash) {
+    let fragment;
+    try {
+      fragment = decodeURIComponent(url.hash.slice(1));
+    } catch {
+      record(broken, url.href, pageName);
+      return true;
+    }
+
+    if (fragment && !/^L\d+(?:-L?\d+)?$/.test(fragment)) {
+      const slugs = markdownSlugs(readFileSync(target, 'utf8'));
+      if (!slugs.has(fragment.toLowerCase())) {
+        record(missingFragments, `${url.href} -> #${fragment}`, pageName);
+      }
+    }
+  }
+
+  return true;
+}
+
 /**
  * @param {string} root
  * @param {string} configuredBase
+ * @param {{ siteOrigin?: string, repoUrl?: string, repoRoot?: string }} [options]
  */
-export function checkSiteLinks(root = '_site', configuredBase = '/bpmn-extension-medical-terminology') {
+export function checkSiteLinks(
+  root = '_site',
+  configuredBase = '/bpmn-extension-medical-terminology',
+  options = {}
+) {
   if (!existsSync(root)) throw new Error(`No built site at ${root}. Build it first.`);
 
   const base = normalizeBase(configuredBase);
+  const siteOrigin = (options.siteOrigin ?? DEFAULT_SITE_ORIGIN).replace(/\/$/, '');
+  const repoUrl = (options.repoUrl ?? DEFAULT_REPO_URL).replace(/\/$/, '');
+  const repoRoot = options.repoRoot ?? defaultRepoRoot;
   const pages = htmlFiles(root);
   const broken = new Map();
   const unprefixed = new Map();
@@ -81,7 +185,52 @@ export function checkSiteLinks(root = '_site', configuredBase = '/bpmn-extension
     const html = readFileSync(page, 'utf8');
 
     for (const [, rawTarget] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-      if (/^(?:https?:|mailto:|tel:|data:|javascript:|\/\/)/i.test(rawTarget)) continue;
+      if (/^(?:mailto:|tel:|data:|javascript:|\/\/)/i.test(rawTarget)) continue;
+
+      if (/^https?:/i.test(rawTarget)) {
+        let externalUrl;
+        try {
+          externalUrl = new URL(rawTarget);
+        } catch {
+          record(broken, rawTarget, pageName);
+          continue;
+        }
+
+        if (checkRepoTarget(externalUrl, repoUrl, repoRoot, pageName, broken, missingFragments)) {
+          continue;
+        }
+
+        if (externalUrl.origin !== siteOrigin) {
+          continue;
+        }
+
+        if (externalUrl.pathname !== base && !externalUrl.pathname.startsWith(`${base}/`)) {
+          record(unprefixed, `${rawTarget} -> ${externalUrl.pathname}`, pageName);
+          continue;
+        }
+
+        const resolvedSiteTarget = targetFile(root, externalUrl.pathname, base);
+        if (!resolvedSiteTarget) {
+          record(broken, `${rawTarget} -> ${externalUrl.pathname}`, pageName);
+          continue;
+        }
+
+        if (externalUrl.hash && resolvedSiteTarget.endsWith('.html')) {
+          let fragment;
+          try {
+            fragment = decodeURIComponent(externalUrl.hash.slice(1));
+          } catch {
+            record(broken, rawTarget, pageName);
+            continue;
+          }
+          const targetHtml = readFileSync(resolvedSiteTarget, 'utf8');
+          const ids = new Set([...targetHtml.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
+          if (!ids.has(fragment)) {
+            record(missingFragments, `${rawTarget} -> #${fragment}`, pageName);
+          }
+        }
+        continue;
+      }
 
       if (
         rawTarget.startsWith('/') &&

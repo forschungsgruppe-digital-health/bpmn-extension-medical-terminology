@@ -64,6 +64,15 @@ export function resolvePackageMetadata(packageKey, metadataByKey = {}) {
   };
 }
 
+/**
+ * Format an npm terminology package name with its optional package version,
+ * for example `'dvmd.kdl.r4 (2026.0.0)'`.
+ *
+ * @param {string} packageName - Canonical npm package name.
+ * @param {import('../core/types.js').PackageMetadata} [metadata] - Resolved package metadata.
+ * @param {string} [fallbackName] - Fallback display title when `metadata.title` is absent.
+ * @returns {string}
+ */
 export function formatPackageDisplayName(packageName, metadata = {}, fallbackName = packageName) {
   const title = metadata?.packageName === packageName
     ? packageName
@@ -81,6 +90,19 @@ export function getCodeSystemDisplayName(codeSystem) {
     || null;
 }
 
+/**
+ * Build the composite display label for a package-backed terminology provider,
+ * combining the formatted package name with an optional single-CodeSystem component label.
+ *
+ * @param {{
+ *   packageName?: string,
+ *   packageMetadata?: import('../core/types.js').PackageMetadata,
+ *   componentLabel?: string,
+ *   codeSystems?: import('../core/types.js').CodeSystemResource[],
+ *   includeCodeSystemName?: boolean
+ * }} options
+ * @returns {string | null}
+ */
 export function formatPackageProviderDisplayName({
   packageName,
   packageMetadata,

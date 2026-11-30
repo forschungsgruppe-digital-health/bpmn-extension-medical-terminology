@@ -69,6 +69,9 @@ export function resolveSnowstormBranch(branch, owner) {
 }
 
 /**
+ * HTTP transport adapter for the SNOMED International Snowstorm REST API
+ * (`/{branch}/concepts`, parents, and children).
+ *
  * @category Extensibility
  */
 export class SnowstormAdapter {
@@ -79,7 +82,9 @@ export class SnowstormAdapter {
    * @param {string} [config.branch] - Branch of the SNOMED CT edition your
    *   licence covers, for example `'MAIN/SNOMEDCT-DE'`. Without it the adapter
    *   queries `MAIN` (the International Edition) and the console warns once.
-   * @param {import('../core/types.js').ConnectionConfig['auth']} [config.auth]
+   * @param {string} [config.language] - Preferred language code, for example `'de'` or `'en'`.
+   * @param {'param'|'header'} [config.languageStrategy='param'] - Send language via query parameter or `Accept-Language` header.
+   * @param {import('../core/types.js').SnowstormAuthConfig} [config.auth]
    * @param {typeof fetch} [config.fetchFn]
    * @param {Record<string, string>} [config.headers]
    * @param {number} [config.requestTimeoutMs=15000]
@@ -105,6 +110,8 @@ export class SnowstormAdapter {
   }
 
   /**
+   * Search active SNOMED CT concepts on the configured Snowstorm branch.
+   *
    * @param {Object} params
    * @param {string} params.term
    * @param {number} params.limit
@@ -186,6 +193,8 @@ export class SnowstormAdapter {
   }
 
   /**
+   * Look up a single SNOMED CT concept by identifier.
+   *
    * @param {string} code
    * @returns {Promise<import('../core/types.js').Concept | null>}
    */
@@ -195,6 +204,8 @@ export class SnowstormAdapter {
   }
 
   /**
+   * Retrieve the direct parent concepts of a SNOMED CT concept.
+   *
    * @param {string} code
    * @returns {Promise<import('../core/types.js').Concept[]>}
    */
@@ -204,6 +215,8 @@ export class SnowstormAdapter {
   }
 
   /**
+   * Retrieve the direct child concepts of a SNOMED CT concept.
+   *
    * @param {string} code
    * @returns {Promise<import('../core/types.js').Concept[]>}
    */

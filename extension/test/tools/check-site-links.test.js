@@ -69,4 +69,37 @@ describe('checkSiteLinks', () => {
 
     expect(result.broken.size).toBe(1);
   });
+
+  it('validates absolute links to the own Pages origin and GitHub repository', () => {
+    const root = fixture({
+      'index.html': [
+        '<a href="https://docs.example.org/project/guide/#ok">Valid site</a>',
+        '<a href="https://docs.example.org/project/missing/">Broken site</a>',
+        '<a href="https://docs.example.org/project/guide/#nope">Broken site hash</a>',
+        '<a href="https://github.com/org/repo/blob/dev/docs/guide.md#install-it">Valid repo</a>',
+        '<a href="https://github.com/org/repo/blob/dev/docs/guide.md#wrong-anchor">Broken repo hash</a>',
+        '<a href="https://github.com/org/repo/blob/main/docs/missing.md">Missing repo file</a>'
+      ].join('')
+      ,
+      'guide/index.html': '<h1 id="ok">Guide</h1>'
+    });
+    const repo = fixture({
+      'docs/guide.md': '# Guide\n\n## Install it\n'
+    });
+
+    const result = checkSiteLinks(root, '/project', {
+      siteOrigin: 'https://docs.example.org',
+      repoUrl: 'https://github.com/org/repo',
+      repoRoot: repo
+    });
+
+    expect([...result.broken.keys()]).toEqual(expect.arrayContaining([
+      'https://docs.example.org/project/missing/ -> /project/missing/',
+      'https://github.com/org/repo/blob/main/docs/missing.md -> missing docs/missing.md'
+    ]));
+    expect([...result.missingFragments.keys()]).toEqual(expect.arrayContaining([
+      'https://docs.example.org/project/guide/#nope -> #nope',
+      'https://github.com/org/repo/blob/dev/docs/guide.md#wrong-anchor -> #wrong-anchor'
+    ]));
+  });
 });

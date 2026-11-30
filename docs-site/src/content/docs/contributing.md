@@ -281,11 +281,26 @@ Releases are automated, and the automation is split in two on purpose.
    last release and maintains a release pull request that bumps the version and writes the
    changelog.
 2. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
-   component name — `terminology-v0.1.9`.
+   component name — for example `terminology-v0.11.0`.
 3. **A published release triggers the publish workflow**, which pushes the package to the
    configured registry. It is decoupled from release-please's own release step because that step
    proved unreliable for this repository, and it is idempotent: an already-published version is
    skipped, so re-runs and duplicate release events do not fail the job.
+4. **Sync `main` back into `dev` and refresh the version matrix.** After the publish workflow
+   succeeds, open a pull request with **base `dev` and head `main`** and merge it with a
+   **merge commit** (never squash or rebase, so `release-please` keeps shared ancestry). Then
+   fetch all tags and refresh the published-version snapshot (`docs-site/published-versions.json`
+   and `docs-site/src/content/docs/version-matrix.md`):
+
+   ```bash
+   git fetch --tags
+   node tools/generate-version-matrix.mjs --refresh   # requires gh (read:packages) and curl
+   npm run docs:versions
+   npm run docs:versions:check
+   npm run check:versions
+   ```
+
+   Commit the updated snapshot and matrix via a normal pull request into `dev`.
 
 One version number spans the coupled release artefacts — the package, the bpmnlint plugin, the
 moddle descriptor, the generated XSD, `codemeta.json`, `CITATION.cff`, the release-please

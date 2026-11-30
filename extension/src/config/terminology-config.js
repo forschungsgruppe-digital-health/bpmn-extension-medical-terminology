@@ -435,6 +435,13 @@ async function loadDefaultProvider(systemUri, fhirBaseUrl, fetchFn) {
   return loadCodeSystemFromFhir(systemUri, fhirBaseUrl, fetchFn);
 }
 
+/**
+ * Merge caller server endpoint overrides over the package server defaults
+ * (`fhirBaseUrl` is `undefined` until configured explicitly).
+ *
+ * @param {import('../core/types.js').ServerConfig} [serverConfig]
+ * @returns {import('../core/types.js').ServerConfig}
+ */
 export function createDefaultServerConfig(serverConfig = {}) {
   return {
     ...DEFAULT_SERVER_CONFIG,
@@ -442,6 +449,20 @@ export function createDefaultServerConfig(serverConfig = {}) {
   };
 }
 
+/**
+ * Assemble the built-in FHIR terminology provider configurations (LOINC,
+ * ICD-10-GM, OPS, ATC-GM) merged with caller overrides and additional providers.
+ * Built-in providers without a `baseUrl` stay disabled and warn once.
+ *
+ * @param {{
+ *   fhirBaseUrl?: string,
+ *   fetchFn?: typeof fetch,
+ *   fhirProviderOverrides?: Array<Partial<import('../core/types.js').FhirProviderConfig> & { id: string }>,
+ *   additionalFhirProviders?: Array<import('../core/TerminologyProvider.js').TerminologyProvider | import('../core/types.js').FhirProviderConfig>,
+ *   disabledProviderIds?: string[]
+ * }} [config]
+ * @returns {Array<import('../core/TerminologyProvider.js').TerminologyProvider | import('../core/types.js').FhirProviderConfig>}
+ */
 export function createDefaultFhirProviderConfigs(config = {}) {
   const {
     fhirBaseUrl,
@@ -527,6 +548,14 @@ function findPackageCodeSystemsForPreset(
   return (exactVersionEntry || matchingEntries[0])?.codeSystems;
 }
 
+/**
+ * Assemble the bundled offline package preset providers (`hl7.terminology.r4`,
+ * IHE XDS class/type, KDL) together with any explicitly supplied or discovered
+ * FHIR terminology package providers.
+ *
+ * @param {import('../core/types.js').DefaultTerminologyConfig} [config]
+ * @returns {import('../core/TerminologyProvider.js').TerminologyProvider[]}
+ */
 export function createDefaultPackageProviders(config = {}) {
   const autoDiscoveryRequested = Object.prototype.hasOwnProperty.call(
     config,
@@ -656,6 +685,19 @@ export function createDefaultPackageProviders(config = {}) {
   return filterDisabled(providers, toDisabledSet(disabledProviderIds));
 }
 
+/**
+ * Build the normalized configuration object consumed by {@link createTerminologyServices},
+ * combining bundled offline package presets with optional FHIR/Snowstorm server providers
+ * and dynamic CodeSystem loading.
+ *
+ * @param {import('../core/types.js').DefaultTerminologyConfig} [config]
+ * @returns {{
+ *   providers: import('../core/TerminologyProvider.js').TerminologyProvider[],
+ *   packageProviders: import('../core/TerminologyProvider.js').TerminologyProvider[],
+ *   fhirProviders: Array<import('../core/TerminologyProvider.js').TerminologyProvider | import('../core/types.js').FhirProviderConfig>,
+ *   loaderConfig: false | import('../core/types.js').LoaderConfig
+ * }}
+ */
 export function createDefaultTerminologyConfig(config = {}) {
   const {
     serverConfig = {},
@@ -712,10 +754,25 @@ export function createDefaultTerminologyConfig(config = {}) {
   };
 }
 
+/**
+ * Create the terminology registry and optional dynamic FHIR CodeSystem loader
+ * from the default configuration without wrapping them in a bpmn-js DI module.
+ *
+ * @param {import('../core/types.js').DefaultTerminologyConfig} [config]
+ * @returns {import('../services/TerminologyServices.js').TerminologyServices}
+ */
 export function createDefaultTerminologyServices(config = {}) {
   return createTerminologyServices(createDefaultTerminologyConfig(config));
 }
 
+/**
+ * Primary one-call entry point for bpmn-js modelers: creates the terminology
+ * registry, providers, optional dynamic loader, `MT` badge renderer, and
+ * generated-comment support as a module for `additionalModules`.
+ *
+ * @param {import('../core/types.js').DefaultTerminologyConfig} [config]
+ * @returns {import('../services/TerminologyServices.js').TerminologyModuleDefinition}
+ */
 export function createDefaultTerminologyModule(config = {}) {
   return createTerminologyModule(createDefaultTerminologyServices(config));
 }

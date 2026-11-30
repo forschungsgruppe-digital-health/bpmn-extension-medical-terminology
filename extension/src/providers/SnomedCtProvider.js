@@ -14,6 +14,9 @@ function applyProviderVersion(concept, version) {
 }
 
 /**
+ * Provider for SNOMED CT backed by a Snowstorm REST server, supporting
+ * free-text search, ECL filtering, code lookup, and hierarchy navigation.
+ *
  * @category Providers
  */
 export class SnomedCtProvider extends TerminologyProvider {
@@ -21,16 +24,19 @@ export class SnomedCtProvider extends TerminologyProvider {
   /**
    * @param {Object} config
    * @param {string} config.baseUrl - Snowstorm base URL
+   * @param {string} [config.displayName='SNOMED CT'] - Human-readable provider label
    * @param {string} [config.branch] - Branch of the SNOMED CT edition your
    *   licence covers, for example `'MAIN/SNOMEDCT-DE'`. Without it the provider
    *   queries `MAIN` (the International Edition) and the console warns once.
    * @param {string} [config.language='en']
-   * @param {string} [config.languageStrategy='header']
+   * @param {'param'|'header'} [config.languageStrategy='header']
    * @param {number} [config.maxResults=15]
    * @param {string} [config.defaultEcl] - Default ECL constraint
    * @param {string} [config.version] - Optional SNOMED edition/release version
-   * @param {import('../core/types.js').ConnectionConfig['auth']} [config.auth]
+   * @param {import('../core/types.js').SnowstormAuthConfig} [config.auth]
    * @param {typeof fetch} [config.fetchFn]
+   * @param {Record<string, string>} [config.headers] - Additional HTTP headers sent with requests
+   * @param {number} [config.requestTimeoutMs=15000] - Per-request timeout in milliseconds
    */
   constructor(config) {
     super();
@@ -66,7 +72,10 @@ export class SnomedCtProvider extends TerminologyProvider {
   get id() { return this._id; }
   get displayName() { return this._displayName; }
   get systemUri() { return 'http://snomed.info/sct'; }
-  /** Configured SNOMED CT edition or release version, when known. */
+  /**
+   * Configured SNOMED CT edition or release version, when known.
+   * @returns {string | undefined}
+   */
   get version() { return this._version; }
   /** Machine-readable kind of the provider's backing source. */
   get sourceType() { return this._sourceType; }
@@ -79,6 +88,13 @@ export class SnomedCtProvider extends TerminologyProvider {
     return { search: true, lookup: true, hierarchy: true, validate: true };
   }
 
+  /**
+   * Search SNOMED CT concepts by term and optional ECL or semantic-tag filter.
+   *
+   * @param {string} term
+   * @param {import('../core/types.js').SearchOptions} [options]
+   * @returns {Promise<import('../core/types.js').SearchResult>}
+   */
   async search(term, options = {}) {
     const additionalParams = { ...options.filter };
     if (options.ecl || this._defaultEcl) {
@@ -113,6 +129,12 @@ export class SnomedCtProvider extends TerminologyProvider {
     };
   }
 
+  /**
+   * Look up a single SNOMED CT concept by identifier.
+   *
+   * @param {string} code
+   * @returns {Promise<import('../core/types.js').Concept | null>}
+   */
   async lookup(code) {
     return applyProviderVersion(
       await this._adapter.lookup(code),
@@ -120,6 +142,12 @@ export class SnomedCtProvider extends TerminologyProvider {
     );
   }
 
+  /**
+   * Retrieve the direct parent and child concepts of a SNOMED CT concept.
+   *
+   * @param {string} code
+   * @returns {Promise<{ parents: import('../core/types.js').Concept[], children: import('../core/types.js').Concept[] }>}
+   */
   async getHierarchy(code) {
     const [parents, children] = await Promise.all([
       this._adapter.getParents(code),
@@ -128,7 +156,13 @@ export class SnomedCtProvider extends TerminologyProvider {
     return { parents, children };
   }
 
-  /** ECL query (SNOMED-specific). */
+  /**
+   * Run a SNOMED CT Expression Constraint Language (ECL) query.
+   *
+   * @param {string} ecl - ECL constraint expression.
+   * @param {string} [term=''] - Optional text filter combined with `ecl`.
+   * @returns {Promise<import('../core/types.js').SearchResult>}
+   */
   async eclQuery(ecl, term = '') {
     return this.search(term, { ecl });
   }

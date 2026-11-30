@@ -79,10 +79,15 @@ export function resolveFhirBaseUrl(baseUrl) {
  * @typedef {fhir4.Parameters} FhirParameters
  * @typedef {fhir4.ParametersParameter} FhirParametersParameter
  * @typedef {import('../core/types.js').Concept} Concept
- * @typedef {import('../core/types.js').ConnectionConfig} ConnectionConfig
- * @category Extensibility
+ * @typedef {import('../core/types.js').FhirAuthConfig} FhirAuthConfig
  */
 
+/**
+ * HTTP transport adapter for FHIR R4 terminology servers (`ValueSet/$expand`
+ * and `CodeSystem/$lookup`).
+ *
+ * @category Extensibility
+ */
 export class FhirTerminologyAdapter {
 
   /**
@@ -92,7 +97,7 @@ export class FhirTerminologyAdapter {
    *   when there is no page to resolve it against
    * @param {string} config.systemUri - CodeSystem URI (e.g. 'http://fhir.de/CodeSystem/bfarm/icd-10-gm')
    * @param {string} [config.valueSetUri] - Explicit ValueSet URI for $expand
-   * @param {ConnectionConfig['auth']} [config.auth]
+   * @param {FhirAuthConfig} [config.auth] - Bearer or Basic authentication applied to requests
    * @param {typeof fetch} [config.fetchFn]
    * @param {Record<string, string>} [config.headers]
    * @param {Record<string, string>} [config.expandParameters]
