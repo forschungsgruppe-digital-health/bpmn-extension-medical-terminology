@@ -1,5 +1,10 @@
 import annotationConfig from '../config/annotation-config.json' with { type: 'json' };
 
+/**
+ * Default configuration values for `TerminologyPropertiesPanelModule` and
+ * `createTerminologyPropertiesPanelModule()`, including supported BPMN target
+ * types, initial `MT` badge visibility, and server-search throttling limits.
+ */
 export const DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG = Object.freeze({
   showAnnotations: true,
   showBadges: true,

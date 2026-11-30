@@ -74,7 +74,7 @@ namespace under BPMN `extensionElements`.
 ## Features
 
 - Multi-code annotations on BPMN Tasks, DataObjects, Events, Gateways, and
-  MessageFlows.
+  SequenceFlows.
 - Provider architecture for SNOMED CT via a FHIR terminology server or a
   Snowstorm endpoint that you configure and license, package-backed HL7
   resources, IHE XDS, and KDL. No terminology server is preconfigured.

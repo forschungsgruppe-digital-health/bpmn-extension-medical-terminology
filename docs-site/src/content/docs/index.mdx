@@ -1,5 +1,5 @@
 ---
-title: Decision and quick start
+title: Is this package for me?
 description: Decide whether medical terminology annotations fit your BPMN workflow and choose the integration path for your framework.
 ---
 
@@ -14,7 +14,7 @@ Want to see how it works in practice? Open the interactive demo, click any eleme
 diagram, and explore our extension of the properties panel:
 
 <LinkButton
-  href="https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/demo/"
+  href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/demo/`}
   icon="right-arrow"
 >
   Try the live demo
@@ -95,6 +95,7 @@ import {
 
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
+import 'bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css';
 import '@bpmn-io/properties-panel/dist/assets/properties-panel.css';
 import '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel.css';
 

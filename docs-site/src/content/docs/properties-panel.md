@@ -3,9 +3,11 @@ title: Properties panel
 description: Integrate and use the Medical terminology group in a bpmn-js modeler.
 ---
 
-The bpmn-js integration adds a **Medical terminology** group to supported BPMN
-elements. A modeller can add free text, search configured terminology sources, select one
-or more codings, and store the result in the BPMN file.
+The bpmn-js integration adds a **Medical terminology** group to the properties panel.
+Its global display switches (**Show MT badges** and **Show terminology as BPMN comments**)
+are available on every selected element, while supported BPMN target elements additionally
+expose the annotation editor to add free text, search configured terminology sources, select
+one or more codings, and store the result in the BPMN file.
 
 ## Integration
 
@@ -26,6 +28,7 @@ import {
 
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
+import 'bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css';
 import '@bpmn-io/properties-panel/dist/assets/properties-panel.css';
 import '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel.css';
 
@@ -170,9 +173,10 @@ modeler.get('eventBus').on(TERMINOLOGY_ERROR_EVENT, ({ element, error, operation
 ## Diagram badges and generated comments
 
 The terminology services module renders an `MT` badge on annotated BPMN shapes (such as tasks,
-events, gateways, and data objects) by default (`showBadges: true`). The badge is a visual
-indicator, not stored terminology data, and can be toggled globally with the **Show MT badges**
-switch (or initialized with `showBadges: false` in `createTerminologyPropertiesPanelModule`).
+events, gateways, and data objects) and on generated BPMN comment shapes by default
+(`showBadges: true`). The badge is a visual indicator, not stored terminology data, and can be
+toggled globally with the **Show MT badges** switch (or initialized with `showBadges: false` in
+`createTerminologyPropertiesPanelModule`).
 
 The properties panel's **Show terminology as BPMN comments** switch operates independently and
 creates linked standard BPMN text annotations and associations for annotated shapes even when

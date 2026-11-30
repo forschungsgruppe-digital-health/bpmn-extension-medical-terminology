@@ -45,11 +45,11 @@
     "Providers",
     "Extensibility",
     "Annotations",
+    "XML schema",
     "Properties panel",
     "Diagram",
     "Core types",
-    "Discovery",
-    "Internal helpers"
+    "Discovery"
   ],
   "entryFileName": "index.md"
 }

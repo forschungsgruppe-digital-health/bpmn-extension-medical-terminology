@@ -3,6 +3,12 @@ import { inertBackground, restoreFocus } from './modal.js';
 export const LICENSE_NOTICE_ACK_KEY = 'fdh-demo-license-notice-ack-v4';
 export const REPO_MAINPAGE_URL =
   'https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
+export const DOCS_PARENT_URL = '../';
+
+export function resolveRejectTargetUrl(location = globalThis.location, fallbackUrl = REPO_MAINPAGE_URL) {
+  const pathname = location?.pathname || '';
+  return /\/demo\/(?:index\.html)?$/.test(pathname) ? DOCS_PARENT_URL : fallbackUrl;
+}
 
 function resolveDefaultStorage() {
   try {
@@ -32,8 +38,10 @@ export function setupLicenseNotice({
   doc = document,
   storage = resolveDefaultStorage(),
   navigate = (url) => window.location.assign(url),
-  repoUrl = REPO_MAINPAGE_URL
+  repoUrl,
+  location = doc?.defaultView?.location ?? globalThis.location
 } = {}) {
+  const rejectTargetUrl = repoUrl ?? resolveRejectTargetUrl(location);
   const overlay = doc.getElementById('license-overlay');
   const acceptButton = doc.getElementById('btn-license-accept');
   const rejectButton = doc.getElementById('btn-license-reject');
@@ -116,7 +124,7 @@ export function setupLicenseNotice({
 
   if (rejectButton) {
     rejectButton.addEventListener('click', () => {
-      navigate(repoUrl);
+      navigate(rejectTargetUrl);
     });
   }
 

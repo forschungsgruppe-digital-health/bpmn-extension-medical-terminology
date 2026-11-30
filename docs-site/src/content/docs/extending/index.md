@@ -1,5 +1,5 @@
 ---
-title: Extending
+title: Custom providers
 description: Add a custom terminology provider or reuse the built-in FHIR and Snowstorm transports.
 ---
 

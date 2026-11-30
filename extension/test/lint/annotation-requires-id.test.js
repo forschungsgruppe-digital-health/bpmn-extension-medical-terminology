@@ -41,4 +41,34 @@ describe('annotation-requires-id', () => {
     expect(reports).toHaveLength(2);
     expect(reports[0][1]).toContain('requires a non-empty valid "id" attribute');
   });
+
+  it('reports duplicate annotation IDs within or across elements in the same diagram', () => {
+    const reports = [];
+    const rule = annotationRequiresId();
+    const reporter = { report: (...args) => reports.push(args) };
+
+    rule.check({
+      id: 'Task_1',
+      extensionElements: {
+        values: [{
+          $type: 'mt:Annotations',
+          values: [{ $type: 'mt:Annotation', id: 'mt-ann-1' }]
+        }]
+      }
+    }, reporter);
+
+    rule.check({
+      id: 'Task_2',
+      extensionElements: {
+        values: [{
+          $type: 'mt:Annotations',
+          values: [{ $type: 'mt:Annotation', id: 'mt-ann-1' }]
+        }]
+      }
+    }, reporter);
+
+    expect(reports).toHaveLength(1);
+    expect(reports[0][0]).toBe('Task_2');
+    expect(reports[0][1]).toContain('Duplicate mt:Annotation "id" attribute "mt-ann-1"');
+  });
 });

@@ -13,14 +13,15 @@ package, see [EXTENDING.md](EXTENDING.md). The dated terminology scope is
 captured in the [terminology user story](user-stories/terminology-extension-mvp.md).
 
 Terminology annotations use the `mt:` namespace
-`https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1` and are attached exclusively in
-standard BPMN `extensionElements`. The extension does not modify BPMN core
-elements or BPMN-DI data.
+`https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1` and store clinical
+semantics exclusively in standard BPMN `extensionElements`, without altering BPMN
+process semantics or storing clinical meaning in BPMN-DI.
 
 The terminology services module also enables diagram badges and optional
-generated BPMN comments. Comments are standard `bpmn:TextAnnotation` and
-`bpmn:Association` artifacts with an `mt:GeneratedComment` marker; their
-readable text is derived from the authoritative `mt:` annotations.
+generated BPMN comments. Comments are derived standard `bpmn:TextAnnotation` and
+`bpmn:Association` artifacts marked with `mt:GeneratedComment`; their readable
+text is refreshed from the authoritative `mt:` annotations, and their layout may
+adjust BPMN-DI bounds to avoid overlaps.
 
 ## Chapters
 

@@ -115,8 +115,10 @@ export class FhirProvider extends TerminologyProvider {
    *   `total` stay the server's; `search` then reports in `filteredOut` how
    *   many items of the page it hid. `null` or `''` disables it; `lookup` and
    *   `validate` are not filtered.
-   * @param {import('../core/types.js').ConnectionConfig['auth']} [config.auth]
+   * @param {import('../core/types.js').FhirAuthConfig} [config.auth]
    * @param {typeof fetch} [config.fetchFn]
+   * @param {Record<string, string>} [config.headers] - Additional HTTP headers sent with requests
+   * @param {number} [config.requestTimeoutMs=15000] - Per-request timeout in milliseconds
    */
   constructor(config) {
     super();
@@ -155,7 +157,10 @@ export class FhirProvider extends TerminologyProvider {
   get id() { return this._id; }
   get displayName() { return this._displayName; }
   get systemUri() { return this._systemUri; }
-  /** Configured CodeSystem or ValueSet version, when known. */
+  /**
+   * Configured CodeSystem or ValueSet version, when known.
+   * @returns {string | undefined}
+   */
   get version() { return this._version; }
   /** Machine-readable kind of the provider's backing source. */
   get sourceType() { return this._sourceType; }
@@ -168,6 +173,13 @@ export class FhirProvider extends TerminologyProvider {
     return { search: true, lookup: true, hierarchy: false, validate: true };
   }
 
+  /**
+   * Search matching concepts via FHIR `ValueSet/$expand`.
+   *
+   * @param {string} term - Free-text filter term.
+   * @param {import('../core/types.js').SearchOptions} [options] - Pagination and cancellation options.
+   * @returns {Promise<import('../core/types.js').SearchResult>}
+   */
   async search(term, options = {}) {
     let result;
     try {
@@ -210,6 +222,12 @@ export class FhirProvider extends TerminologyProvider {
     };
   }
 
+  /**
+   * Look up a single concept by code via FHIR `CodeSystem/$lookup`.
+   *
+   * @param {string} code
+   * @returns {Promise<import('../core/types.js').Concept | null>}
+   */
   async lookup(code) {
     const concept = await this._adapter.lookup(code);
 

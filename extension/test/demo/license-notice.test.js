@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DOCS_PARENT_URL,
   LICENSE_NOTICE_ACK_KEY,
   REPO_MAINPAGE_URL,
   setupLicenseNotice
@@ -55,6 +56,23 @@ describe('demo license notice dialog', () => {
 
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith(REPO_MAINPAGE_URL);
+    expect(window.sessionStorage.getItem(LICENSE_NOTICE_ACK_KEY)).toBeNull();
+  });
+
+  it('navigates back to the documentation root when Reject is clicked under /demo/', () => {
+    const navigate = vi.fn();
+
+    setupLicenseNotice({
+      doc: document,
+      storage: window.sessionStorage,
+      navigate,
+      location: { pathname: '/bpmn-extension-medical-terminology/demo/' }
+    });
+
+    document.getElementById('btn-license-reject').click();
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(DOCS_PARENT_URL);
     expect(window.sessionStorage.getItem(LICENSE_NOTICE_ACK_KEY)).toBeNull();
   });
 
