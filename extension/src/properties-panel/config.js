@@ -29,6 +29,8 @@ function resolveInteger(config, name, minimum) {
   return value;
 }
 
+const ELEMENT_TYPE_PATTERN = /^[A-Za-z][A-Za-z0-9_.-]*:[A-Za-z][A-Za-z0-9_.-]*$/;
+
 export function resolveTerminologyPropertiesConfig(config = {}) {
   const targetTypes = config?.targetTypes
     ?? DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG.targetTypes;
@@ -37,9 +39,11 @@ export function resolveTerminologyPropertiesConfig(config = {}) {
 
   for (const [name, types] of Object.entries({ targetTypes, includeTypes, excludeTypes })) {
     if (!Array.isArray(types) || types.some(type =>
-      typeof type !== 'string' || !/^bpmn:[A-Za-z][A-Za-z0-9]*$/.test(type)
+      typeof type !== 'string' || !ELEMENT_TYPE_PATTERN.test(type)
     )) {
-      throw new TypeError(`${name} must be an array of BPMN type names (for example bpmn:Task).`);
+      throw new TypeError(
+        `${name} must be an array of namespaced element type names (for example bpmn:Task or custom:MyElement).`
+      );
     }
   }
 

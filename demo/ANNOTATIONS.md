@@ -52,9 +52,9 @@ Use `targetTypes: []` to start with no annotatable types and add only the types
 you want with `includeTypes`. `showAnnotations: false` hides the annotation
 entry for every element regardless of type configuration.
 
-Use BPMN type names such as `bpmn:Task`; malformed entries cause a configuration
-error. Type names are not checked against the moddle registry: unknown names
-match no element.
+Use namespaced element type names such as `bpmn:Task` or `custom:MyElement`;
+malformed entries cause a configuration error. Type names are not checked
+against the moddle registry: unknown names match no element.
 
 `targetTypes`, `includeTypes`, and `excludeTypes` apply BPMN inheritance: an
 entry matches the named type and its subtypes. This setting controls only the

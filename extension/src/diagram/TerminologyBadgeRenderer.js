@@ -11,8 +11,8 @@ const CONNECTION_START_CLEARANCE = BADGE_RADIUS + 4;
 const CONNECTION_MARKER_START_CLEARANCE = BADGE_RADIUS + 16;
 const CONNECTION_END_CLEARANCE = BADGE_RADIUS + 10;
 const CONNECTION_BEND_CLEARANCE = BADGE_RADIUS + 4;
-// Above bpmn-js' own renderer (1000), so the badge is added to whatever the
-// other renderers draw without replacing them.
+// Above bpmn-js' own renderer (1000) and typical custom renderers (1500), so
+// the badge is added to whatever the other renderers draw without replacing them.
 const BADGE_RENDER_PRIORITY = 2000;
 
 /**

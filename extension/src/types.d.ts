@@ -370,11 +370,11 @@ export interface TerminologyPropertiesPanelConfig {
   showAnnotations?: boolean;
   /** Show or hide `MT` badges on annotated shapes, connections, and generated comment shapes. */
   showBadges?: boolean;
-  /** Replace the package's default annotatable BPMN types. */
+  /** Replace the package's default annotatable element types (for example `bpmn:Task` or `custom:MyElement`). */
   targetTypes?: string[];
-  /** Add BPMN types to the defaults, or to the `targetTypes` override. */
+  /** Add BPMN or custom namespaced element types to the defaults, or to the `targetTypes` override. */
   includeTypes?: string[];
-  /** Exclude matching BPMN types; exclusions take precedence over inclusions. */
+  /** Exclude matching BPMN or custom namespaced element types; exclusions take precedence over inclusions. */
   excludeTypes?: string[];
   /**
    * Milliseconds a search with a provider that queries a terminology server

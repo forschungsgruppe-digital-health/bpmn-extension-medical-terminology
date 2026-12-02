@@ -83,4 +83,48 @@ describe('annotation target types', () => {
     expect(groupsFor('bpmn:Task', { showAnnotations: false })[0].entries).toHaveLength(2);
   });
 
+  it('supports custom moddle element types and inheritance via includeTypes and excludeTypes', () => {
+    const customModdle = new BpmnModdle({
+      custom: {
+        name: 'CustomClinical',
+        uri: 'https://example.org/ns/custom',
+        prefix: 'custom',
+        types: [
+          { name: 'ClinicalNode', superClass: ['bpmn:FlowNode'] },
+          { name: 'SpecializedClinicalNode', superClass: ['custom:ClinicalNode'] }
+        ]
+      }
+    });
+    const provider = new TerminologyPropertiesProvider(
+      { registerProvider() {} },
+      text => text,
+      {
+        includeTypes: ['custom:ClinicalNode'],
+        excludeTypes: ['custom:SpecializedClinicalNode']
+      }
+    );
+
+    const baseNodeGroups = provider.getGroups({
+      businessObject: customModdle.create('custom:ClinicalNode')
+    })([]);
+    const subNodeGroups = provider.getGroups({
+      businessObject: customModdle.create('custom:SpecializedClinicalNode')
+    })([]);
+
+    expect(baseNodeGroups[0].entries).toHaveLength(3);
+    expect(subNodeGroups[0].entries).toHaveLength(2);
+  });
+
+  it('matches custom diagram elements without moddle $instanceOf', () => {
+    const provider = new TerminologyPropertiesProvider(
+      { registerProvider() {} },
+      text => text,
+      { includeTypes: ['custom:CanvasWidget'] }
+    );
+
+    const groups = provider.getGroups({ type: 'custom:CanvasWidget' })([]);
+    expect(groups[0].entries).toHaveLength(3);
+    expect(groups[0].entries[2].isEdited()).toBeFalsy();
+  });
+
 });

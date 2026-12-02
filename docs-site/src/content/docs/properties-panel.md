@@ -135,9 +135,12 @@ const TerminologyPanelModule = createTerminologyPropertiesPanelModule({
 - `showBadges` (`true` by default) sets the initial visibility of diagram `MT` badges (pass
   `showBadges: false` to start with badges hidden; users can still toggle them at runtime via
   **Show MT badges**).
-- `targetTypes` replaces the built-in list of supported BPMN types.
-- `includeTypes` adds BPMN types on top of the defaults (or `targetTypes`).
-- `excludeTypes` removes BPMN types after applying defaults, `targetTypes`, and `includeTypes`.
+- `targetTypes` replaces the built-in list of supported BPMN or custom namespaced element types
+  (for example `bpmn:Task` or `custom:ClinicalStep`).
+- `includeTypes` adds BPMN or custom namespaced element types on top of the defaults (or
+  `targetTypes`).
+- `excludeTypes` removes BPMN or custom namespaced element types after applying defaults,
+  `targetTypes`, and `includeTypes`.
 - `serverSearchDebounceMs` (`300` by default, an integer `>= 0`) is the delay after the last
   keystroke before a search reaches a provider that queries a terminology server; `0` searches
   on every keystroke.
@@ -172,17 +175,17 @@ modeler.get('eventBus').on(TERMINOLOGY_ERROR_EVENT, ({ element, error, operation
 
 ## Diagram badges and generated comments
 
-The terminology services module renders an `MT` badge on annotated BPMN shapes (such as tasks,
-events, gateways, and data objects), on annotated connections such as `SequenceFlow` (placed
-slightly to the right of the longest segment's midpoint), and on generated BPMN comment shapes by
-default (`showBadges: true`). The badge is a visual indicator, not stored terminology data, and
-can be toggled globally with the **Show MT badges** switch (or initialized with `showBadges: false`
-in `createTerminologyPropertiesPanelModule`).
+The terminology services module renders an `MT` badge on annotated shapes (such as tasks, events,
+gateways, data objects, and custom shapes), on annotated connections such as `SequenceFlow`
+(placed slightly to the right of the longest segment's midpoint), and on generated BPMN comment
+shapes by default (`showBadges: true`). The badge is a visual indicator, not stored terminology
+data, and can be toggled globally with the **Show MT badges** switch (or initialized with
+`showBadges: false` in `createTerminologyPropertiesPanelModule`).
 
 The properties panel's **Show terminology as BPMN comments** switch operates independently and
-creates linked standard BPMN text annotations and associations for annotated shapes and
-connections such as `SequenceFlow` (anchored at the midpoint of the longest segment) even when
-`MT` badges are turned off.
+creates linked standard BPMN text annotations and associations for annotated shapes, connections
+such as `SequenceFlow` (anchored at the midpoint of the longest segment), and custom namespaced
+elements even when `MT` badges are turned off.
 
 Generated comments carry an empty `<mt:generatedComment>` element (moddle type
 `mt:GeneratedComment`) and are refreshed from the complete `mt:` data when annotations change

@@ -42,17 +42,38 @@ describe('terminology properties configuration', () => {
     expect(config.excludeTypes).toEqual(['bpmn:UserTask']);
   });
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:']])('rejects invalid targetTypes: %j', targetTypes => {
-    expect(() => resolveTerminologyPropertiesConfig({ targetTypes })).toThrow(TypeError);
+  it('accepts custom namespaced element types in target, include, and exclude lists', () => {
+    const config = resolveTerminologyPropertiesConfig({
+      targetTypes: ['bpmn:Task', 'custom:ClinicalStep'],
+      includeTypes: ['my-ext:Special_Flow', 'vendor.v1:DecisionNode'],
+      excludeTypes: ['custom:InternalStep']
+    });
+
+    expect(config.targetTypes).toEqual(['bpmn:Task', 'custom:ClinicalStep']);
+    expect(config.includeTypes).toEqual(['my-ext:Special_Flow', 'vendor.v1:DecisionNode']);
+    expect(config.excludeTypes).toEqual(['custom:InternalStep']);
   });
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:']])('rejects invalid includeTypes: %j', includeTypes => {
-    expect(() => resolveTerminologyPropertiesConfig({ includeTypes })).toThrow(TypeError);
-  });
+  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task'], ['bpmn:123']])(
+    'rejects invalid targetTypes: %j',
+    targetTypes => {
+      expect(() => resolveTerminologyPropertiesConfig({ targetTypes })).toThrow(TypeError);
+    }
+  );
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:']])('rejects invalid excludeTypes: %j', excludeTypes => {
-    expect(() => resolveTerminologyPropertiesConfig({ excludeTypes })).toThrow(TypeError);
-  });
+  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task'], ['bpmn:123']])(
+    'rejects invalid includeTypes: %j',
+    includeTypes => {
+      expect(() => resolveTerminologyPropertiesConfig({ includeTypes })).toThrow(TypeError);
+    }
+  );
+
+  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task'], ['bpmn:123']])(
+    'rejects invalid excludeTypes: %j',
+    excludeTypes => {
+      expect(() => resolveTerminologyPropertiesConfig({ excludeTypes })).toThrow(TypeError);
+    }
+  );
 
   it('throttles server searches by default: 300 ms and three characters', () => {
     expect(DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG).toMatchObject({

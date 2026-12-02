@@ -140,14 +140,14 @@ CSS variables.
 
 The terminology services module also enables round `MT` badges and terminology
 comments; no separate diagram module is needed. It renders SVG alongside
-standard bpmn-js shapes and connections (including `SequenceFlow`s, placed
-slightly right of the longest segment's midpoint). The **Show MT badges** switch toggles `MT` badges
+shapes and connections (including `SequenceFlow`s, placed slightly right of the
+longest segment's midpoint, as well as custom namespaced elements). The **Show MT badges** switch toggles `MT` badges
 globally (`showBadges: true` by default; pass `showBadges: false` to
 `createTerminologyPropertiesPanelModule` to start with badges hidden).
 Independently, the **Show terminology as BPMN comments** switch creates
 standard `bpmn:TextAnnotation` and `bpmn:Association` elements for annotated
-shapes and connections such as `SequenceFlow` (even when `MT` badges are turned
-off). Generated comments contain a plain-text rendering of the connected
+shapes, connections (such as `SequenceFlow`), and custom namespaced elements
+(even when `MT` badges are turned off). Generated comments contain a plain-text rendering of the connected
 element's `mt:` data in `<bpmn:text>`, so editors without this extension can
 display them as ordinary BPMN comments. All annotations are rendered, with
 wrapping as needed and no line limit; comment width remains capped at 350
@@ -160,10 +160,10 @@ recreates them from the current `mt:` data. The Medical terminology properties
 group is available for all selected elements; only configured target types show
 the annotation editor in addition to the global switches.
 
-To add or exclude annotatable BPMN element types without replacing the package
-defaults, pass `includeTypes` or `excludeTypes` to
-`createTerminologyPropertiesPanelModule`. See
-[Configuring annotatable BPMN elements](demo/ANNOTATIONS.md) for examples and
+To add or exclude annotatable BPMN or custom namespaced element types (such as
+`custom:ClinicalStep`) without replacing the package defaults, pass
+`includeTypes` or `excludeTypes` to `createTerminologyPropertiesPanelModule`.
+See [Configuring annotatable BPMN elements](demo/ANNOTATIONS.md) for examples and
 the full configuration behavior.
 
 The properties panel throttles searches with providers that query a
