@@ -139,14 +139,16 @@ application as usual; the terminology styles inherit its fonts, colors, and
 CSS variables.
 
 The terminology services module also enables round `MT` badges and terminology
-comments; no separate diagram module is needed. It renders SVG alongside the
-standard bpmn-js shapes. The **Show MT badges** switch toggles `MT` badges
+comments; no separate diagram module is needed. It renders SVG alongside
+standard bpmn-js shapes and connections (including `SequenceFlow`s, placed
+slightly right of the longest segment's midpoint). The **Show MT badges** switch toggles `MT` badges
 globally (`showBadges: true` by default; pass `showBadges: false` to
 `createTerminologyPropertiesPanelModule` to start with badges hidden).
 Independently, the **Show terminology as BPMN comments** switch creates
 standard `bpmn:TextAnnotation` and `bpmn:Association` elements for annotated
-shapes (even when `MT` badges are turned off). Generated comments contain a plain-text rendering of the connected
-shape's `mt:` data in `<bpmn:text>`, so editors without this extension can
+shapes and connections such as `SequenceFlow` (even when `MT` badges are turned
+off). Generated comments contain a plain-text rendering of the connected
+element's `mt:` data in `<bpmn:text>`, so editors without this extension can
 display them as ordinary BPMN comments. All annotations are rendered, with
 wrapping as needed and no line limit; comment width remains capped at 350
 diagram units. The full data remains in `mt:`. An `mt:GeneratedComment`

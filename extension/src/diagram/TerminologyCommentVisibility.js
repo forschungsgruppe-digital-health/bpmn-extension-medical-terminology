@@ -96,12 +96,24 @@ TerminologyCommentVisibility.prototype._removeGeneratedComments = function() {
   }
 };
 
+TerminologyCommentVisibility.prototype._isCommentTarget = function(element) {
+  if (
+    !element
+    || element.labelTarget
+    || element.businessObject?.$type === 'bpmn:TextAnnotation'
+    || isGeneratedComment(element.businessObject)
+  ) {
+    return false;
+  }
+
+  const isShape = !element.waypoints && element.width > 0 && element.height > 0;
+  const isConnection = Array.isArray(element.waypoints) && element.waypoints.length >= 2;
+  return isShape || isConnection;
+};
+
 TerminologyCommentVisibility.prototype._createGeneratedComments = function() {
   const targets = this._elementRegistry.getAll().filter(element =>
-    !element.labelTarget
-      && !element.waypoints
-      && element.width
-      && getAnnotations(element.businessObject).length
+    this._isCommentTarget(element) && getAnnotations(element.businessObject).length
   );
 
   for (const target of targets) {
@@ -170,7 +182,7 @@ TerminologyCommentVisibility.prototype._assertModelingServices = function() {
 };
 
 TerminologyCommentVisibility.prototype._syncGeneratedCommentFor = function(element) {
-  if (this._syncing || !this._visible || !element || element.businessObject?.$type === 'bpmn:TextAnnotation') {
+  if (this._syncing || !this._visible || !this._isCommentTarget(element)) {
     return;
   }
 
