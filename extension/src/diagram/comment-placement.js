@@ -9,10 +9,78 @@ const MAX_SEARCH_STEPS_Y = 30;
 const HORIZONTAL_COST = 3;
 
 const MAX_SPACE_ATTEMPTS = 4;
+const CONNECTION_MIN_STEP_X = -2;
+
+export function selectLongestConnectionSegment(waypoints) {
+  const segments = [];
+
+  for (let index = 1; index < waypoints.length; index++) {
+    const start = waypoints[index - 1];
+    const end = waypoints[index];
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    segments.push({
+      index: index - 1,
+      start,
+      end,
+      dx,
+      dy,
+      length: Math.hypot(dx, dy)
+    });
+  }
+
+  let best = segments[0];
+  for (const candidate of segments.slice(1)) {
+    if (candidate.length > best.length) {
+      best = candidate;
+    } else if (
+      candidate.length === best.length
+      && Math.abs(candidate.dx) >= Math.abs(candidate.dy)
+    ) {
+      best = candidate;
+    }
+  }
+
+  if (!best || best.length === 0) {
+    return undefined;
+  }
+
+  return {
+    segment: best,
+    segmentCount: segments.length
+  };
+}
+
+export function getCommentTargetAnchor(target) {
+  if (Array.isArray(target.waypoints) && target.waypoints.length >= 2) {
+    const selected = selectLongestConnectionSegment(target.waypoints);
+    if (!selected) {
+      return {
+        x: Math.round(target.waypoints[0].x),
+        y: Math.round(target.waypoints[0].y),
+        segmentIndex: 0
+      };
+    }
+
+    const { segment } = selected;
+    return {
+      x: Math.round(segment.start.x + segment.dx / 2),
+      y: Math.round(segment.start.y + segment.dy / 2),
+      segmentIndex: segment.index
+    };
+  }
+
+  return {
+    x: target.x + target.width,
+    y: target.y + target.height / 2,
+    segmentIndex: -1
+  };
+}
 
 export function getGeneratedCommentAssociationWaypoints(target, comment) {
+  const anchor = getCommentTargetAnchor(target);
   return [
-    { x: target.x + target.width, y: target.y + target.height / 2 },
+    { x: anchor.x, y: anchor.y },
     { x: comment.x, y: comment.y + comment.height / 2 }
   ];
 }
@@ -31,16 +99,43 @@ export function placeGeneratedComment(target, comment, elementRegistry, canvas, 
   const elements = selfAndAllChildren(root, true);
 
   for (let attempt = 0; attempt < MAX_SPACE_ATTEMPTS; attempt++) {
-    const delta = { x: comment.width + COMMENT_GAP, y: 0 };
-    const start = target.x + target.width;
-    const { movingShapes, resizingShapes } =
-      spaceTool.calculateAdjustments(elements, 'x', delta.x, start);
+    const anchor = getCommentTargetAnchor(target);
+    const horizontal = spaceTool.calculateAdjustments(
+      elements,
+      'x',
+      comment.width + COMMENT_GAP,
+      anchor.x
+    );
 
-    if (!movingShapes.length && !resizingShapes.length) {
+    if (horizontal.movingShapes.length || horizontal.resizingShapes.length) {
+      modeling.createSpace(
+        horizontal.movingShapes,
+        horizontal.resizingShapes,
+        { x: comment.width + COMMENT_GAP, y: 0 },
+        'e',
+        anchor.x
+      );
+    } else if (Array.isArray(target.waypoints)) {
+      const vertical = spaceTool.calculateAdjustments(
+        elements,
+        'y',
+        comment.height + COMMENT_GAP,
+        anchor.y
+      );
+      if (!vertical.movingShapes.length && !vertical.resizingShapes.length) {
+        break;
+      }
+      modeling.createSpace(
+        vertical.movingShapes,
+        vertical.resizingShapes,
+        { x: 0, y: comment.height + COMMENT_GAP },
+        's',
+        anchor.y
+      );
+    } else {
       break;
     }
 
-    modeling.createSpace(movingShapes, resizingShapes, delta, 'e', start);
     position = findFreePosition(target, comment, elementRegistry);
     if (position) {
       return position;
@@ -51,25 +146,28 @@ export function placeGeneratedComment(target, comment, elementRegistry, canvas, 
 }
 
 function findFreePosition(target, comment, elementRegistry) {
+  const isConnectionTarget = Array.isArray(target.waypoints) && target.waypoints.length >= 2;
+  const anchor = getCommentTargetAnchor(target);
   const obstacles = elementRegistry.getAll().filter(element =>
-    element !== target
+    (isConnectionTarget || element !== target)
       && (element.waypoints || (element.width > 0 && element.height > 0))
       && !isAncestor(element, target)
   );
   const pathObstacles = obstacles.filter(element => !element.labelTarget);
   const containerBounds = getContainerBounds(target);
   const preferredPosition = {
-    x: target.x + target.width + COMMENT_GAP + comment.width / 2,
-    y: target.y + target.height / 2
+    x: anchor.x + COMMENT_GAP + comment.width / 2,
+    y: anchor.y
   };
+  const minStepX = isConnectionTarget ? CONNECTION_MIN_STEP_X : 0;
   const candidates = [];
 
-  for (let stepX = 0; stepX <= MAX_SEARCH_STEPS_X; stepX++) {
+  for (let stepX = minStepX; stepX <= MAX_SEARCH_STEPS_X; stepX++) {
     for (let stepY = -MAX_SEARCH_STEPS_Y; stepY <= MAX_SEARCH_STEPS_Y; stepY++) {
       candidates.push({
         x: preferredPosition.x + stepX * SEARCH_STEP,
         y: preferredPosition.y + stepY * SEARCH_STEP,
-        cost: stepX * HORIZONTAL_COST + Math.abs(stepY)
+        cost: Math.abs(stepX) * HORIZONTAL_COST + Math.abs(stepY)
       });
     }
   }
@@ -79,7 +177,7 @@ function findFreePosition(target, comment, elementRegistry) {
   return candidates.find(candidate =>
     fitsInContainer(candidate, comment, containerBounds)
       && !obstacles.some(obstacle => overlaps(candidate, comment, obstacle))
-      && hasClearAssociationPath(target, candidate, comment, pathObstacles)
+      && hasClearAssociationPath(target, anchor, candidate, comment, pathObstacles)
   );
 }
 
@@ -159,7 +257,7 @@ function getBounds(position, shape, padding = 0, badge = 0) {
   };
 }
 
-function hasClearAssociationPath(target, position, comment, obstacles) {
+function hasClearAssociationPath(target, anchor, position, comment, obstacles) {
   const [ start, end ] = getGeneratedCommentAssociationWaypoints(target, {
     x: position.x - comment.width / 2,
     y: position.y - comment.height / 2,
@@ -169,7 +267,12 @@ function hasClearAssociationPath(target, position, comment, obstacles) {
 
   return !obstacles.some(obstacle =>
     obstacle.waypoints
-      ? connectionIntersectsSegment(obstacle.waypoints, start, end)
+      ? connectionIntersectsSegment(
+        obstacle.waypoints,
+        start,
+        end,
+        obstacle === target ? anchor.segmentIndex : -1
+      )
       : segmentIntersectsBounds(start, end, {
         left: obstacle.x,
         right: obstacle.x + obstacle.width,
@@ -179,10 +282,18 @@ function hasClearAssociationPath(target, position, comment, obstacles) {
   );
 }
 
-function connectionIntersectsSegment(waypoints, start, end) {
+function connectionIntersectsSegment(waypoints, start, end, anchoredSegmentIndex = -1) {
   for (let index = 1; index < waypoints.length; index++) {
     const segmentStart = waypoints[index - 1];
     const segmentEnd = waypoints[index];
+
+    if (index - 1 === anchoredSegmentIndex) {
+      if (orientation(segmentStart, segmentEnd, end) === 0) {
+        return true;
+      }
+      continue;
+    }
+
     const sharesSourceDockingPoint = samePoint(segmentStart, start)
       || samePoint(segmentEnd, start);
 

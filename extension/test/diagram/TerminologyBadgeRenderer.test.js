@@ -689,4 +689,172 @@ describe('TerminologyBadgeRenderer', () => {
       expect(gfx(annotationFor('A').id).querySelector('.mt-badge')).toBeNull();
     });
   });
+
+  describe('sequence flows and connections', () => {
+    function connectTasks(waypoints) {
+      const elements = modeler.get('elementRegistry');
+      const modeling = modeler.get('modeling');
+      const connection = modeling.connect(
+        elements.get('A'),
+        elements.get('B'),
+        { type: 'bpmn:SequenceFlow' }
+      );
+      if (waypoints) {
+        modeling.updateWaypoints(connection, waypoints);
+      }
+      return connection;
+    }
+
+    it('places the badge slightly right of the midpoint on a sequence flow and updates on edits, moves, and toggles', async () => {
+      await createModeler();
+      const flow = connectTasks([
+        { x: 200, y: 140 },
+        { x: 300, y: 140 }
+      ]);
+
+      expect(gfx(flow.id).querySelector('.mt-badge')).toBeNull();
+      expect(gfx(flow.id).querySelector('path')).not.toBeNull();
+
+      annotate(flow.id, 2);
+      expect(badgeCount(flow.id)).toBe('2');
+      expect(gfx(flow.id).querySelector('.mt-badge')?.getAttribute('transform'))
+        .toBe('translate(264, 140)');
+
+      const { svg } = await modeler.saveSVG();
+      expect(svg).toContain('mt-badge');
+
+      const { xml } = await modeler.saveXML();
+      expect(xml).not.toContain('mt-badge');
+
+      // Moving the target task stretches the flow to 200..400 (midpoint 300 -> badge at 314).
+      modeler.get('modeling').moveShape(modeler.get('elementRegistry').get('B'), { x: 100, y: 0 });
+      expect(gfx(flow.id).querySelector('.mt-badge')?.getAttribute('transform'))
+        .toBe('translate(314, 140)');
+
+      modeler.get('commandStack').undo();
+      expect(gfx(flow.id).querySelector('.mt-badge')?.getAttribute('transform'))
+        .toBe('translate(264, 140)');
+
+      // Global visibility toggle hides and restores connection badges too.
+      const badgeRenderer = modeler.get('terminologyBadgeRenderer');
+      badgeRenderer.setVisible(false);
+      expect(gfx(flow.id).querySelector('.mt-badge')).toBeNull();
+      expect(gfx(flow.id).querySelector('path')).not.toBeNull();
+
+      badgeRenderer.setVisible(true);
+      expect(badgeCount(flow.id)).toBe('2');
+      expect(gfx(flow.id).querySelector('.mt-badge')?.getAttribute('transform'))
+        .toBe('translate(264, 140)');
+    });
+
+    it('clamps short flows clear of the arrowhead, respects right-to-left direction, and picks the longest segment on bends', async () => {
+      await createModeler();
+      // Short 50px flow: midpoint 225, clamped to 250 - 22 = 228 so the arrowhead stays clear.
+      const shortFlow = connectTasks([
+        { x: 200, y: 140 },
+        { x: 250, y: 140 }
+      ]);
+      annotate(shortFlow.id, 1);
+      expect(gfx(shortFlow.id).querySelector('.mt-badge')?.getAttribute('transform'))
+        .toBe('translate(228, 140)');
+
+      // Right-to-left flow (400 -> 200): midpoint 300, slightly right is 314.
+      modeler.get('modeling').updateWaypoints(shortFlow, [
+        { x: 400, y: 220 },
+        { x: 200, y: 220 }
+      ]);
+      expect(gfx(shortFlow.id).querySelector('.mt-badge')?.getAttribute('transform'))
+        .toBe('translate(314, 220)');
+
+      // L-bend flow: 80px vertical stub + 160px horizontal segment -> picks horizontal segment (200..360 -> 280 + 14 = 294).
+      modeler.get('modeling').updateWaypoints(shortFlow, [
+        { x: 200, y: 180 },
+        { x: 200, y: 260 },
+        { x: 360, y: 260 }
+      ]);
+      expect(gfx(shortFlow.id).querySelector('.mt-badge')?.getAttribute('transform'))
+        .toBe('translate(294, 260)');
+
+      // Conditional flow from an activity keeps extra start clearance for the diamond marker.
+      const moddle = modeler.get('moddle');
+      modeler.get('modeling').updateProperties(shortFlow, {
+        conditionExpression: moddle.create('bpmn:FormalExpression', { body: '${flag}' })
+      });
+      modeler.get('modeling').updateWaypoints(shortFlow, [
+        { x: 260, y: 140 },
+        { x: 200, y: 140 }
+      ]);
+      expect(gfx(shortFlow.id).querySelector('.mt-badge')?.getAttribute('transform'))
+        .toBe('translate(232, 140)');
+    });
+
+    it('creates, updates, exports, and removes generated BPMN comments on sequence flows without duplicating label badges', async () => {
+      await createModeler();
+      const flow = connectTasks([
+        { x: 200, y: 140 },
+        { x: 300, y: 140 }
+      ]);
+      modeler.get('modeling').updateLabel(flow, 'Clinical branch');
+      annotate('A', 1, 'Task note');
+      annotate(flow.id, 1, 'Flow note');
+
+      expect(flow.label).toBeDefined();
+      expect(gfx(flow.id).querySelectorAll('.mt-badge')).toHaveLength(1);
+      expect(gfx(flow.label.id).querySelector('.mt-badge')).toBeNull();
+
+      const commentVisibility = modeler.get('terminologyCommentVisibility');
+      commentVisibility.setVisible(true);
+
+      const comments = () => modeler.get('elementRegistry').getAll()
+        .filter(element => isGeneratedComment(element.businessObject));
+      const commentFor = (targetId) => {
+        const target = modeler.get('elementRegistry').get(targetId);
+        const association = [ ...target.incoming, ...target.outgoing ]
+          .find(connection => connection.businessObject.$type === 'bpmn:Association');
+        return association.source === target ? association.target : association.source;
+      };
+
+      expect(comments()).toHaveLength(2);
+      const flowComment = commentFor(flow.id);
+      expect(flowComment.businessObject.text.split('\n')).toEqual([
+        '\u00a0\u00a0Flow note',
+        '\u00a0\u00a0cs: 0 – Term 0'
+      ]);
+      expect(overlapsConnection(flowComment, flow)).toBe(false);
+      expect(overlaps(flowComment, modeler.get('elementRegistry').get('A'))).toBe(false);
+      expect(overlaps(flowComment, modeler.get('elementRegistry').get('B'))).toBe(false);
+      expect(badgeCount(flowComment.id)).toBe('1');
+
+      const flowAssociation = [ ...flow.incoming, ...flow.outgoing ]
+        .find(connection => connection.businessObject.$type === 'bpmn:Association');
+      const flowAnchor = flowAssociation.source === flow
+        ? flowAssociation.waypoints[0]
+        : flowAssociation.waypoints.at(-1);
+      expect(flowAnchor).toEqual({ x: 250, y: 140 });
+
+      // Live synchronization on sequence flow annotation changes.
+      annotate(flow.id, 2, [ 'Flow note', 'Second flow note' ]);
+      expect(badgeCount(flow.id)).toBe('2');
+      expect(badgeCount(commentFor(flow.id).id)).toBe('2');
+      expect(commentFor(flow.id).businessObject.text.split('\n')).toEqual([
+        '\u00a0\u00a0Flow note',
+        '\u00a0\u00a0cs: 0 – Term 0',
+        '\u00a0\u00a0Second flow note',
+        '\u00a0\u00a0cs: 1 – Term 1'
+      ]);
+
+      // Roundtrip XML import preserves generated comments on sequence flows.
+      const { xml } = await modeler.saveXML();
+      await modeler.importXML(xml);
+      expect(modeler.get('terminologyCommentVisibility').isVisible()).toBe(true);
+      expect(comments()).toHaveLength(2);
+      expect(commentFor(flow.id).businessObject.text).toContain('Second flow note');
+
+      // Turning comments off removes both generated comments and their associations.
+      modeler.get('terminologyCommentVisibility').setVisible(false);
+      expect(comments()).toHaveLength(0);
+      expect(modeler.get('elementRegistry').getAll()
+        .filter(element => element.businessObject?.$type === 'bpmn:Association')).toHaveLength(0);
+    });
+  });
 });

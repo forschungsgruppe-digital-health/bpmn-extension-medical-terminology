@@ -12,7 +12,7 @@ import { resolveTerminologyPropertiesConfig } from './config.js';
  * Build a properties-panel module with host-provided display options.
  * @param {object} [config] - Terminology properties-panel configuration overrides.
  * @param {boolean} [config.showAnnotations=true] - Show the terminology annotation entry.
- * @param {boolean} [config.showBadges=true] - Show round `MT` badges both on annotated BPMN shapes and on generated BPMN comment shapes.
+ * @param {boolean} [config.showBadges=true] - Show round `MT` badges on annotated BPMN shapes, annotated connections, and generated BPMN comment shapes.
  * @param {string[]} [config.targetTypes] - Replace the default annotatable BPMN types.
  * @param {string[]} [config.includeTypes] - Add types to the defaults or `targetTypes` override.
  * @param {string[]} [config.excludeTypes] - Exclude types after defaults, `targetTypes`, and `includeTypes`.

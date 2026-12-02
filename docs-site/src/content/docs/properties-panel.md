@@ -173,15 +173,16 @@ modeler.get('eventBus').on(TERMINOLOGY_ERROR_EVENT, ({ element, error, operation
 ## Diagram badges and generated comments
 
 The terminology services module renders an `MT` badge on annotated BPMN shapes (such as tasks,
-events, gateways, and data objects) and on generated BPMN comment shapes by default
-(`showBadges: true`). The badge is a visual indicator, not stored terminology data, and can be
-toggled globally with the **Show MT badges** switch (or initialized with `showBadges: false` in
-`createTerminologyPropertiesPanelModule`).
+events, gateways, and data objects), on annotated connections such as `SequenceFlow` (placed
+slightly to the right of the longest segment's midpoint), and on generated BPMN comment shapes by
+default (`showBadges: true`). The badge is a visual indicator, not stored terminology data, and
+can be toggled globally with the **Show MT badges** switch (or initialized with `showBadges: false`
+in `createTerminologyPropertiesPanelModule`).
 
 The properties panel's **Show terminology as BPMN comments** switch operates independently and
-creates linked standard BPMN text annotations and associations for annotated shapes even when
-`MT` badges are turned off. Connections such as `SequenceFlow` can hold terminology
-annotations in the panel and XML, but do not receive diagram badges or generated comments.
+creates linked standard BPMN text annotations and associations for annotated shapes and
+connections such as `SequenceFlow` (anchored at the midpoint of the longest segment) even when
+`MT` badges are turned off.
 
 Generated comments carry an empty `<mt:generatedComment>` element (moddle type
 `mt:GeneratedComment`) and are refreshed from the complete `mt:` data when annotations change
@@ -197,8 +198,6 @@ remains in the `mt:` extension elements. See the [XML schema](/schema/) for the 
 - The group title, panel toggle switches (**Show MT badges** and **Show terminology as BPMN
   comments**), badge `aria-label`, and validation/error messages use the host translation
   service; form field labels and action buttons are currently English.
-- Diagram `MT` badges and generated BPMN comments apply to annotated shapes, not connections
-  such as `SequenceFlow`.
 
 These limitations are tracked in the repository's
 [issue tracker](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues).
