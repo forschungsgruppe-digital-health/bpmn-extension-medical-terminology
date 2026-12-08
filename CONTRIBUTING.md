@@ -37,10 +37,16 @@ is informational because the standard schema does not validate foreign
 extension content; moddle roundtrip stability and BPMN linting are blocking.
 `npm run check:conformance` also runs `npm run check:demo-gates`, which fails
 when a GitHub workflow or a committed env file sets a demo terminology variable
-that shared demo builds may not set (release gate in
-`docs/RELEASE-TESTING.md`, section 7.6).
+that shared demo builds may not set (see [Demo release gates](#demo-release-gates)).
 When the `hl7.terminology.r4` dependency changes, regenerate the checked-in
 HL7 CodeSystem resource with `npm run generate:hl7`.
+
+### Demo release gates
+
+Applies to the public demo (`pages.yml`) and PR preview artifacts (`docs-preview.yml`):
+
+- Before setting repository variable `DEMO_OPT_IN_FHIR_BASE_URL`: obtain written confirmation from HL7 Deutschland e.V. and review of `#live-search-overlay`, banner, and licence notice by the TU Dresden data protection officer, and record date and storage location of both sign-offs.
+- Before setting `VITE_OPT_IN_SNOMED_EDITION` in any public build: obtain written confirmation from BfArM for licence self-declaration and document usage in the MLDS declaration; only then update `tools/check-demo-gates.mjs` via PR.
 
 ## Terminology extension rules
 

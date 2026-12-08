@@ -945,8 +945,9 @@ matrix, and it is rebuilt from this repository on every push to `main`. Build it
 | [API reference](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/api/) | Developers | Every export, generated from the source |
 
 The repository documents below remain the source for what they cover.
-Release maintainers: [npm staging setup](docs/NPM-STAGING.md) and
-[release candidate testing checklist](docs/RELEASE-TESTING.md).
+Release maintainers: [npm staging setup](docs/NPM-STAGING.md),
+[process-designer UI test](docs/DESIGNER-TEST.md), and
+[developer integration test](docs/DEVELOPER-TEST.md).
 
 | Document | Audience | Content |
 |---|---|---|

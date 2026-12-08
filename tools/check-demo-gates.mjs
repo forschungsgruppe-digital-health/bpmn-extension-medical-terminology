@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Release gate for the demo builds (docs/RELEASE-TESTING.md, section 7.6).
+ * Release gate for the demo builds (CONTRIBUTING.md, section "Demo release gates").
  *
  * Fails when a GitHub workflow (.github/workflows/*.yml), a local composite
  * action (.github/actions/<name>/action.yml), an npm script of a committed
@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const RELEASE_GATE = 'docs/RELEASE-TESTING.md, section 7.6 "Freigabe-Gates"';
+export const RELEASE_GATE = 'CONTRIBUTING.md, section "Demo release gates"';
 export const OPT_IN_VARIABLE = 'VITE_OPT_IN_FHIR_BASE_URL';
 export const OPT_IN_EXPRESSION = '${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}';
 
