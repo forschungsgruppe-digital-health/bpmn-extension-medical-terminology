@@ -117,7 +117,7 @@ jobs:
           # Optional live search, only after the visitor's consent in the demo.
           # The repository variable DEMO_OPT_IN_FHIR_BASE_URL is set to
           # https://tx.fhir.de/fhir only after the go-live checks in
-          # docs/RELEASE-TESTING.md (written confirmation by HL7 Deutschland,
+          # CONTRIBUTING.md (written confirmation by HL7 Deutschland,
           # review of the consent dialog by the TU Dresden data protection
           # officer). Unset or empty = the public demo offers no live search.
           # The PR preview build (docs-preview.yml) reads the same variable.

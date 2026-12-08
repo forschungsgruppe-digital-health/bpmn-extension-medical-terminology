@@ -88,8 +88,8 @@ jobs:
           # Same repository variable as the public build (pages.yml): this
           # artifact is never deployed, but anyone signed in to GitHub can
           # download it from this public repository. DEMO_OPT_IN_FHIR_BASE_URL
-          # is set only after the go-live checks in docs/RELEASE-TESTING.md
-          # (section 7.6, which covers these preview builds too). Unset or
+          # is set only after the go-live checks in CONTRIBUTING.md
+          # (section "Demo release gates", which covers these preview builds too). Unset or
           # empty = the preview offers no live search.
           # Never set VITE_FHIR_BASE_URL, VITE_SNOMED_* or VITE_SNOWSTORM_* here.
           # VITE_OPT_IN_SNOMED_EDITION (SNOMED CT unlock by licence self-declaration)

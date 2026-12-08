@@ -17,7 +17,9 @@ the repository README for the CLI, Vite filtering, and manual-import examples.
 Install the package with npm:
 
 For staged candidates, use the
-[download and test checklist](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/RELEASE-TESTING.md).
+[developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/DEVELOPER-TEST.md)
+and the
+[process-designer UI test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/DESIGNER-TEST.md).
 For stable-release registry configuration and package access, see the
 [compatibility and installation guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation).
 

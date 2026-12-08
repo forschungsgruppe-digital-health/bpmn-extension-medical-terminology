@@ -14,7 +14,7 @@ Run `npm run verify` before release work. It combines:
 - `npm run check:conformance` — BPMN linting, terminology moddle roundtrip,
   informational BPMN-core XSD validation, and the demo build gates
   (`check:demo-gates`: no workflow or committed env file sets a demo
-  terminology variable outside the release gate in `docs/RELEASE-TESTING.md`)
+  terminology variable outside the release gate in `CONTRIBUTING.md`)
 - `npm test` — Vitest suite
 
 Install dependencies with `npm install --legacy-peer-deps`.

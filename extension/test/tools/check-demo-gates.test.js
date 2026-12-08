@@ -8,7 +8,7 @@ import { checkDemoGates } from '../../../tools/check-demo-gates.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const workflowsDir = '.github/workflows';
-const gate = 'docs/RELEASE-TESTING.md';
+const gate = 'CONTRIBUTING.md';
 const optInExpression = '${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}';
 const hasGit = spawnSync('git', ['--version']).status === 0;
 
