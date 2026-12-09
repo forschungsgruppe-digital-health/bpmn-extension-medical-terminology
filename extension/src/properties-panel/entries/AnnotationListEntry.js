@@ -924,7 +924,7 @@ export function AnnotationListEntry(props) {
               ${ann.text && html`
                 <div class="annotation-item__text">${ann.text}</div>
               `}
-              ${(ann.codings || []).map((c, index) => html`
+              ${(ann.codings || []).map((c) => html`
                 <div class="annotation-item__coding ${isCodingVersionOutdated(c) ? 'annotation-item__coding--outdated' : ''}">
                   <${CodingDetails}
                     coding=${c}

@@ -90,7 +90,7 @@ function getPackageMetadata(preset, config) {
   return metadata;
 }
 
-export function loadHl7TerminologyR4CodeSystems() {
+function loadHl7TerminologyR4CodeSystems() {
   return collectUniqueCodeSystems(hl7CodeSystems);
 }
 

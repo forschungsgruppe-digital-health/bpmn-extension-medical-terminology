@@ -5,7 +5,7 @@ export const REPO_MAINPAGE_URL =
   'https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
 export const DOCS_PARENT_URL = '../';
 
-export function resolveRejectTargetUrl(location = globalThis.location, fallbackUrl = REPO_MAINPAGE_URL) {
+function resolveRejectTargetUrl(location = globalThis.location, fallbackUrl = REPO_MAINPAGE_URL) {
   const pathname = location?.pathname || '';
   return /\/demo\/(?:index\.html)?$/.test(pathname) ? DOCS_PARENT_URL : fallbackUrl;
 }
@@ -18,7 +18,7 @@ function resolveDefaultStorage() {
   }
 }
 
-export function isLicenseNoticeAcknowledged(storage = resolveDefaultStorage()) {
+function isLicenseNoticeAcknowledged(storage = resolveDefaultStorage()) {
   try {
     return storage?.getItem(LICENSE_NOTICE_ACK_KEY) === 'true';
   } catch {
@@ -26,7 +26,7 @@ export function isLicenseNoticeAcknowledged(storage = resolveDefaultStorage()) {
   }
 }
 
-export function markLicenseNoticeAcknowledged(storage = resolveDefaultStorage()) {
+function markLicenseNoticeAcknowledged(storage = resolveDefaultStorage()) {
   try {
     storage?.setItem(LICENSE_NOTICE_ACK_KEY, 'true');
   } catch {
