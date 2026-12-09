@@ -24,9 +24,12 @@ Discover the doc surface; do not assume a fixed list. Enumerate with
 - **`docs/arc42/`:** the arc42 sections `01_…`–`12_…` (introduction & goals,
   constraints, context, solution strategy, building blocks, runtime, deployment,
   crosscutting, decisions, quality, risks, glossary).
-- **`docs/`:** user stories (`docs/user-stories/*-mvp.md`), any design notes. The
-  `docs/` directory also holds a built demo (`docs/index.html`, `docs/assets/**`,
-  `docs/sample.bpmn`) — that is generated output, **not** documentation; exclude it.
+- **`docs/`:** contributor/maintainer docs (`docs/ARCHITECTURE.md`, `docs/EXTENDING.md`,
+  `docs/NPM-STAGING.md`, `docs/DESIGNER-TEST.md`, `docs/DEVELOPER-TEST.md`, `docs/adr/`,
+  `docs/user-stories/*-mvp.md`).
+- **`docs-site/`:** consumer-facing Astro Starlight documentation site
+  (`docs-site/src/content/docs/**`). Exclude generated output (`docs-site/.typedoc-out/`,
+  `docs-site/dist/`, `docs-site/.astro/`).
 - **Per-package & example docs:** `extension/README.md`, `examples/*/README.md`.
 - **Embedded process docs:** `skills/**/SKILL.md` + `skills/README.md`, the agent
   pointer files under `.github/` (`copilot-instructions.md`,
@@ -34,8 +37,9 @@ Discover the doc surface; do not assume a fixed list. Enumerate with
   comments in `package.json` scripts, `release-please-config.json`, `.githooks/**`,
   `.vscode/tasks.json`, and CI workflows under `.github/workflows/`.
 
-Exclude `node_modules/`, build/`dist/` output, the `docs/` demo bundle, and any
-vendored third-party docs. Do not audit generated files.
+Exclude `node_modules/`, build/`dist/` output, generated TypeDoc/Astro artifacts
+(`docs-site/.typedoc-out/`, `docs-site/.astro/`), and any vendored third-party docs.
+Do not audit generated files.
 
 ## 2. The audit matrix — five lenses × three concerns
 
@@ -120,8 +124,8 @@ Always cite evidence as `file:line`.
    python3 - <<'PY'
    import re, os, subprocess
    files=[f for f in subprocess.check_output(
-            ["git","ls-files","*.md","AGENTS.md","CLAUDE.md"]).decode().split()
-          if "node_modules" not in f and not f.startswith("docs/assets")]
+            ["git","ls-files","*.md","*.mdx","AGENTS.md","CLAUDE.md"]).decode().split()
+          if "node_modules" not in f and not f.startswith("docs-site/.typedoc-out")]
    L=re.compile(r'\]\(([^)]+)\)'); broken=[]
    for f in files:
        for t in L.findall(open(f,encoding="utf-8").read()):

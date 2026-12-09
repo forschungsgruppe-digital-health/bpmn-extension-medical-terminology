@@ -84,7 +84,7 @@ const customProvider = new StaticProvider(
 // in createDefaultTerminologyModule({ ..., providers: [customProvider] })
 ```
 
-- [ ] **Vite Package Discovery:** Alternativ `terminologyVitePlugin()` aus `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite` in `vite.config.js` einbinden, um installierte FHIR-Terminologiepakete bereitzustellen ([Anleitung](../README.md#package-discovery-with-vite)).
+- [ ] **Vite Package Discovery:** Alternativ `terminologyVitePlugin()` aus `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite` in `vite.config.js` einbinden, um installierte FHIR-Terminologiepakete bereitzustellen ([Anleitung](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/discovery/)).
 
 ## 4. Fehlerverhalten & XML-Ausgabe
 

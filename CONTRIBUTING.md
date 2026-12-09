@@ -58,6 +58,10 @@ Moddle descriptor changes live in `extension/src/moddle/medical-terminology.json
 Renaming or removing a moddle type or property is a breaking change and needs
 human approval.
 
+Default annotatable BPMN element types for both the package and the demo live in
+`extension/src/config/annotation-config.json` (consumers override them at runtime via
+`includeTypes`, `excludeTypes`, or `targetTypes` on `createTerminologyPropertiesPanelModule`).
+
 ## Publishing
 
 The published package is `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` and
@@ -71,7 +75,9 @@ npm pack --dry-run
 
 Changes land through pull requests into `dev`. Promote a release through a
 separate `dev` to `main` pull request; release-please manages versions and
-tags. Do not push directly to `main`.
+tags. Do not push directly to `main`. See also [npm staging setup](docs/NPM-STAGING.md),
+[developer integration test](docs/DEVELOPER-TEST.md), and
+[process-designer UI test](docs/DESIGNER-TEST.md).
 
 ### Version consistency and release handoff
 

@@ -5,12 +5,12 @@ allowed-tools: Read, Edit, Bash, Grep, Glob
 
 # Upgrade: $ARGUMENTS
 
-Target: $ARGUMENTS (format: "library@version", e.g. "bpmn-js@18", "vitest@3", "vue@3.5")
+Target: $ARGUMENTS (format: "library@version", e.g. "bpmn-js@18", "vitest@4")
 
-This is an ESM npm-workspaces monorepo of bpmn-js extension libraries
-(`extension`, `demo`), JS + JSDoc, no
-TypeScript, Vitest. The libraries ship raw ESM (no build step). The central upgrade
-risk is **overlapping bpmn-js peer-dependency ranges** across packages — see AGENTS.md.
+This is an ESM npm-workspaces repository with one published bpmn-js extension
+(`extension`) and a private `demo` workspace, plain JS + JSDoc, Vitest. The
+library ships raw ESM (no build step). The central upgrade risk is
+**compatible bpmn-js peer-dependency ranges** between `extension` and `demo` — see AGENTS.md.
 
 1. **Version Assessment**
    - Find current version:    root `package.json` (`devDependencies`) and `extension/package.json`
@@ -26,7 +26,6 @@ risk is **overlapping bpmn-js peer-dependency ranges** across packages — see A
      widen the peer ranges deliberately rather than pinning.
    - Installs use `npm install --legacy-peer-deps` (intentional, per AGENTS.md);
      do not "fix" this by tightening peers without sign-off.
-   - For `vue`: only affects `demo` (peer `vue >=3.3.0`).
 
 3. **Incremental Upgrade**
    - Update the version in the relevant manifest(s).

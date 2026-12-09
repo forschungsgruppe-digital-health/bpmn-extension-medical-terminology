@@ -30,7 +30,7 @@ graph TB
 
     EXT -->|additionalModules and APIs| MODEL
     EXT -->|properties-panel provider| PANEL
-    EXT -->|moddleExtensions: term| MODEL
+    EXT -->|moddleExtensions: mt| MODEL
     APP --> EXT
     DEMO --> MODEL
     MODDLE --> EXT
@@ -69,7 +69,7 @@ graph TB
 | FHIR terminology server | Outbound, optional | FHIR `$expand` and `$lookup` | `extension/src/adapters/FhirTerminologyAdapter.js` |
 | FHIR terminology package | Installed build-time resource | JSON `CodeSystem` resources selected by URL | `extension/src/vite/plugin.js`; `extension/src/services/PackageProviderDiscovery.js` |
 | GitHub Packages | Distribution | npm publish/install | `extension/package.json`; `.github/workflows/publish.yml` |
-| GitHub Pages | Demo distribution | Static HTTPS site | `.github/workflows/pages.yml`; `demo/` |
+| GitHub Pages | Documentation and demo distribution | Static HTTPS site (`docs-site/`, `/api/`, `/ns/terminology/v1/`, and `/demo/`) | `.github/workflows/pages.yml`; `docs-site/`; `demo/` |
 | tx.fhir.de (HL7 Deutschland) | Outbound from the public demo, only if the build names it and after the visitor's consent | FHIR `ValueSet/$expand` (searches) for LOINC, ICD-10-GM, OPS and ATC; SNOMED CT only if a build sets `VITE_OPT_IN_SNOMED_EDITION` and the visitor unlocks it by licence self-declaration (no public build sets it) | `demo/src/live-search.js`; `demo/src/snomed-unlock.js`; `demo/src/terminology-config.js` |
 
 Business actors, institutional terminology governance, and service-level

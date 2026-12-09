@@ -5,7 +5,10 @@ This document is the index to the complete arc42 architecture documentation for
 moddle data model, providers, bpmn-js integration, distribution, quality gates,
 and design decisions.
 
-For usage instructions, see the [README](../README.md). For contributor
+For consumer guides and the generated API reference, see the
+[documentation site](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/)
+(source in [`docs-site/`](../docs-site/)). For a repository overview, see the
+[README](../README.md). For contributor
 workflow, see [CONTRIBUTING.md](../CONTRIBUTING.md). Formal decisions are
 maintained in [`docs/adr/`](adr/).
 For a from-scratch developer primer on BPMN, bpmn.io, and extending this

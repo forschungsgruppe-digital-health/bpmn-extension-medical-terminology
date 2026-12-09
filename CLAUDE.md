@@ -7,5 +7,5 @@
 > Cursor, Gemini and other agents). This file exists only so Claude Code picks up
 > the same single source. Add Claude-Code-specific notes below if ever needed.
 >
-> Skills live in `skills/` and are exposed to Claude Code via the `.claude/skills`
-> symlink: `bpmn-conformance`, `moddle-extension-review`, `bpmn-naming-publishing`.
+> Skills live in [`skills/`](skills/README.md) and are exposed to Claude Code via
+> the `.claude/skills` symlink.

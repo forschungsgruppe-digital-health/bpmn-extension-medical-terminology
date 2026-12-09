@@ -8,9 +8,11 @@ blocks._
 ```mermaid
 classDiagram
     class "BPMN element" as BPMN
+    class "bpmn:TextAnnotation" as TextAnn
     class "mt:Annotations" as Annotations {
         +values: Annotation[0..*]
     }
+    class "mt:GeneratedComment" as GenComment
     class "mt:Annotation" as Annotation {
         +id: string
         +text?: string
@@ -23,6 +25,7 @@ classDiagram
         +display?: string
     }
     BPMN "1" --> "0..1" Annotations : extensionElements
+    TextAnn "1" --> "0..1" GenComment : extensionElements
     Annotations "1" --> "*" Annotation
     Annotation "1" --> "*" Coding
 ```
@@ -96,9 +99,10 @@ reserved for additional packages.
 Clinical semantics must be represented by `mt:` values under
 `bpmn:extensionElements`; they are not stored in BPMN-DI. The extension may add
 standard BPMN comments from those values and adjust diagram bounds to avoid
-overlaps, without changing BPMN process semantics. The descriptor extends
-supported BPMN types for the optional attribute and uses `Element` subclasses
-for nested annotation data. This is the central interoperability rule.
+overlaps, without changing BPMN process semantics. The descriptor defines only
+`Element` subclasses (`Annotations`, `GeneratedComment`, `Annotation`, `Coding`)
+under `bpmn:extensionElements`, without adding foreign attributes to BPMN types.
+This is the central interoperability rule.
 
 ## Conformance and maintenance
 

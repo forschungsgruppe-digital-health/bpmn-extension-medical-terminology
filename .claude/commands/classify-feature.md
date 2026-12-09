@@ -17,8 +17,8 @@ Argument format: a path or a Feature ID, e.g. `extension/src/providers` or
 `TERM` or `TOOL`. Mirror the `feature-inventarist` skill so a single
 classification slots straight into a full inventory.
 
-This is an npm-workspaces **ESM** monorepo of **bpmn-js extension libraries**
-(`extension` → `mt:`, `demo` → host wrapper). Plain **JavaScript + JSDoc, no TypeScript**;
+This is an npm-workspaces **ESM** repository for a **bpmn-js extension**
+(`extension` → `mt:`, `demo` → private integration example). Plain **JavaScript + JSDoc, no TypeScript**;
 tested with **Vitest**; clinical data lives only in BPMN `<extensionElements>`
 under the custom prefix. See `AGENTS.md`.
 
@@ -51,7 +51,7 @@ under the custom prefix. See `AGENTS.md`.
      `demo` consuming an `extension` export).
    - External surfaces: terminology adapters (Snowstorm / generic FHIR terminology
      servers), the moddle namespace/prefix it binds to, peer dependencies
-     (`bpmn-js`, `@bpmn-io/properties-panel`, Vue).
+     (`bpmn-js`, `bpmn-js-properties-panel`, `@bpmn-io/properties-panel`).
    - The conformance tool that covers it (`lint:bpmn` / `check:roundtrip` /
      `check:xsd` / `check:packages`), per the quality gate in `AGENTS.md`.
 
