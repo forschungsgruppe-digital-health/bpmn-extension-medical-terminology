@@ -210,21 +210,7 @@ function normalizePackageProvider(providerOrConfig) {
  * Create the terminology services needed by the properties panel from a
  * consumer-owned configuration object.
  *
- * @param {{
- *   terminologyRegistry?: TerminologyRegistry,
- *   staticProviderFactories?: Array<() => import('../core/TerminologyProvider.js').TerminologyProvider>,
- *   providers?: import('../core/TerminologyProvider.js').TerminologyProvider[],
- *   fhirProviders?: Array<import('../core/TerminologyProvider.js').TerminologyProvider | ConstructorParameters<typeof FhirProvider>[0]>,
- *   packageProviders?: Array<import('../core/TerminologyProvider.js').TerminologyProvider | {
- *     id: string,
- *     displayName?: string,
- *     systemUri?: string,
- *     codeSystem: fhir4.CodeSystem,
- *     fallbackProvider?: import('../core/TerminologyProvider.js').TerminologyProvider,
- *     fallbackFhirConfig?: ConstructorParameters<typeof FhirProvider>[0]
- *   }>,
- *   loaderConfig?: false | Omit<Parameters<typeof createFhirTerminologyProviderLoader>[0], 'terminologyRegistry'>
- * }} [config]
+ * @param {import('../core/types.js').TerminologyServicesConfig} [config]
  * @returns {TerminologyServices}
  */
 export function createTerminologyServices(config = {}) {
@@ -253,11 +239,18 @@ export function createTerminologyServices(config = {}) {
 }
 
 /**
+ * @typedef {Object} TerminologyModuleDefinition - bpmn-js dependency-injection module exposing terminology services and diagram badges.
+ * @property {[import('../diagram/index.js').TerminologyBadgeModuleDefinition]} __depends__ - Dependent diagram module providing badges and generated comments.
+ * @property {['value', TerminologyRegistry]} terminologyRegistry - Registered terminology registry service.
+ * @property {['value', import('./TerminologyProviderLoader.js').TerminologyProviderLoader]} [terminologyProviderLoader] - Optional lazy CodeSystem loader service.
+ */
+
+/**
  * Expose terminology services as a bpmn-js module that can be passed into
  * `additionalModules`.
  *
  * @param {TerminologyServices} services
- * @returns {Record<string, any>}
+ * @returns {TerminologyModuleDefinition}
  */
 export function createTerminologyModule(services) {
   return {

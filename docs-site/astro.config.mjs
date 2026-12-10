@@ -67,9 +67,13 @@ export default defineConfig({
       description:
         'Bind coded concepts from clinical code systems to BPMN elements, in the BPMN file itself.',
       lastUpdated: true,
-      editLink: { baseUrl: `${REPO}/edit/main/docs-site/` },
+      editLink: { baseUrl: `${REPO}/edit/dev/docs-site/` },
       social: [{ icon: 'github', label: 'GitHub', href: REPO }],
       customCss: ['./src/styles/custom.css'],
+      // Adds the imprint link of TU Dresden below every page.
+      components: {
+        Footer: './src/components/Footer.astro'
+      },
 
       plugins: [
         starlightTypeDoc({
@@ -98,11 +102,11 @@ export default defineConfig({
               'Providers',
               'Extensibility',
               'Annotations',
+              'XML schema',
               'Properties panel',
               'Diagram',
               'Core types',
-              'Discovery',
-              'Internal helpers'
+              'Discovery'
             ]
           }
         })
@@ -111,10 +115,12 @@ export default defineConfig({
       sidebar: [
         { label: 'Start & decision', items: [
           { label: 'Is this package for me?', link: '/' },
-          { label: 'Installation & compatibility', link: '/compatibility/' }
+          { label: 'Installation & compatibility', link: '/compatibility/' },
+          { label: 'Live demo', link: '/demo/' }
         ] },
         { label: 'Configuration & integration', items: [
           { label: 'Default configuration', link: '/configuration/defaults/' },
+          { label: 'Connecting a terminology server', link: '/configuration/terminology-server/' },
           { label: 'Configuration options', link: '/configuration/' },
           { label: 'Properties panel', link: '/properties-panel/' },
           { label: 'Terminology packages', link: '/configuration/discovery/' },

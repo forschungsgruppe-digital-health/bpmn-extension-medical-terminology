@@ -3,9 +3,11 @@ title: Properties panel
 description: Integrate and use the Medical terminology group in a bpmn-js modeler.
 ---
 
-The bpmn-js integration adds a **Medical terminology** group to supported BPMN
-elements. A modeller can add free text, search configured terminology sources, select one
-or more codings, and store the result in the BPMN file.
+The bpmn-js integration adds a **Medical terminology** group to the properties panel.
+Its global display switches (**Show MT badges** and **Show terminology as BPMN comments**)
+are available on every selected element, while supported BPMN target elements additionally
+expose the annotation editor to add free text, search configured terminology sources, select
+one or more codings, and store the result in the BPMN file.
 
 ## Integration
 
@@ -26,6 +28,7 @@ import {
 
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
+import 'bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css';
 import '@bpmn-io/properties-panel/dist/assets/properties-panel.css';
 import '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel.css';
 
@@ -86,6 +89,15 @@ in undo and redo.
 ## Search behaviour
 
 - Search starts after a terminology source and a query have been entered.
+- With a provider that queries a terminology server (`sourceType: 'api'`, or
+  `remoteSearch: true` such as an offline package with FHIR fallback), a search is sent only from
+  three characters on and 300 ms after the last keystroke; a shorter term shows a hint instead.
+  Bundled and other local providers search at once from one character. See
+  [Search throttling](/configuration/terminology-server/#search-throttling).
+- When a provider's `codePattern` hides codes (the default LOINC provider shows only LOINC term
+  codes), the summary leaves out the server's total. If every code on the first page was hidden
+  and the server reports more matches than that page held, the panel asks for more search words
+  instead of reporting no matches.
 - Results show the provider label, display text, and code.
 - `Enter`, `Tab`, or a click accepts the active result.
 - The panel requests at most 15 results and has no paging control.
@@ -98,7 +110,8 @@ The result's `system`, `version`, `code`, and `display` values are copied into a
 ## Options
 
 Use `createTerminologyPropertiesPanelModule()` to hide the terminology entry, start with `MT`
-badges turned off, or adjust which BPMN element types show the annotation editor:
+badges turned off, adjust which BPMN element types show the annotation editor, or change how
+server searches are throttled:
 
 ```js
 import {
@@ -111,7 +124,9 @@ const TerminologyPanelModule = createTerminologyPropertiesPanelModule({
   // Optional: replace the built-in default list completely:
   // targetTypes: ['bpmn:Task', 'bpmn:SequenceFlow'],
   includeTypes: ['bpmn:Participant'],
-  excludeTypes: ['bpmn:UserTask']
+  excludeTypes: ['bpmn:UserTask'],
+  serverSearchDebounceMs: 300,
+  serverSearchMinLength: 3
 });
 ```
 
@@ -123,6 +138,12 @@ const TerminologyPanelModule = createTerminologyPropertiesPanelModule({
 - `targetTypes` replaces the built-in list of supported BPMN types.
 - `includeTypes` adds BPMN types on top of the defaults (or `targetTypes`).
 - `excludeTypes` removes BPMN types after applying defaults, `targetTypes`, and `includeTypes`.
+- `serverSearchDebounceMs` (`300` by default, an integer `>= 0`) is the delay after the last
+  keystroke before a search reaches a provider that queries a terminology server; `0` searches
+  on every keystroke.
+- `serverSearchMinLength` (`3` by default, an integer `>= 1`) is the shortest term sent to such a
+  provider. Both apply to providers with `sourceType: 'api'` or `remoteSearch: true`; bundled
+  and other local providers search at once from one character.
 
 The default values are exported as
 [`DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG`](/api/variables/default_terminology_properties_config/)
@@ -152,9 +173,10 @@ modeler.get('eventBus').on(TERMINOLOGY_ERROR_EVENT, ({ element, error, operation
 ## Diagram badges and generated comments
 
 The terminology services module renders an `MT` badge on annotated BPMN shapes (such as tasks,
-events, gateways, and data objects) by default (`showBadges: true`). The badge is a visual
-indicator, not stored terminology data, and can be toggled globally with the **Show MT badges**
-switch (or initialized with `showBadges: false` in `createTerminologyPropertiesPanelModule`).
+events, gateways, and data objects) and on generated BPMN comment shapes by default
+(`showBadges: true`). The badge is a visual indicator, not stored terminology data, and can be
+toggled globally with the **Show MT badges** switch (or initialized with `showBadges: false` in
+`createTerminologyPropertiesPanelModule`).
 
 The properties panel's **Show terminology as BPMN comments** switch operates independently and
 creates linked standard BPMN text annotations and associations for annotated shapes even when

@@ -35,8 +35,18 @@ npm run dev
 `npm run verify` is the required local quality gate. BPMN-core XSD validation
 is informational because the standard schema does not validate foreign
 extension content; moddle roundtrip stability and BPMN linting are blocking.
+`npm run check:conformance` also runs `npm run check:demo-gates`, which fails
+when a GitHub workflow or a committed env file sets a demo terminology variable
+that shared demo builds may not set (see [Demo release gates](#demo-release-gates)).
 When the `hl7.terminology.r4` dependency changes, regenerate the checked-in
 HL7 CodeSystem resource with `npm run generate:hl7`.
+
+### Demo release gates
+
+Applies to the public demo (`pages.yml`) and PR preview artifacts (`docs-preview.yml`):
+
+- Before setting repository variable `DEMO_OPT_IN_FHIR_BASE_URL`: obtain written confirmation from HL7 Deutschland e.V. and review of `#live-search-overlay`, banner, and licence notice by the TU Dresden data protection officer, and record date and storage location of both sign-offs.
+- Before setting `VITE_OPT_IN_SNOMED_EDITION` in any public build: obtain written confirmation from BfArM for licence self-declaration and document usage in the MLDS declaration; only then update `tools/check-demo-gates.mjs` via PR.
 
 ## Terminology extension rules
 
@@ -47,6 +57,10 @@ for clinical semantics. Examples and tests must use clearly synthetic data.
 Moddle descriptor changes live in `extension/src/moddle/medical-terminology.json`.
 Renaming or removing a moddle type or property is a breaking change and needs
 human approval.
+
+Default annotatable BPMN element types for both the package and the demo live in
+`extension/src/config/annotation-config.json` (consumers override them at runtime via
+`includeTypes`, `excludeTypes`, or `targetTypes` on `createTerminologyPropertiesPanelModule`).
 
 ## Publishing
 
@@ -61,7 +75,9 @@ npm pack --dry-run
 
 Changes land through pull requests into `dev`. Promote a release through a
 separate `dev` to `main` pull request; release-please manages versions and
-tags. Do not push directly to `main`.
+tags. Do not push directly to `main`. See also [npm staging setup](docs/NPM-STAGING.md),
+[developer integration test](docs/DEVELOPER-TEST.md), and
+[process-designer UI test](docs/DESIGNER-TEST.md).
 
 ### Version consistency and release handoff
 

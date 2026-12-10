@@ -163,13 +163,13 @@ function refreshPublishedVersions() {
   writeFileSync(releasesPath, `${JSON.stringify(versions, null, 2)}\n`);
 }
 
-function renderMatrix() {
-  const published = JSON.parse(readFileSync(releasesPath, 'utf8'));
+export function renderMatrix(customReleasesPath = releasesPath, rowResolver = getRow) {
+  const published = JSON.parse(readFileSync(customReleasesPath, 'utf8'));
   const versions = Object.keys(published).sort(compareVersionsDescending);
   if (!versions.length) throw new Error('No published package versions are recorded.');
   const rows = versions.map(version => {
     const tag = `terminology-v${version}`;
-    const row = getRow(tag, `${tag}<br>${published[version].join(', ')}`);
+    const row = rowResolver(tag, `${tag}<br>${published[version].join(', ')}`);
     if (row.version !== version) {
       throw new Error(`${tag} points to package version ${row.version}.`);
     }
@@ -180,6 +180,7 @@ function renderMatrix() {
     '---',
     'title: Version matrix',
     'description: Published packages and the versions declared or resolved by their release tags.',
+    'editUrl: false',
     '---',
     '',
     'This table lists publicly available release and release-candidate packages from npm or',
@@ -203,10 +204,8 @@ function renderMatrix() {
 
   lines.push(
     '',
-    'After publishing, fetch all tags and refresh registry data with',
-    '`node tools/generate-version-matrix.mjs --refresh` (requires `gh` with `read:packages` and',
-    '`curl`). Commit the snapshot and table. Regenerate offline with `npm run docs:versions`;',
-    'verify with `npm run docs:versions:check`.',
+    'For how releases are published and how maintainers refresh this snapshot, see',
+    '[Contributing](/contributing/#how-a-release-is-cut).',
     ''
   );
   return lines.join('\n');
