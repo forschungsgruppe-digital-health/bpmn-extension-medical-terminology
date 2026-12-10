@@ -64,8 +64,9 @@ at least one coding, or both when created through the properties panel.
 
 The stored values intentionally follow the shape of a FHIR `Coding`, but the BPMN file
 does not contain or require a FHIR resource. In the interactive properties panel, a
-given `system` + `code` combination can only be assigned once per diagram; the XML
-schema itself does not constrain duplicate codings.
+given `system` + `code` combination can only be assigned once per BPMN element (it may be
+reused across different elements in the same diagram); the XML schema itself does not
+constrain duplicate codings.
 
 ## Complete example
 

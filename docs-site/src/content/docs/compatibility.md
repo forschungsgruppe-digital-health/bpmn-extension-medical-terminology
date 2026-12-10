@@ -15,35 +15,16 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | @bpmn-io/properties-panel | `>=3` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
 | Package manager | npm (Yarn 4 cannot resolve Simplifier tarball URLs) |
-| Registry | GitHub Packages for stable releases; npm staging for release candidates |
+| Registry | npm (public release candidates; see [version matrix](/version-matrix/)) |
 
 ## Installation
 
-### Release candidates (npm)
-
-Release candidates are staged publicly on npm for evaluation. Check the
-[version matrix](/version-matrix/) for available release-candidate versions, then install with
-npm:
+Public release candidates are available on npm. Check the [version matrix](/version-matrix/) for
+currently published versions, then install with npm:
 
 ```bash
 npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
-
-### Stable releases (GitHub Packages)
-
-Stable releases are published under the GitHub organisation scope. Configure the scope in the
-consumer's `.npmrc` and authenticate with a GitHub token that has `read:packages`:
-
-```ini
-@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
-
-```bash
-npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
-```
-
-Do not commit a token to the repository.
 
 With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
 `@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass

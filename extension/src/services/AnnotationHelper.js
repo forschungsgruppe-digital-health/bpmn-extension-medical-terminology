@@ -169,8 +169,8 @@ export function getCodingKey(coding) {
  * Collect the `system|code` keys bound to a single BPMN element.
  *
  * Note that the interactive properties panel enforces `system|code`
- * uniqueness across the entire diagram rather than per element; combine keys
- * across all elements if your programmatic workflow mirrors that rule.
+ * uniqueness per BPMN element (the same coding may be reused on other
+ * elements in the same diagram).
  *
  * @param {ModdleElement} bo - Business object of a BPMN element.
  * @returns {string[]} Keys in `system|code` form, with unkeyable

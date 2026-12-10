@@ -18,9 +18,7 @@ Check these common cases first:
   [Troubleshooting](/configuration/terminology-server/#troubleshooting);
 - plain Node import fails: consume the raw-ESM package through a bundler;
 - annotation edits participate in bpmn-js undo/redo; see
-  [properties-panel behavior](/properties-panel/#add-an-annotation);
-- GitHub Packages returns `E401`: check the registry scope and token described under
-  [Compatibility](/compatibility/#installation).
+  [properties-panel behavior](/properties-panel/#add-an-annotation).
 
 ## Report a bug or request a feature
 
@@ -36,18 +34,31 @@ and include:
 Use only obviously synthetic clinical data. Never attach patient data, realistic patient
 identifiers, credentials, or access tokens to an issue, screenshot, or example.
 
+## Maintainers and contact
+
+This project is maintained by **Technische Universität Dresden, Forschungsgruppe Digital Health**:
+
+| Name | Role | GitHub | Email |
+| --- | --- | --- | --- |
+| **Marcel Susky** | Project owner | [@msusky](https://github.com/msusky) | <marcel.susky@tu-dresden.de> |
+| **Jost Hickmann** | Contributor | [@JostHickmann](https://github.com/JostHickmann) | <jost_emil.hickmann@mailbox.tu-dresden.de> |
+
+For general questions, bug reports, and feature requests, prefer opening a
+[GitHub issue](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues)
+so answers stay searchable for others. Use email for direct project inquiries or coordination.
+
 ## Response targets
 
 These are best-effort targets for this research project, not a service-level agreement:
 
 | Request | Target |
 | --- | --- |
-| Public bug report or support question | Initial triage within 10 working days |
+| Public bug report, support question, or email inquiry | Initial response within about 1 week (~5 working days) |
 | Private security report | Acknowledgement within 5 working days |
 | Confirmed security report | Assessment and remediation plan within 30 days |
-| Feature request | Reviewed during backlog triage; no response or implementation deadline |
+| Feature request | Reviewed during backlog triage; no fixed implementation deadline |
 
-An initial triage may be a request for more information, a classification, or a pointer to an
+An initial response may be a request for more information, a classification, or a pointer to an
 existing issue. It does not promise a fix. Maintainer availability, university holidays, and
 project funding may extend these times.
 

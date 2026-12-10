@@ -80,7 +80,8 @@ them by default. Hosts can customise supported element types through
 
 An annotation needs free text, at least one coding, or both. IDs must be unique in the
 diagram and may contain letters, digits, dots, underscores, and hyphens. The same
-`system` + `code` combination cannot be used twice in one diagram.
+`system` + `code` combination cannot be used twice on the same BPMN element, but it may be
+reused on other elements in the diagram.
 
 Saved annotations show their text and codings. They can be edited in place or removed with
 the `×` control. Modeling operations use the bpmn-js command stack, so changes participate

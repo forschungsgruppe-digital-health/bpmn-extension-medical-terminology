@@ -236,9 +236,9 @@ export function AnnotationListEntry(props) {
   }
 
   function getExistingCodingKeys() {
-    return getOtherAnnotations().flatMap(annotation =>
-      (annotation.codings || []).map(getCodingKey).filter(Boolean)
-    );
+    return getAnnotations(bo)
+      .filter(annotation => annotation !== editingAnnotation)
+      .flatMap(annotation => (annotation.codings || []).map(getCodingKey).filter(Boolean));
   }
 
   function getResolvedId(currentFormData) {
@@ -519,7 +519,7 @@ export function AnnotationListEntry(props) {
       .find((key) => key && existingCodingKeys.includes(key));
 
     if (duplicateCodingKey) {
-      setFormError(translate('A terminology code with the same system and code is already used in the diagram.'));
+      setFormError(translate('A terminology code with the same system and code is already used on this element.'));
       return;
     }
 
