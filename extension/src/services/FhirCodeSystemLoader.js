@@ -11,12 +11,13 @@ import { FhirProvider } from '../providers/FhirProvider.js';
  */
 export async function loadCodeSystemFromFhir(systemUrl, fhirBaseUrl, fetchFn) {
   const _fetch = fetchFn || globalThis.fetch.bind(globalThis);
+  const normalizedBaseUrl = String(fhirBaseUrl).replace(/\/+$/, '');
   let displayName = systemUrl.split('/').pop();
   let version;
 
   try {
     const res = await _fetch(
-      `${fhirBaseUrl}/CodeSystem?url=${encodeURIComponent(systemUrl)}`,
+      `${normalizedBaseUrl}/CodeSystem?url=${encodeURIComponent(systemUrl)}`,
       { headers: { Accept: 'application/fhir+json' } }
     );
     if (!res.ok) {

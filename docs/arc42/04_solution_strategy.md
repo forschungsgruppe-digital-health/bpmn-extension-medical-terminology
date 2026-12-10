@@ -32,8 +32,8 @@ and package-backed data. New terminology systems can be added without changing
 the registry.
 
 **Registry as a facade.** `TerminologyRegistry` manages provider identity,
-lookup, registration events, search, lookup, validation, and cross-provider
-search. The properties panel and integrator code depend on this abstraction
+registration events, search, lookup, validation, and hierarchy delegation per
+provider. The properties panel and integrator code depend on this abstraction
 rather than on one server implementation.
 
 **FHIR CodeSystem resources as terminology data.** Bundled or discovered FHIR
@@ -53,7 +53,8 @@ avoids different architectural decisions being made by different agents or
 environments.
 
 **Conventional Commits and Release Please.** Release Please maintains the
-release PR and updates the package, lint plugin, descriptor version, and XSD.
+release PR and updates the package, lint plugin, descriptor version, XSD,
+`CITATION.cff`, `codemeta.json`, and coupled root `package-lock.json` entries.
 Publishing is handled independently by `publish.yml` when a GitHub Release is
 published. The rationale for versioning is recorded in
 [ADR-0001](../adr/0001-versioning-and-release-please.md); bundled defaults are

@@ -1,7 +1,7 @@
 # Security Policy
 
-> **Status: research prototype, under active development — not for production use.** These
-> libraries are intended for **synthetic data only**;
+> **Status: actively developed research software — not for production use.** This
+> package is intended for **synthetic data only**;
 > never send real patient data to this project or to its maintainers.
 
 ## Supported versions
@@ -45,5 +45,7 @@ commit or transmit real patient data or realistic clinical identifiers. See the 
 ## Supply chain
 
 GitHub Actions are pinned to commit SHAs; production-dependency advisories are gated at `high` in CI
-(`npm audit --omit=dev --audit-level=high`) and tracked via Dependabot. Releases publish to GitHub
-Packages through the `release-please` workflow.
+(`npm audit --omit=dev --audit-level=high`) and monitored through GitHub dependency advisories.
+Release tags and changelogs are managed by `release-please.yml`; stable releases publish to GitHub
+Packages via `publish.yml`, and release candidates stage to npm (and mirror to GitHub Packages) via
+`npm-stage.yml`.

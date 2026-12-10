@@ -1,5 +1,5 @@
 ---
-title: Extending
+title: Custom providers
 description: Add a custom terminology provider or reuse the built-in FHIR and Snowstorm transports.
 ---
 
@@ -27,7 +27,14 @@ A provider represents a searchable terminology source. It supplies:
 - a unique `id`, a `displayName`, and a canonical `systemUri`;
 - `capabilities` describing the supported operations;
 - `search(term, options)` and `lookup(code)`;
-- optionally custom `validate(code)` and `getHierarchy(code)` implementations.
+- optionally custom `validate(code)` and `getHierarchy(code)` implementations;
+- `sourceType: 'api'` if it queries a terminology server or another remote API, or
+  `remoteSearch: true` if it only falls back to one. The properties panel throttles only
+  providers that report one of them (by default from three characters on and 300 ms after the
+  last keystroke; see [Search throttling](/configuration/terminology-server/#search-throttling));
+  without either,
+  every keystroke reaches the server. Local providers, such as `StaticProvider` below,
+  report neither and search at once.
 
 Returned concepts use this shape:
 
@@ -43,62 +50,39 @@ Returned concepts use this shape:
 
 ## Minimal custom provider
 
+For a small, in-memory catalogue, use the built-in `StaticProvider` and pass it to
+`createDefaultTerminologyModule()` via `providers`. It handles case-insensitive search on both
+`code` and `display`, lookup, and registration alongside the default providers:
+
 ```js
 import {
-  TerminologyProvider,
-  createDefaultTerminologyServices,
-  createTerminologyModule
+  StaticProvider,
+  createDefaultTerminologyModule
 } from '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
 
-const SYSTEM = 'https://example.org/CodeSystem/house-catalogue';
-const CONCEPTS = [
-  { code: 'HC-001', display: 'Synthetic imaging review' },
-  { code: 'HC-002', display: 'Synthetic follow-up consultation' }
-];
+const houseCatalogue = new StaticProvider(
+  'house-catalogue',
+  'House catalogue',
+  'https://example.org/CodeSystem/house-catalogue',
+  [
+    { code: 'HC-001', display: 'Synthetic imaging review' },
+    { code: 'HC-002', display: 'Synthetic follow-up consultation' }
+  ],
+  '2026.1' // optional version
+);
 
-class HouseCatalogueProvider extends TerminologyProvider {
-  get id() { return 'house-catalogue'; }
-  get displayName() { return 'House catalogue'; }
-  get systemUri() { return SYSTEM; }
-
-  get capabilities() {
-    return { search: true, lookup: true, hierarchy: false, validate: true };
-  }
-
-  async search(term, options = {}) {
-    const query = term.trim().toLowerCase();
-    const matches = CONCEPTS.filter(({ code, display }) =>
-      code.toLowerCase().includes(query) || display.toLowerCase().includes(query)
-    );
-    const offset = options.offset ?? 0;
-    const limit = options.limit ?? 15;
-
-    return {
-      concepts: matches.slice(offset, offset + limit).map(toConcept),
-      total: matches.length
-    };
-  }
-
-  async lookup(code) {
-    const concept = CONCEPTS.find(entry => entry.code === code);
-    return concept ? toConcept(concept) : null;
-  }
-}
-
-function toConcept(concept) {
-  return { ...concept, system: SYSTEM, version: '2026.1', active: true };
-}
-
-const services = createDefaultTerminologyServices({
-  providers: [ new HouseCatalogueProvider() ]
+export const HouseTerminologyModule = createDefaultTerminologyModule({
+  providers: [ houseCatalogue ]
 });
-
-export const HouseTerminologyModule = createTerminologyModule(services);
 ```
 
-Use `options.limit` and `options.offset`, and pass `options.signal` to cancellable
-requests. Set `system` on every concept when one provider aggregates multiple code
-systems.
+When your terminology lives behind a custom HTTP API, database, or search index that
+`StaticProvider`, `FhirProvider`, and `SnomedCtProvider` do not cover, subclass
+[`TerminologyProvider`](/api/classes/terminologyprovider/) and implement `id`, `displayName`,
+`systemUri`, `capabilities`, `search(term, options)`, and `lookup(code)`. Respect `options.limit`
+and `options.offset`, forward `options.signal` to cancellable requests, set `sourceType: 'api'`
+if `search()` calls a remote server (so the properties panel throttles keystrokes), and set
+`system` on every returned concept when one provider aggregates multiple code systems.
 
 ## Reuse a transport adapter
 

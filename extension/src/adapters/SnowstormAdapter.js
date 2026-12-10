@@ -26,7 +26,7 @@ export function resolveSnowstormBaseUrl(baseUrl) {
     throw new Error('SnowstormAdapter requires a baseUrl.');
   }
 
-  if (/^(?:[a-z]+:)?\/\//i.test(rawBaseUrl) || rawBaseUrl.startsWith('data:') || rawBaseUrl.startsWith('blob:')) {
+  if (/^[a-z][a-z\d+.-]*:/i.test(rawBaseUrl)) {
     return rawBaseUrl.replace(/\/$/, '');
   }
 
@@ -34,7 +34,44 @@ export function resolveSnowstormBaseUrl(baseUrl) {
   return new URL(rawBaseUrl, origin).toString().replace(/\/$/, '');
 }
 
+const warnedDefaultBranchOwners = new Set();
+
 /**
+ * Resolve the Snowstorm branch of a direct `SnowstormAdapter` or
+ * `SnomedCtProvider` construction. Without a branch both still query `MAIN`
+ * for compatibility, but `MAIN` holds the International Edition, which the
+ * integrator may not be licensed for, so the console warns once per class.
+ * `createDefaultTerminologyConfig` never gets here without a branch: it keeps
+ * SNOMED CT disabled instead.
+ *
+ * @param {unknown} branch
+ * @param {string} owner - Class name used in the warning.
+ * @returns {string}
+ */
+export function resolveSnowstormBranch(branch, owner) {
+  const configuredBranch = typeof branch === 'string' ? branch.trim() : '';
+
+  if (configuredBranch) {
+    return configuredBranch;
+  }
+
+  if (!warnedDefaultBranchOwners.has(owner)) {
+    warnedDefaultBranchOwners.add(owner);
+    console.warn(
+      `[terminology] ${owner} has no branch configured and queries MAIN, the SNOMED CT ` +
+      'International Edition. Set branch to the branch of the edition covered by your licence, ' +
+      'for example "MAIN/SNOMEDCT-DE" (German National Edition), or "MAIN" only if your licence ' +
+      'covers the International Edition.'
+    );
+  }
+
+  return 'MAIN';
+}
+
+/**
+ * HTTP transport adapter for the SNOMED International Snowstorm REST API
+ * (`/{branch}/concepts`, parents, and children).
+ *
  * @category Extensibility
  */
 export class SnowstormAdapter {
@@ -42,8 +79,12 @@ export class SnowstormAdapter {
   /**
    * @param {Object} config
    * @param {string} config.baseUrl - e.g. 'http://localhost:8080/snowstorm/snomed-ct'
-   * @param {string} [config.branch='MAIN']
-   * @param {import('../core/types.js').ConnectionConfig['auth']} [config.auth]
+   * @param {string} [config.branch] - Branch of the SNOMED CT edition your
+   *   licence covers, for example `'MAIN/SNOMEDCT-DE'`. Without it the adapter
+   *   queries `MAIN` (the International Edition) and the console warns once.
+   * @param {string} [config.language] - Preferred language code, for example `'de'` or `'en'`.
+   * @param {'param'|'header'} [config.languageStrategy='param'] - Send language via query parameter or `Accept-Language` header.
+   * @param {import('../core/types.js').SnowstormAuthConfig} [config.auth]
    * @param {typeof fetch} [config.fetchFn]
    * @param {Record<string, string>} [config.headers]
    * @param {number} [config.requestTimeoutMs=15000]
@@ -52,13 +93,13 @@ export class SnowstormAdapter {
     /** @internal */
     this._baseUrl = resolveSnowstormBaseUrl(config.baseUrl);
     /** @internal */
-    this._branch = config.branch || 'MAIN';
+    this._branch = resolveSnowstormBranch(config.branch, 'SnowstormAdapter');
     /** @internal */
     this._auth = config.auth;
     /** @internal */
     this._fetch = config.fetchFn || globalThis.fetch.bind(globalThis);
     /** @internal */
-    this._extraHeaders = config.headers || {};
+    this._extraHeaders = { ...(config.headers || {}) };
     /** @internal */
     this._requestTimeoutMs = config.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     // language config
@@ -69,6 +110,8 @@ export class SnowstormAdapter {
   }
 
   /**
+   * Search active SNOMED CT concepts on the configured Snowstorm branch.
+   *
    * @param {Object} params
    * @param {string} params.term
    * @param {number} params.limit
@@ -86,12 +129,13 @@ export class SnowstormAdapter {
     url.searchParams.set('activeFilter', 'true');
 
     // Resolve language and apply according to strategy
-    const resolvedLanguage = this._resolveLanguage();
+    const resolvedLanguage = this._resolveLanguage(params.language);
+    const extraRequestHeaders = {};
     if (resolvedLanguage) {
       if (this._languageStrategy === 'param') {
         url.searchParams.set('language', resolvedLanguage);
       } else if (this._languageStrategy === 'header') {
-        this._extraHeaders['Accept-Language'] = resolvedLanguage;
+        extraRequestHeaders['Accept-Language'] = resolvedLanguage;
       }
     }
 
@@ -105,7 +149,7 @@ export class SnowstormAdapter {
     let res;
 
     try {
-      res = await this._request(url, request.signal);
+      res = await this._request(url, extraRequestHeaders, request.signal);
     } catch (error) {
       throw createRequestError(null, url, { cause: error, kind: request.getAbortKind() });
     } finally {
@@ -150,6 +194,8 @@ export class SnowstormAdapter {
   }
 
   /**
+   * Look up a single SNOMED CT concept by identifier.
+   *
    * @param {string} code
    * @returns {Promise<import('../core/types.js').Concept | null>}
    */
@@ -159,6 +205,8 @@ export class SnowstormAdapter {
   }
 
   /**
+   * Retrieve the direct parent concepts of a SNOMED CT concept.
+   *
    * @param {string} code
    * @returns {Promise<import('../core/types.js').Concept[]>}
    */
@@ -168,6 +216,8 @@ export class SnowstormAdapter {
   }
 
   /**
+   * Retrieve the direct child concepts of a SNOMED CT concept.
+   *
    * @param {string} code
    * @returns {Promise<import('../core/types.js').Concept[]>}
    */
@@ -210,11 +260,14 @@ export class SnowstormAdapter {
 
   /** @internal */
   async _requestOrThrow(url, { allowNotFound = false } = {}) {
+    const request = createRequestSignal(undefined, this._requestTimeoutMs);
     let res;
     try {
-      res = await this._request(url);
+      res = await this._request(url, {}, request.signal);
     } catch (error) {
-      throw createRequestError(null, url, { cause: error });
+      throw createRequestError(null, url, { cause: error, kind: request.getAbortKind() });
+    } finally {
+      request.cleanup();
     }
 
     if (allowNotFound && res.status === 404) return null;
@@ -225,7 +278,8 @@ export class SnowstormAdapter {
   }
 
   /** @internal */
-  _resolveLanguage() {
+  _resolveLanguage(overrideLanguage) {
+    if (overrideLanguage) return normalizeLanguage(overrideLanguage);
     if (this._configuredLanguage) return normalizeLanguage(this._configuredLanguage);
     const nav = typeof globalThis !== 'undefined' ? globalThis.navigator : undefined;
     const browserLang = nav?.languages?.[0] || nav?.language || nav?.userLanguage;
@@ -260,8 +314,8 @@ export class SnowstormAdapter {
   }
 
   /** @private */
-  async _request(url, signal) {
-    const headers = { ...this._extraHeaders };
+  async _request(url, extraRequestHeaders = {}, signal = undefined) {
+    const headers = { ...this._extraHeaders, ...extraRequestHeaders };
     if (this._auth?.type === 'Bearer') headers['Authorization'] = `Bearer ${this._auth.token}`;
     if (this._auth?.type === 'Basic') headers['Authorization'] = `Basic ${this._auth.credentials}`;
     if (this._auth?.type === 'ApiKey') headers[this._auth.headerName || 'X-Api-Key'] = this._auth.apiKey;

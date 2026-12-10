@@ -20,6 +20,7 @@ _Defines technical and domain terms as they are used in this repository._
 |---|---|
 | **`mt:` namespace** | Prefix for `https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1`, the public XML namespace of this package. |
 | **`Annotations`** | `Element` container holding many `Annotation` values under `extensionElements`. |
+| **`GeneratedComment`** | `Element` marker placed in a generated `bpmn:TextAnnotation`'s `extensionElements` so the extension can refresh or remove comments it owns. |
 | **`Annotation`** | A terminology statement with an ID, optional free text, and zero or more codings. |
 | **`Coding`** | A code-system URI, code, optional display, and optional version serialized as a `mt:Coding`. |
 | **Concept** | The internal provider result shape containing at least `system`, `code`, and `display`, with optional version, active status, and properties. |
@@ -51,12 +52,12 @@ _Defines technical and domain terms as they are used in this repository._
 | Term | Definition |
 |---|---|
 | **Raw ESM** | The extension publishes JavaScript source with `"type": "module"` and no library build step. |
-| **Package discovery** | Vite-time loading and filtering of installed FHIR `CodeSystem` JSON resources by package name and canonical URL. |
+| **Package discovery** | Build-time or CLI (`fdh-terminology-discover` / `terminologyVitePlugin`) loading and filtering of installed FHIR `CodeSystem` JSON resources by package name and canonical URL. |
 | **Moddle roundtrip** | Parse → serialize A → parse A → serialize B, requiring stable A/B output and no dropped known `mt:` elements. |
 | **Conformance gate** | The npm-scripted lint, roundtrip, schema, XSD, and package checks aggregated by `check:conformance` and `verify`. |
 | **Release Please** | Release automation that maintains release PRs and updates configured extension artifacts. |
 | **GitHub Packages** | The npm registry at `https://npm.pkg.github.com` used for the published package. |
-| **GitHub Pages** | Static hosting used for the private demo build published from `demo/dist`. |
+| **GitHub Pages** | Static hosting used for the Starlight documentation site (`docs-site/`, `/api/`, `/ns/terminology/v1/`) and the private demo build under `/demo/`. |
 | **Synthetic data** | Artificial fixture content permitted by the repository; real or realistic patient data is prohibited. |
 
 ---

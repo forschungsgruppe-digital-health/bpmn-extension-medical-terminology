@@ -48,7 +48,7 @@ const ANN_ID_PATTERN = /^[A-Za-z0-9._-]+$/;
  *   business object carries no `bpmn:ExtensionElements` or no match.
  * @category Internal helpers
  */
-export function getExtensionElement(bo, type) {
+function getExtensionElement(bo, type) {
   if (!bo.extensionElements) return undefined;
   return bo.extensionElements.values?.find(e => e.$type === type);
 }
@@ -89,19 +89,58 @@ export function getAnnotations(bo) {
 }
 
 /**
- * Collect the identifiers already taken by annotations on one element.
+ * Collect the identifiers already taken by annotations on one BPMN element.
  *
- * Use it to seed {@link createId} when adding several annotations in a row
- * without re-reading the model between them.
+ * Annotation `id` values must be unique across the whole BPMN diagram; when
+ * minting IDs for detached elements without `$parent` links, combine the IDs
+ * from every element in the diagram and pass them to {@link addAnnotation}'s
+ * `existingIds` option.
  *
  * @param {ModdleElement} bo - Business object of a BPMN element.
- * @returns {string[]} Non-empty annotation identifiers, in document order.
+ * @returns {string[]} Non-empty annotation identifiers on `bo`, in document order.
  * @category Annotations
  */
 export function getUsedIds(bo) {
   return getAnnotations(bo)
     .map(annotation => annotation.id)
     .filter(Boolean);
+}
+
+function collectDiagramUsedIds(bo) {
+  let root = bo;
+  while (root?.$parent) {
+    root = root.$parent;
+  }
+
+  const visited = new Set();
+  const ids = [];
+
+  function walk(node) {
+    if (!node || typeof node !== 'object' || visited.has(node)) {
+      return;
+    }
+    visited.add(node);
+
+    for (const id of getUsedIds(node)) {
+      ids.push(id);
+    }
+
+    for (const [key, value] of Object.entries(node)) {
+      if (key === '$parent' || key === 'extensionElements') {
+        continue;
+      }
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          walk(item);
+        }
+      } else if (value && typeof value === 'object' && typeof value.$type === 'string') {
+        walk(value);
+      }
+    }
+  }
+
+  walk(root);
+  return ids;
 }
 
 /**
@@ -113,7 +152,7 @@ export function getUsedIds(bo) {
  *
  * @param {TerminologyCoding | undefined} coding - The coding to key.
  * @returns {string} `system|code`, or an empty string when either part is missing.
- * @category Internal helpers
+ * @internal
  */
 export function getCodingKey(coding) {
   const system = (coding?.system || '').trim();
@@ -127,13 +166,14 @@ export function getCodingKey(coding) {
 }
 
 /**
- * Collect the coding keys already bound to one element.
+ * Collect the `system|code` keys bound to a single BPMN element.
  *
- * Used by the properties panel to mark search results that are already
- * present on the selected element.
+ * Note that the interactive properties panel enforces `system|code`
+ * uniqueness per BPMN element (the same coding may be reused on other
+ * elements in the same diagram).
  *
  * @param {ModdleElement} bo - Business object of a BPMN element.
- * @returns {string[]} Keys in {@link getCodingKey} form, with unkeyable
+ * @returns {string[]} Keys in `system|code` form, with unkeyable
  *   codings dropped. Duplicates are preserved.
  * @category Annotations
  */
@@ -152,7 +192,7 @@ export function getUsedCodingKeys(bo) {
  *
  * @param {string | undefined} id - Candidate identifier.
  * @returns {boolean} `true` when the trimmed value matches the allowed pattern.
- * @category Internal helpers
+ * @internal
  */
 export function isValidId(id) {
   return ANN_ID_PATTERN.test((id || '').trim());
@@ -164,10 +204,9 @@ export function isValidId(id) {
  * Identifiers follow the pattern `mt-ann-<n>`, counting up from 1 until an
  * unused value is found.
  *
- * @param {string[]} [existingIds] - Identifiers already in use. Pass the result
- *   of {@link getUsedIds} for the element being edited.
+ * @param {string[]} [existingIds] - Identifiers already in use across the diagram.
  * @returns {string} An identifier not present in `existingIds`.
- * @category Internal helpers
+ * @internal
  */
 export function createId(existingIds = []) {
   const normalizedBase = DEFAULT_ANN_PREFIX;
@@ -193,7 +232,7 @@ export function createId(existingIds = []) {
  * @param {ModdleElement} bo - Business object of a BPMN element.
  * @param {Moddle} moddle - The moddle factory, injected by bpmn-js.
  * @returns {ModdleElement} The existing or newly created extension container.
- * @category Internal helpers
+ * @internal
  */
 export function ensureExtensionElements(bo, moddle) {
   if (!bo.extensionElements) {
@@ -228,9 +267,11 @@ export function ensureAnnotationsContainer(bo, moddle) {
  * Add one annotation to a BPMN element.
  *
  * Creates the `mt:Annotations` container on first use. When no identifier is
- * supplied, one is minted with {@link createId}. Codings are created as
- * `mt:Coding` children; an empty `version` is dropped rather than written as
- * an empty attribute.
+ * supplied, one is minted automatically from the IDs already present in the
+ * owning moddle tree (when `$parent` links are wired) or on `bo` itself; pass
+ * `existingIds` explicitly when editing detached elements that share a diagram.
+ * Codings are created as `mt:Coding` children; an empty `version` is dropped
+ * rather than written as an empty attribute.
  *
  * @param {ModdleElement} bo - Business object of a BPMN element.
  * @param {Moddle} moddle - The moddle factory, injected by bpmn-js.
@@ -239,8 +280,8 @@ export function ensureAnnotationsContainer(bo, moddle) {
  *   omitted or blank.
  * @param {string} [options.text] - Free-text note. Omitted from the model when falsy.
  * @param {TerminologyCoding[]} [options.codings] - Codes to bind.
- * @param {string[]} [options.existingIds] - Identifiers to avoid. Defaults to
- *   the identifiers already on `bo`.
+ * @param {string[]} [options.existingIds] - Identifiers to avoid across the
+ *   diagram. Defaults to IDs reachable from `bo`'s `$parent` root (or `bo` itself).
  * @returns {ModdleElement} The created `mt:Annotation` element.
  * @example
  * ```js
@@ -261,7 +302,7 @@ export function addAnnotation(bo, moddle, { id, text, codings, existingIds }) {
   const container = ensureAnnotationsContainer(bo, moddle);
   const props = {
     id: (id || '').trim() || createId(
-      existingIds || getUsedIds(bo)
+      existingIds || collectDiagramUsedIds(bo)
     )
   };
   if (text) props.text = text;

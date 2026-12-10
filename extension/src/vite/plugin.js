@@ -46,6 +46,7 @@ function injectPackageRegistryScript(html, script) {
  * @property {string[]} [resourceTypes]
  * @property {boolean} [exposeGlobal]
  * @property {string} [globalKey]
+ * @property {string} [metadataGlobalKey]
  */
 
 export function terminologyVitePlugin(options = {}) {

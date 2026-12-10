@@ -21,6 +21,10 @@ npm run check:packages        # node tools/check-package-conventions.mjs
   `bpmn-js-*`, or `bpmnlint-plugin-*`.
 - `"type": "module"` — the repo ships raw ESM, no build step.
 - A `license` is declared (`MIT`).
+- `LICENSE` exists next to `package.json`, is identical to the repository
+  `LICENSE`, and is listed in `files`.
+- `THIRD_PARTY_NOTICES.md` exists next to `package.json` and is listed in
+  `files`.
 - An entry point exists (`main` and/or `exports`).
 
 **Warnings (advisory):**
@@ -34,8 +38,8 @@ npm run check:packages        # node tools/check-package-conventions.mjs
 
 ## When proposing fixes
 
-- Prefer an `exports` map mirroring the siblings: `"."`, `"./moddle"`,
-  `"./properties-panel"`.
+- Prefer an `exports` map covering the package subpaths: `"."`, `"./moddle"`,
+  `"./properties-panel"`, `"./diagram"`, `"./vite"`.
 - The `terminology` package is the only published workspace. The `demo` workspace
   is private and not published.
 - Declared bpmn-js peer ranges must remain compatible with the demo.

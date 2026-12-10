@@ -64,6 +64,10 @@
           {
             "label": "createDefaultTerminologyConfig",
             "link": "/api/functions/createdefaultterminologyconfig/"
+          },
+          {
+            "label": "createSnomedEditionUri",
+            "link": "/api/functions/createsnomededitionuri/"
           }
         ]
       },
@@ -86,10 +90,6 @@
           {
             "label": "StaticProvider",
             "link": "/api/classes/staticprovider/"
-          },
-          {
-            "label": "DEFAULT_PACKAGE_PROVIDER_IDS",
-            "link": "/api/variables/default_package_provider_ids/"
           },
           {
             "label": "createHl7TerminologyR4PackageProvider",
@@ -194,13 +194,19 @@
         ]
       },
       {
-        "label": "Properties panel",
+        "label": "XML schema",
         "collapsed": true,
         "items": [
           {
-            "label": "DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG",
-            "link": "/api/variables/default_terminology_properties_config/"
-          },
+            "label": "TerminologyModdleDescriptor",
+            "link": "/api/variables/terminologymoddledescriptor/"
+          }
+        ]
+      },
+      {
+        "label": "Properties panel",
+        "collapsed": true,
+        "items": [
           {
             "label": "TERMINOLOGY_ERROR_EVENT",
             "link": "/api/variables/terminology_error_event/"
@@ -230,6 +236,10 @@
         "collapsed": true,
         "items": [
           {
+            "label": "CodeSystemResource",
+            "link": "/api/interfaces/codesystemresource/"
+          },
+          {
             "label": "Concept",
             "link": "/api/interfaces/concept/"
           },
@@ -238,16 +248,56 @@
             "link": "/api/interfaces/connectionconfig/"
           },
           {
+            "label": "DefaultTerminologyConfig",
+            "link": "/api/interfaces/defaultterminologyconfig/"
+          },
+          {
+            "label": "FhirAuthConfig",
+            "link": "/api/interfaces/fhirauthconfig/"
+          },
+          {
+            "label": "FhirProviderConfig",
+            "link": "/api/interfaces/fhirproviderconfig/"
+          },
+          {
             "label": "FhirVersionConfig",
             "link": "/api/interfaces/fhirversionconfig/"
+          },
+          {
+            "label": "LoaderConfig",
+            "link": "/api/interfaces/loaderconfig/"
           },
           {
             "label": "Moddle",
             "link": "/api/interfaces/moddle/"
           },
           {
+            "label": "ModdleDescriptor",
+            "link": "/api/interfaces/moddledescriptor/"
+          },
+          {
             "label": "ModdleElement",
             "link": "/api/interfaces/moddleelement/"
+          },
+          {
+            "label": "PackageAutoDiscoveryConfig",
+            "link": "/api/interfaces/packageautodiscoveryconfig/"
+          },
+          {
+            "label": "PackageDiscoveryConfig",
+            "link": "/api/interfaces/packagediscoveryconfig/"
+          },
+          {
+            "label": "PackageMetadata",
+            "link": "/api/interfaces/packagemetadata/"
+          },
+          {
+            "label": "PackageProviderConfig",
+            "link": "/api/interfaces/packageproviderconfig/"
+          },
+          {
+            "label": "PackageProviderOptions",
+            "link": "/api/interfaces/packageprovideroptions/"
           },
           {
             "label": "SearchOptions",
@@ -256,6 +306,18 @@
           {
             "label": "SearchResult",
             "link": "/api/interfaces/searchresult/"
+          },
+          {
+            "label": "ServerConfig",
+            "link": "/api/interfaces/serverconfig/"
+          },
+          {
+            "label": "SnomedProviderConfig",
+            "link": "/api/interfaces/snomedproviderconfig/"
+          },
+          {
+            "label": "SnowstormAuthConfig",
+            "link": "/api/interfaces/snowstormauthconfig/"
           },
           {
             "label": "TerminologyBadgeModuleDefinition",
@@ -270,6 +332,14 @@
             "link": "/api/interfaces/terminologycoding/"
           },
           {
+            "label": "TerminologyModuleDefinition",
+            "link": "/api/interfaces/terminologymoduledefinition/"
+          },
+          {
+            "label": "TerminologyPropertiesPanelConfig",
+            "link": "/api/interfaces/terminologypropertiespanelconfig/"
+          },
+          {
             "label": "TerminologyPropertiesPanelModuleDefinition",
             "link": "/api/interfaces/terminologypropertiespanelmoduledefinition/"
           },
@@ -282,19 +352,25 @@
             "link": "/api/interfaces/terminologyservices/"
           },
           {
+            "label": "TerminologyServicesConfig",
+            "link": "/api/interfaces/terminologyservicesconfig/"
+          },
+          {
+            "label": "TerminologyVitePluginOptions",
+            "link": "/api/interfaces/terminologyvitepluginoptions/"
+          },
+          {
             "label": "FhirValueSetExpansionContains",
             "link": "/api/type-aliases/fhirvaluesetexpansioncontains/"
           },
           {
             "label": "FhirVersionCode",
             "link": "/api/type-aliases/fhirversioncode/"
-          }
-        ]
-      },
-      {
-        "label": "Discovery",
-        "collapsed": true,
-        "items": [
+          },
+          {
+            "label": "TerminologyAuth",
+            "link": "/api/type-aliases/terminologyauth/"
+          },
           {
             "label": "DEFAULT_DISCOVERY_EXCLUDE",
             "link": "/api/variables/default_discovery_exclude/"
@@ -303,6 +379,20 @@
             "label": "DEFAULT_DISCOVERY_INCLUDE",
             "link": "/api/variables/default_discovery_include/"
           },
+          {
+            "label": "DEFAULT_PACKAGE_PROVIDER_IDS",
+            "link": "/api/variables/default_package_provider_ids/"
+          },
+          {
+            "label": "DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG",
+            "link": "/api/variables/default_terminology_properties_config/"
+          }
+        ]
+      },
+      {
+        "label": "Discovery",
+        "collapsed": true,
+        "items": [
           {
             "label": "collectPackageCodeSystemsFromGlob",
             "link": "/api/functions/collectpackagecodesystemsfromglob/"
@@ -322,28 +412,6 @@
           {
             "label": "formatPackageProviderDisplayName",
             "link": "/api/functions/formatpackageproviderdisplayname/"
-          }
-        ]
-      },
-      {
-        "label": "Internal helpers",
-        "collapsed": true,
-        "items": [
-          {
-            "label": "createId",
-            "link": "/api/functions/createid/"
-          },
-          {
-            "label": "ensureExtensionElements",
-            "link": "/api/functions/ensureextensionelements/"
-          },
-          {
-            "label": "getCodingKey",
-            "link": "/api/functions/getcodingkey/"
-          },
-          {
-            "label": "isValidId",
-            "link": "/api/functions/isvalidid/"
           }
         ]
       }

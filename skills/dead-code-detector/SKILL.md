@@ -22,7 +22,7 @@ A symbol is **live** if any of these reach it; treat each as a real reference ev
 when there is no static `import`:
 
 - Re-exported from a package's `src/index.js` or named in its `package.json`
-  `exports` map (e.g. `./moddle`, `./properties-panel`, `./providers/presets`). A
+  `exports` map (e.g. `./moddle`, `./properties-panel`, `./diagram`, `./vite`). A
   subpath export is a **public entry point** — assume external consumers import it.
 - Referenced by string from a moddle descriptor (`extension/src/moddle/*.json`):
   `name`, `superClass`, `type`, and `extends` values bind types/properties by name,
@@ -96,4 +96,4 @@ Then stop. Never delete, edit, or rename anything — including descriptors and
   `skills/moddle-extension-review` (moddle type/property changes),
   `skills/bpmn-naming-publishing` (`package.json` `exports`/entry points), and
   `skills/bpmn-conformance` (whether `.bpmn`/descriptor content is still valid). See
-  `AGENTS.md` → "Agent skills" for the trigger/gate mapping.
+  `skills/README.md` for the trigger/gate mapping.

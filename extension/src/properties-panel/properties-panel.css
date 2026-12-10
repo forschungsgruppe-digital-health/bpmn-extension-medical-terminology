@@ -50,10 +50,6 @@
   border-left-color: var(--term-panel-accent);
 }
 
-.medical-terminology .annotation-item--active {
-  border-color: var(--term-panel-focus-border);
-}
-
 .medical-terminology .annotation-item__header {
   display: flex;
   align-items: center;

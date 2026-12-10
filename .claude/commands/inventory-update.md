@@ -39,8 +39,8 @@ Scope: the npm-workspaces ESM monorepo of bpmn-js extension libraries —
    model at runtime, a dynamic import, an example, or a downstream consumer, so
    treat removal as PROVISIONAL.
 7. Update the statistics block at the end of the document (counts per package and
-   per kind: package exports, moddle types, properties-panel entries, terminology
-   providers/adapters, Vue composables, conformance tools).
+   per kind: package exports, moddle types, properties-panel entries, diagram
+   services, terminology providers/adapters, conformance tools).
 8. Write the updated matrix to `feature-inventory.md` and commit with
    `chore(inventory): update feature inventory for {date}`.
 

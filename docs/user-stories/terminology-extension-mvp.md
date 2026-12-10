@@ -3,7 +3,7 @@
 > **Status:** historical planning snapshot (2026-08-27); not a current behavior specification
 > **Package:** `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` (`extension/`)
 > **Moddle descriptor:** [`extension/src/moddle/medical-terminology.json`](../../extension/src/moddle/medical-terminology.json)
-> **Namespace:** `term`, `https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1`
+> **Namespace:** `mt`, `https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1`
 > **Date:** 2026-08-27
 
 This document records the terminology-extension scope and follow-up stories as

@@ -17,8 +17,19 @@
  * 4. **Model access** such as {@link getAnnotations} and {@link addAnnotation}
  *    reads and writes the annotations themselves.
  *
- * The package is consumed through a bundler. A plain Node `import` of this
- * entry point fails, because two upstream bpmn.io packages are not resolvable
+ * Package subpath entry points:
+ *
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` — main runtime barrel (this page)
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite` — `terminologyVitePlugin(options)` for build-time FHIR package discovery in Vite (see {@link TerminologyVitePluginOptions})
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/moddle` — raw JSON moddle descriptor ({@link TerminologyModdleDescriptor})
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel` — properties-panel module only
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/diagram` — diagram badge & comment module only
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel.css` — structural stylesheet for the properties panel
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/types` — standalone TypeScript declarations
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite/types` — TypeScript declarations for the Vite plugin
+ *
+ * The main barrel is consumed through a bundler. A plain Node `import` of this
+ * entry point fails because two upstream bpmn.io packages are not resolvable
  * outside a bundler.
  *
  * @packageDocumentation
@@ -42,20 +53,23 @@
  * @categoryDescription Annotations
  * Reading and writing `mt:Annotations` on a BPMN business object.
  *
+ * @categoryDescription XML schema
+ * The bpmn-moddle extension descriptor defining the `mt:` namespace.
+ *
  * @categoryDescription Properties panel
  * The bpmn-js properties-panel integration and its configuration.
  *
  * @categoryDescription Diagram
  * The bpmn-js module that draws `MT` badges and generated BPMN comments.
  *
+ * @categoryDescription Core types
+ * Shared data shapes, configuration contracts, and module definitions.
+ *
  * @categoryDescription Discovery
  * Finding terminology packages at build time, and labelling what was found.
- *
- * @categoryDescription Internal helpers
- * Exported because the properties panel needs them across module boundaries.
- * They are not part of the supported surface and may change without a major
- * version.
  */
+
+import terminologyModdleDescriptorJson from './moddle/medical-terminology.json' with { type: 'json' };
 
 /**
  * A single concept returned by a provider.
@@ -79,6 +93,24 @@
  * What a provider is able to do, as advertised to the properties panel.
  *
  * @typedef {import('./core/types.js').TerminologyCapabilities} TerminologyCapabilities
+ */
+
+/**
+ * Authentication credentials supported by FHIR terminology adapters (`Bearer` or `Basic`).
+ *
+ * @typedef {import('./core/types.js').FhirAuthConfig} FhirAuthConfig
+ */
+
+/**
+ * Authentication credentials supported by Snowstorm terminology adapters (`Bearer`, `Basic`, or `ApiKey`).
+ *
+ * @typedef {import('./core/types.js').SnowstormAuthConfig} SnowstormAuthConfig
+ */
+
+/**
+ * Union of supported terminology server authentication options.
+ *
+ * @typedef {import('./core/types.js').TerminologyAuth} TerminologyAuth
  */
 
 /**
@@ -124,6 +156,12 @@
  */
 
 /**
+ * Shape of a bpmn-moddle extension descriptor such as {@link TerminologyModdleDescriptor}.
+ *
+ * @typedef {import('./core/types.js').ModdleDescriptor} ModdleDescriptor
+ */
+
+/**
  * Loader that registers FHIR-backed providers on demand.
  *
  * @typedef {import('./services/TerminologyProviderLoader.js').TerminologyProviderLoader} TerminologyProviderLoader
@@ -136,15 +174,106 @@
  */
 
 /**
+ * Configuration object accepted by {@link createTerminologyServices}.
+ *
+ * @typedef {import('./core/types.js').TerminologyServicesConfig} TerminologyServicesConfig
+ */
+
+/**
+ * bpmn-js dependency-injection module returned by {@link createTerminologyModule} and {@link createDefaultTerminologyModule}.
+ *
+ * @typedef {import('./services/TerminologyServices.js').TerminologyModuleDefinition} TerminologyModuleDefinition
+ */
+
+/**
  * bpmn-js dependency-injection module for the terminology properties group.
  *
  * @typedef {import('./properties-panel/index.js').TerminologyPropertiesPanelModuleDefinition} TerminologyPropertiesPanelModuleDefinition
  */
 
 /**
+ * Options accepted by {@link createTerminologyPropertiesPanelModule}.
+ *
+ * @typedef {import('./core/types.js').TerminologyPropertiesPanelConfig} TerminologyPropertiesPanelConfig
+ */
+
+/**
  * bpmn-js module for terminology badges and generated comments.
  *
  * @typedef {import('./diagram/index.js').TerminologyBadgeModuleDefinition} TerminologyBadgeModuleDefinition
+ */
+
+/**
+ * Options accepted by {@link createDefaultTerminologyModule}, {@link createDefaultTerminologyServices}, and {@link createDefaultTerminologyConfig}.
+ *
+ * @typedef {import('./core/types.js').DefaultTerminologyConfig} DefaultTerminologyConfig
+ */
+
+/**
+ * Endpoint URLs configured under `serverConfig`.
+ *
+ * @typedef {import('./core/types.js').ServerConfig} ServerConfig
+ */
+
+/**
+ * Configuration options for the default SNOMED CT provider (`snomedConfig`).
+ *
+ * @typedef {import('./core/types.js').SnomedProviderConfig} SnomedProviderConfig
+ */
+
+/**
+ * Configuration options for a FHIR-backed terminology provider (`FhirProvider`).
+ *
+ * @typedef {import('./core/types.js').FhirProviderConfig} FhirProviderConfig
+ */
+
+/**
+ * Minimal FHIR CodeSystem JSON resource shape accepted by package-backed providers.
+ *
+ * @typedef {import('./core/types.js').CodeSystemResource} CodeSystemResource
+ */
+
+/**
+ * Resolved metadata of an installed FHIR terminology npm package.
+ *
+ * @typedef {import('./core/types.js').PackageMetadata} PackageMetadata
+ */
+
+/**
+ * Label and CodeSystem override options for a bundled package preset.
+ *
+ * @typedef {import('./core/types.js').PackageProviderOptions} PackageProviderOptions
+ */
+
+/**
+ * Configuration object for a package-backed or fallback provider.
+ *
+ * @typedef {import('./core/types.js').PackageProviderConfig} PackageProviderConfig
+ */
+
+/**
+ * Explicit package registration and filtering options (`packageDiscovery`).
+ *
+ * @typedef {import('./core/types.js').PackageDiscoveryConfig} PackageDiscoveryConfig
+ */
+
+/**
+ * Automatic bundler package-discovery options (`packageAutoDiscovery`).
+ *
+ * @typedef {import('./core/types.js').PackageAutoDiscoveryConfig} PackageAutoDiscoveryConfig
+ */
+
+/**
+ * Options for the on-demand FHIR CodeSystem loader (`loaderConfig`).
+ *
+ * @typedef {import('./core/types.js').LoaderConfig} LoaderConfig
+ */
+
+/**
+ * Options accepted by `terminologyVitePlugin(options)` from the
+ * `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite` subpath.
+ *
+ * @typedef {import('./vite/types.js').TerminologyVitePluginOptions} TerminologyVitePluginOptions
  */
 
 /** @category Configuration */
@@ -174,8 +303,15 @@ export { StaticProvider } from './providers/StaticProvider.js';
 /** @category Providers */
 export { FallbackProvider } from './providers/FallbackProvider.js';
 
-/** @category XML schema */
-export { default as TerminologyModdleDescriptor } from './moddle/medical-terminology.json' with { type: 'json' };
+/**
+ * bpmn-moddle extension descriptor defining the `mt:` XML namespace
+ * (`mt:Annotations`, `mt:Annotation`, `mt:Coding`, and `mt:GeneratedComment`).
+ * Register it under `moddleExtensions: { mt: TerminologyModdleDescriptor }`.
+ *
+ * @type {ModdleDescriptor}
+ * @category XML schema
+ */
+export const TerminologyModdleDescriptor = terminologyModdleDescriptorJson;
 
 /** @category Properties panel */
 export { default as TerminologyPropertiesPanelModule } from './properties-panel/index.js';
@@ -199,7 +335,7 @@ export {
   getAnnotationsContainer,
   ensureAnnotationsContainer
 } from './services/AnnotationHelper.js';
-/** @category Internal helpers */
+/** @internal */
 export {
   createId,
   getCodingKey,
@@ -254,6 +390,7 @@ export {
 /** @category Configuration */
 export {
   createDefaultServerConfig,
+  createSnomedEditionUri,
   createDefaultFhirProviderConfigs,
   createDefaultPackageProviders,
   createDefaultTerminologyConfig

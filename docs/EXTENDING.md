@@ -261,8 +261,9 @@ the bpmn.io watermark must remain visible and must not be removed or obscured.
 | **(d) Element templates** | Offer reusable pre-configured property sets | JSON templates and a templates provider | Yes, for bound values |
 | **(e) bpmnlint plugin** | Add custom validation rules | `bpmnlint-plugin-<name>` referenced by `.bpmnlintrc` | No |
 
-This repository uses (a), (c), and (e). It deliberately does not add custom
-rendering or element templates.
+This repository uses (a), (b), (c), and (e). It uses a bpmn-js diagram module
+for optional `MT` badges and generated BPMN comments, and does not use element
+templates.
 
 ### (a) Moddle model extension
 
@@ -284,6 +285,9 @@ The descriptor in this repository is
   "name": "MedicalTerminology",
   "uri": "https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1",
   "prefix": "mt",
+  "xml": {
+    "tagAlias": "lowerCase"
+  },
   "types": [
     {
       "name": "Annotations",
@@ -291,6 +295,10 @@ The descriptor in this repository is
       "properties": [
         { "name": "values", "isMany": true, "type": "Annotation" }
       ]
+    },
+    {
+      "name": "GeneratedComment",
+      "superClass": [ "Element" ]
     },
     {
       "name": "Annotation",
@@ -314,6 +322,7 @@ The descriptor in this repository is
   ]
 }
 ```
+*(The committed descriptor also carries a release-managed `"version"` field updated by Release Please.)*
 
 Register it under its prefix:
 
@@ -358,8 +367,11 @@ and palette/context-pad providers implementing `getPaletteEntries()` or
 [custom rendering](https://github.com/bpmn-io/bpmn-js-example-custom-rendering)
 and
 [custom modeling rules](https://github.com/bpmn-io/bpmn-js-examples/tree/main/custom-modeling-rules)
-examples show these patterns. The terminology extension does not change
-rendering or modeling controls.
+examples show these patterns. In this repository,
+[`extension/src/diagram/`](../extension/src/diagram/) uses a `BaseRenderer`
+(`TerminologyBadgeRenderer`) and comment-visibility service
+(`TerminologyCommentVisibility`) to draw optional `MT` badges and derived BPMN
+comments without altering BPMN modeling controls or process semantics.
 
 ### (c) Properties-panel provider
 
@@ -407,11 +419,12 @@ ExampleProvider.$inject = [ 'propertiesPanel' ];
 
 In this repository,
 [`TerminologyPropertiesProvider.js`](../extension/src/properties-panel/TerminologyPropertiesProvider.js)
-adds the “Medical terminology” group. Its entries edit
-the `mt:Annotations` collection through `modeling.updateModdleProperties`.
-The panel currently targets tasks,
-subprocesses, exclusive gateways, data references, and start, end, and
-intermediate events.
+adds the “Medical terminology” group on all selected elements (for the global
+badge and comment switches). Its annotation editor targets tasks, subprocesses,
+exclusive gateways, data references, start/end/intermediate events, and sequence
+flows by default (configurable via `includeTypes`, `excludeTypes`, or
+`targetTypes`), editing `mt:Annotations` through
+`modeling.updateModdleProperties`.
 
 ### (d) Element templates
 
@@ -483,17 +496,20 @@ JavaScript with JSDoc and is tested with Vitest.
 
 ### The `mt:` descriptor
 
-The three current descriptor types are:
+The four current descriptor types are:
 
 1. `Annotations`, an `Element` container with many `Annotation` values;
-2. `Annotation`, an `Element` with an `id`, optional `text`, and many
+2. `GeneratedComment`, an `Element` marker placed under a generated
+   `bpmn:TextAnnotation`'s `extensionElements` so the extension can refresh or
+   remove generated comments without touching user-authored comments;
+3. `Annotation`, an `Element` with an `id`, optional `text`, and many
    `Coding` values;
-3. `Coding`, an `Element` with `system`, optional `version`, `code`, and
+4. `Coding`, an `Element` with `system`, optional `version`, `code`, and
    optional `display` attributes.
 
 The lower-case tag alias means the types serialize as
-`mt:annotations`, `mt:annotation`, and `mt:coding`. A normal annotated
-element therefore looks like this:
+`mt:annotations`, `mt:generatedComment`, `mt:annotation`, and `mt:coding`. A
+normal annotated element therefore looks like this:
 
 ```xml
 <bpmn2:task id="Task_Synthetic" name="Synthetic imaging review">
@@ -536,12 +552,15 @@ The package separates the provider contract from protocol-specific adapters:
 - `TerminologyRegistry` presents a unified search, lookup, validation, and
   hierarchy facade.
 
-The default configuration includes SNOMED CT, FHIR terminology providers for
-systems such as LOINC, ICD-10-GM, OPS, and ATC, and bundled package-backed
-providers. The package discovery service and the Vite plugin discover
+Without configuration, the default configuration registers only the bundled
+package-backed providers (HL7 Terminology, the IHE XDS class and type codes,
+KDL). The providers for LOINC, ICD-10-GM, OPS, and ATC are defined but stay
+disabled until a FHIR terminology server is configured
+(`serverConfig.fhirBaseUrl`); SNOMED CT additionally needs an edition
+(`snomedConfig.edition`) or a Snowstorm branch. The package discovery service and the Vite plugin discover
 installed FHIR terminology package resources as `CodeSystem` JSON and filter
 them by exact canonical `CodeSystem.url`. See the
-[README package-discovery section](../README.md#package-discovery-with-vite)
+[package discovery guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/discovery/)
 for consumer configuration.
 
 ## 8. Validating an extension
@@ -556,10 +575,16 @@ npm run check:roundtrip       # moddle parse -> serialize stability
 npm run xsd:gen:check         # generated terminology XSD is current
 npm run xsd:ext               # extension XSD checks
 npm run check:xsd             # BPMN-core XSD check (informational)
+npm run docs:defaults:check   # generated default-configuration docs match code
+npm run docs:namespace:check  # generated namespace docs match descriptor/XSD
+npm run check:namespace       # consistent mt: namespace URI across repo
+npm run check:demo-gates      # no gated demo terminology variables in CI/env
 npm run check:conformance     # all conformance checks above
 npm run check:packages        # npm/bpmn.io publishing conventions
+npm run check:versions        # coupled release metadata & lockfile versions
+npm run generate:hl7:check    # generated HL7 CodeSystems match dependency
 npm test                      # Vitest workspaces
-npm run verify                # packages + conformance + tests
+npm run verify                # packages + versions + HL7 + conformance + tests
 ```
 
 ### bpmnlint — BPMN structure and terminology rules

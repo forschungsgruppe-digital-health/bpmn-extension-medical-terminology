@@ -74,8 +74,8 @@ for (const file of files) {
   const outCount = extCount(a);
   const droppedKnown = inCount > outCount; // an extension element vanished on parse
 
-  const hardFail = !stable;
-  const lossy = warnings.length > 0 || droppedKnown;
+  const hardFail = !stable || droppedKnown;
+  const lossy = warnings.length > 0;
   warningsTotal += warnings.length;
 
   const status = hardFail || (strict && lossy) ? '✖' : lossy ? '⚠' : '✓';
@@ -84,6 +84,9 @@ for (const file of files) {
 
   if (!stable) {
     console.log('    serialization is NOT idempotent (re-serializing changed the output)');
+  }
+  if (droppedKnown) {
+    console.log(`    registered extension element(s) were dropped on parse (${inCount} -> ${outCount})`);
   }
   if (warnings.length) {
     for (const w of warnings) {

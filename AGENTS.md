@@ -11,8 +11,10 @@ Run `npm run verify` before release work. It combines:
 - `npm run check:packages` — publish conventions for `extension/package.json`
 - `npm run check:versions` — coupled release metadata and lockfile versions
 - `npm run generate:hl7:check` — generated bundled terminology data is current
-- `npm run check:conformance` — BPMN linting, terminology moddle roundtrip, and
-  informational BPMN-core XSD validation
+- `npm run check:conformance` — BPMN linting, terminology moddle roundtrip,
+  informational BPMN-core XSD validation, and the demo build gates
+  (`check:demo-gates`: no workflow or committed env file sets a demo
+  terminology variable outside the release gate in `CONTRIBUTING.md`)
 - `npm test` — Vitest suite
 
 Install dependencies with `npm install --legacy-peer-deps`.
@@ -39,8 +41,13 @@ Install dependencies with `npm install --legacy-peer-deps`.
 
 - `extension/` — published terminology package
 - `demo/` — private bpmn-js example
+- `docs-site/` — Astro Starlight documentation site (not an npm workspace)
 - `examples/valid/` and `examples/invalid/` — BPMN fixtures
 - `tools/` — deterministic conformance and package checks
+
+## Agent skills
+
+Repository skills live in [`skills/`](skills/README.md) (symlinked into `.agents/skills` and `.claude/skills`).
 
 Changes land through pull requests into `dev`; releases are promoted with a
 separate `dev` to `main` pull request.
