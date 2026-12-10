@@ -45,6 +45,14 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 
 Do not commit a token to the repository.
 
+With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
+`@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass
+`--legacy-peer-deps` or pin different versions in your host application. For a complete working
+Vite setup, see the repository's demo application in
+[`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
+and
+[`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
+
 :::note[Package manager and Simplifier dependencies]
 Use **npm** to install this package. Yarn 4 cannot resolve the package's Simplifier-hosted FHIR
 terminology dependencies (`https://packages.simplifier.net/...`). With npm, no extra registry
@@ -75,6 +83,27 @@ moddleExtensions: {
 
 Without it, bpmn-js cannot create typed terminology objects and may report or discard
 unrecognized `mt:` content during serialization.
+
+## Subpath exports and TypeScript
+
+In addition to the main runtime barrel, the package exposes focused subpath entry points in
+`package.json`:
+
+| Subpath | Purpose |
+| --- | --- |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | Main runtime barrel (composition roots, providers, adapters, annotation helpers, moddle descriptor, properties-panel & badge modules) |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite` | `terminologyVitePlugin(options)` for build-time FHIR package discovery in Vite |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/moddle` | Raw JSON moddle descriptor (`medical-terminology.json`) |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel` | Properties-panel module only |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/diagram` | Diagram `MT` badge and generated-comment module only |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel.css` | Scoped stylesheet for the properties panel |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/types` | Standalone TypeScript declarations for the main entry point |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite/types` | Standalone TypeScript declarations for the Vite plugin |
+
+TypeScript declarations ship inside the package: both the main entry point and `/vite` expose
+their `.d.ts` files via `package.json` `exports`, so TypeScript picks them up automatically when
+`moduleResolution` is set to `"bundler"`, `"node16"`, or `"nodenext"`. No separate `@types/*`
+package is needed.
 
 ## Other BPMN tools
 

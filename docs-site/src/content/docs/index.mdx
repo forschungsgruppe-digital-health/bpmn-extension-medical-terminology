@@ -4,6 +4,7 @@ description: Decide whether medical terminology annotations fit your BPMN workfl
 ---
 
 import { LinkButton } from '@astrojs/starlight/components';
+import ArchitectureDiagram from '../../components/ArchitectureDiagram.astro';
 
 This package is an open-source plugin for **bpmn-js** process editors (not a standalone
 application). It lets teams attach standardized, machine-readable medical codes — such as
@@ -72,6 +73,10 @@ standard `bpmn:extensionElements` under the versioned `mt:` namespace
 - **Data protection:** Annotations describe clinical *processes* with standardized codes and
   short notes — never enter or store patient data in BPMN models.
 
+## How the pieces fit together
+
+<ArchitectureDiagram />
+
 ## Choose your integration path
 
 ### 1. bpmn-js modeler: full interactive setup
@@ -121,12 +126,20 @@ code systems; to add SNOMED CT, LOINC, ICD-10-GM, OPS, or ATC, follow
 [Properties panel](/properties-panel/) and [Configuration](/configuration/) for the other
 options, including offline-only mode.
 
+For a complete working Vite integration — including diagram loading, XML export, styling, and
+optional server configuration — inspect the repository's reference demo in
+[`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
+and
+[`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
+
 ### 2. JavaScript without the UI
 
-Use the exported moddle descriptor and annotation helpers when your application reads, writes,
-or queries annotations programmatically without rendering the properties panel. The package
-ships raw ESM for bundler-based builds. Start with the [API reference](/api/) and
-[Compatibility](/compatibility/).
+Use the exported moddle descriptor, terminology services, and annotation helpers when your
+application queries terminology or reads and writes annotations programmatically without rendering
+the properties panel. See
+[Programmatic use without bpmn-js](/configuration/#programmatic-use-without-bpmn-js) for working
+code examples, the [API reference](/api/) for every exported symbol, and
+[Compatibility](/compatibility/) for bundler and subpath-export details.
 
 ### 3. Camunda or another BPMN framework
 

@@ -22,6 +22,34 @@ Connecting a server does not license its content. Before you connect one:
 See [Licensing and terminology rights](/licensing/).
 :::
 
+## Quick setup
+
+Pass `serverConfig.fhirBaseUrl` to enable the built-in FHIR providers (LOINC, ICD-10-GM, OPS, and
+ATC-GM), and add `snomedConfig.edition` to also enable SNOMED CT for the edition your licence
+covers:
+
+```js
+import {
+  createDefaultTerminologyModule
+} from '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
+
+const terminologyModule = createDefaultTerminologyModule({
+  serverConfig: {
+    fhirBaseUrl: 'https://terminology.example.org/fhir'
+  },
+  // Optional: required for SNOMED CT over FHIR (module id of your licensed edition).
+  snomedConfig: {
+    edition: '11000274103' // German National Edition
+  }
+});
+```
+
+Register `terminologyModule` alongside `TerminologyPropertiesPanelModule` and
+`TerminologyModdleDescriptor` in your `BpmnModeler`. Read on below for the
+[worked example against `tx.fhir.de`](#worked-example-hl7-deutschland-terminology-server),
+[Snowstorm](#snowstorm-for-snomed-ct), [authentication](#authentication), and
+[troubleshooting](#troubleshooting).
+
 ## What the server must support
 
 The extension is a browser client of a FHIR R4 terminology server. It sends only `GET` requests:
