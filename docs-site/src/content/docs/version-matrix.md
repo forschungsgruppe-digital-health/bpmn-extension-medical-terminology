@@ -1,6 +1,7 @@
 ---
 title: Version matrix
 description: Published packages and the versions declared or resolved by their release tags.
+editUrl: false
 ---
 
 This table lists publicly available release and release-candidate packages from npm or
@@ -19,7 +20,5 @@ runner's exact Node.js or npm patch version.
 | 1.0.0-rc.2 | terminology-v1.0.0-rc.2<br>npm | `mt: https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1` | bpmn-js >=15.0.0<br>bpmn-js-properties-panel >=5.0.0<br>@bpmn-io/properties-panel >=3.0.0 | bpmn-js 18.14.0<br>bpmn-js-properties-panel 5.53.0<br>@bpmn-io/properties-panel 3.40.6<br>vite 6.4.3 | Node 24 |
 | 1.0.0-rc.1 | terminology-v1.0.0-rc.1<br>npm | `mt: https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1` | bpmn-js >=15.0.0<br>bpmn-js-properties-panel >=5.0.0<br>@bpmn-io/properties-panel >=3.0.0 | bpmn-js 18.14.0<br>bpmn-js-properties-panel 5.53.0<br>@bpmn-io/properties-panel 3.40.6<br>vite 6.4.3 | Node 24 |
 
-After publishing, fetch all tags and refresh registry data with
-`node tools/generate-version-matrix.mjs --refresh` (requires `gh` with `read:packages` and
-`curl`). Commit the snapshot and table. Regenerate offline with `npm run docs:versions`;
-verify with `npm run docs:versions:check`.
+For how releases are published and how maintainers refresh this snapshot, see
+[Contributing](/contributing/#how-a-release-is-cut).

@@ -21,8 +21,8 @@ and the extension/lint-plugin workspace entries in the root `package-lock.json`.
 
 There is a trap: the moddle descriptor's namespace `uri` embeds a version, but that is the
 **data-format contract** version. Auto-bumping it on every release would change
-the XML namespace and break every diagram already in the wild (AGENTS.md lists
-changing the `uri` under "ask first"). So the release SemVer and the namespace
+the XML namespace and break every diagram already in the wild (`AGENTS.md`
+requires human sign-off for breaking moddle changes). So the release SemVer and the namespace
 contract version are two different things and must not be conflated.
 
 ## Decision

@@ -1,5 +1,5 @@
 ---
-title: Compatibility
+title: Installation & compatibility
 description: Supported package, runtime, bpmn-js, and framework-independent XML usage.
 ---
 

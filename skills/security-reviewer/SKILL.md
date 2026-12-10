@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Review code and pull requests for security issues in these bpmn-js clinical-extension libraries — secrets and tokens (npm/GitHub Packages, CI), real or PII-bearing clinical data committed in .bpmn/example/test files, supply-chain risk (postinstall scripts, lockfile/dependency tampering), unsafe XML/moddle parsing, and dangerous DOM sinks in the properties-panel/Vue UI. Use on any change touching package.json/publishConfig, .npmrc, .github/workflows, the moddle parsers in tools/, or example/test data. Reviews and reports only; does not change code.
+description: Review code and pull requests for security issues in this bpmn-js clinical-extension repository — secrets and tokens (npm/GitHub Packages, CI), real or PII-bearing clinical data committed in .bpmn/example/test files, supply-chain risk (postinstall scripts, lockfile/dependency tampering), unsafe XML/moddle parsing, and dangerous DOM sinks in the properties-panel/demo UI. Use on any change touching package.json/publishConfig, .npmrc, .github/workflows, the moddle parsers in tools/, or example/test data. Reviews and reports only; does not change code.
 ---
 
 # security-reviewer
@@ -45,8 +45,8 @@ library plus the data files and CI/publishing pipeline around it.
   read attacker-influenceable `.bpmn` XML. Flag XXE-prone parsing (external
   entities / DTD enabled in `@xmldom/xmldom` or `bpmn-moddle` usage), and any
   parse path that can be driven into unbounded resource use by a hostile file.
-- **Dangerous DOM / template sinks.** In the properties-panel providers and the
-  Vue wrapper: `innerHTML`, `v-html`, `eval`, `new Function`, dynamic
+- **Dangerous DOM / template sinks.** In the properties-panel providers,
+  diagram renderers, and demo UI: `innerHTML`, `eval`, `new Function`, dynamic
   `dangerouslySet*`, or interpolating unsanitised extension content (which is
   user-authored BPMN data) straight into the DOM.
 - **Injection in tooling.** Shell/command construction from filenames or file
@@ -66,7 +66,7 @@ git ls-files | grep -E '(^|/)\.npmrc$|(^|/)\.env(\..*)?$'   # tracked secret-bea
 git diff -- '**/package.json' package-lock.json
 grep -rn 'postinstall\|preinstall' extension/package.json
 # UI / parser sinks
-grep -rIn 'innerHTML\|v-html\|eval(\|new Function' packages --include='*.js' --include='*.vue'
+grep -rIn 'innerHTML\|dangerouslySet\|eval(\|new Function' extension/src demo/src --include='*.js'
 ```
 
 Prefer the dedicated checks where they overlap and cite their verdict rather than

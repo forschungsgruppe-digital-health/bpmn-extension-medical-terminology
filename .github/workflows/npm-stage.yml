@@ -6,6 +6,14 @@ on:
       tag:
         required: true
         type: string
+      test_version:
+        description: Optional smoke-test RC version; changes only the staged tarball
+        required: false
+        type: string
+      smoke_commit:
+        description: Optional full commit SHA for smoke tests before a new release exists
+        required: false
+        type: string
     secrets:
       GH_PACKAGES_TOKEN:
         required: false
@@ -150,12 +158,12 @@ jobs:
             echo '```json'
             cat "$RUNNER_TEMP/npm-stage-result.json"
             echo '```'
-            echo '[Maintainer checklist](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/RELEASE-TESTING.md)'
+            echo '[Developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/DEVELOPER-TEST.md) · [Designer UI test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/DESIGNER-TEST.md)'
             echo 'Approve or reject interactively with npm account + 2FA; workflow retries do not replace an existing version.'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Configure GitHub Packages authentication for RCs
-        if: steps.package.outputs.tag == 'rc'
+        if: steps.package.outputs.tag == 'rc' && inputs.test_version == ''
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -163,7 +171,7 @@ jobs:
           scope: '@forschungsgruppe-digital-health'
 
       - name: Publish the same RC archive to GitHub Packages
-        if: steps.package.outputs.tag == 'rc'
+        if: steps.package.outputs.tag == 'rc' && inputs.test_version == ''
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || github.token }}
           PACKAGE_ARCHIVE: ${{ steps.package.outputs.archive }}

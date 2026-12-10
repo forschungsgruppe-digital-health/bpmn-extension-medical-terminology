@@ -2,10 +2,22 @@ import { createPackageCollectionProvider } from './TerminologyServices.js';
 import { hasCodeSystemConcepts } from './CodeSystemProviderFactory.js';
 import { resolvePackageMetadata } from './PackageMetadata.js';
 
+/**
+ * Default package-name wildcard pattern (`['*']`) used when `discoverPackageProviders`
+ * runs without an explicit `include` list.
+ *
+ * @type {readonly string[]}
+ */
 export const DEFAULT_DISCOVERY_INCLUDE = Object.freeze([
   '*'
 ]);
 
+/**
+ * Default package-name exclusion list (`[]`) used when `discoverPackageProviders`
+ * runs without an explicit `exclude` list.
+ *
+ * @type {readonly string[]}
+ */
 export const DEFAULT_DISCOVERY_EXCLUDE = Object.freeze([]);
 
 const DEFAULT_AUTO_DISCOVERY_GLOBS = Object.freeze([
@@ -326,7 +338,7 @@ export function collectPackageCodeSystemsFromGlob(globFn, config = {}) {
  *   mode?: 'auto' | 'whitelist',
  *   metadata?: Record<string, { packageName?: string, title?: string, version?: string }>,
  *   componentLabels?: Record<string, Record<string, string>>,
- *   excludeSystemUris?: Iterable<string>,
+ *   excludeSystemUris?: readonly string[] | ReadonlySet<string>,
  *   excludePackageCodeSystems?: Array<{ packageName: string, version?: string, systemUri: string }>
  * }} [config]
  * @returns {import('../core/TerminologyProvider.js').TerminologyProvider[]}

@@ -53,6 +53,35 @@ does not necessarily remove that placeholder.
 Trusted Publisher setup and stage rejection require maintainer 2FA. The
 workflow cannot approve its own stages.
 
+## Reviewing and approving a staged release
+
+Requires npm CLI 11.15.0 or newer and an npm maintainer account with interactive
+2FA. Replace `<stage-id>` with the stage ID printed in the staging workflow run
+summary.
+
+Download the staged tarball and install it in a Vite host application:
+
+```bash
+npm login --registry=https://registry.npmjs.org
+npm stage view <stage-id> --registry=https://registry.npmjs.org
+npm stage download <stage-id> --registry=https://registry.npmjs.org
+npm install --legacy-peer-deps /path/to/downloaded-package.tgz
+npm ls @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+```
+
+Verify the candidate using synthetic clinical data following the
+[developer test](DEVELOPER-TEST.md) and [designer test](DESIGNER-TEST.md). Then
+an authenticated maintainer approves or rejects the exact stage ID with 2FA:
+
+```bash
+npm stage approve <stage-id> --registry=https://registry.npmjs.org
+# Or reject:
+npm stage reject <stage-id> --registry=https://registry.npmjs.org
+```
+
+Approving publishes the exact staged version (an RC is not promoted to a stable
+`1.0.0`).
+
 ## Manual smoke test
 
 An optional smoke test may use `test_version: X.Y.Z-rc.N` and, when needed,
@@ -61,8 +90,8 @@ for authentication/transport testing; it does not create a release or change
 source metadata. A normal staging run leaves both overrides empty and requires
 an actual `terminology-vX.Y.Z-rc.N` tag.
 
-Download and inspect the stage following the [checklist](RELEASE-TESTING.md).
-Then an authenticated maintainer rejects the exact stage ID:
+Download and inspect the stage as described above, then reject the exact stage
+ID:
 
 ```bash
 npm stage reject <stage-id> --registry=https://registry.npmjs.org

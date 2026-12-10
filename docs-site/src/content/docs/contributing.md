@@ -60,10 +60,20 @@ and its properties panel already wired up. It is the fastest way to see the effe
 and it is the reference for how a host application integrates the package; the
 [decision and quick-start page](/) explains the supported integration paths.
 
-The demo runs with the package's default provider configuration. To point it at a SNOMED CT
-server, copy `demo/.env.example` to `demo/.env.local` and set `VITE_SNOWSTORM_BASE_URL` to a
-redirect-free base URL whose CORS policy permits the demo's browser origin. The demo does not
-configure a Vite proxy and the package does not ship one.
+Without configuration the demo contacts no terminology server and offers only the bundled code
+systems. It also offers no live search: `VITE_OPT_IN_FHIR_BASE_URL` gives visitors an optional,
+consent-based live search on `tx.fhir.de`. The Pages workflow takes it from the repository
+variable `DEMO_OPT_IN_FHIR_BASE_URL` (unset or empty means no live search), and the
+`docs-preview` workflow uses the same variable. To try the consent-based live search locally, set
+only this variable in `demo/.env.local`. To connect a server from the start instead, copy
+`demo/.env.example` to `demo/.env.local` and set `VITE_FHIR_BASE_URL`, for example to
+`https://tx.fhir.de/fhir` (development and non-commercial research only). Set the SNOMED CT
+variables (`VITE_SNOMED_EDITION`, `VITE_SNOWSTORM_*`, or `VITE_OPT_IN_SNOMED_EDITION` for the
+self-declaration unlock on top of the live search, which accepts only `11000274103`) only with a
+licence for the edition. Restart
+`npm run dev` afterwards. The server must allow the demo's browser origin through CORS; the demo
+does not configure a Vite proxy and the package does not ship one. See
+[Try it in the demo](/configuration/terminology-server/#try-it-in-the-demo).
 
 ## Workspace layout
 
@@ -126,7 +136,7 @@ continuous integration all call the *same* npm scripts.
 
 | Command | Blocking? | What it actually checks |
 |---|---|---|
-| `npm run check:packages` | yes | Publishing conventions for each publishable package: an accepted name prefix, `"type": "module"`, and a usable entry point (`main` or `exports`). Missing `exports`, peer dependencies, `repository.directory` or `publishConfig.registry` are warnings, not failures. Private packages skip the publish-specific rules but must still be ESM. |
+| `npm run check:packages` | yes | Publishing conventions for each publishable package: an accepted name prefix, `"type": "module"`, a declared `license`, a `LICENSE` file identical to the repository's and `THIRD_PARTY_NOTICES.md` next to `package.json` and listed in `files`, and a usable entry point (`main` or `exports`). Missing `exports`, peer dependencies, `repository.directory` or `publishConfig.registry` are warnings, not failures. Private packages skip the publish-specific rules but must still be ESM. |
 | `npm run check:versions` | yes | That package, lockfile, moddle descriptor, generated XSD, and release metadata agree on the current version. |
 | `npm run generate:hl7:check` | yes | That the checked-in HL7 code-system resource still matches what the generator produces from the installed `hl7.terminology.r4` package. It is a drift guard: if the dependency moved and the generated file did not, this fails. Regenerate with `npm run generate:hl7`. |
 | `npm run lint:bpmn` | yes | Runs bpmnlint over the repository's `.bpmn` files with `.bpmnlintrc` — the recommended and correctness rule sets plus the repository's own terminology plugin. This is BPMN *structure*: disconnected nodes, missing start and end events, implicit splits, dangling references. |
@@ -134,20 +144,21 @@ continuous integration all call the *same* npm scripts.
 | `npm run xsd:gen:check` | yes | That `schema/medical-terminology.xsd` is exactly what `tools/moddle-to-xsd.mjs` generates from the moddle descriptor right now. The descriptor is the single source of truth; the schema is derived. See the [schema](/schema/) page. |
 | `npm run xsd:ext` | yes | Validates each example against BPMN core **and** the extension's own schema in one pass, by generating a small driver schema that imports both. This works because the BPMN schema admits foreign content through a lax wildcard — a validator only checks it if it already holds a schema for that namespace. |
 | `npm run check:xsd` | informational | Validates the BPMN *core* of each file against the official OMG schema. Informational by design: a green result says nothing about the extension content, which the lax wildcard lets through unchecked. Pass `--strict` to make an invalid core fail. |
-| `npm run docs:defaults:check` | yes | That the generated [default configuration](/configuration/defaults/) page still matches the configuration the code assembles. The values it documents — which terminology server is contacted, which code-system versions are pinned — are module-private constants, so the page is generated from the assembled configuration itself and this check fails when the two drift. Regenerate with `npm run docs:defaults`. |
+| `npm run docs:defaults:check` | yes | That the generated [default configuration](/configuration/defaults/) page still matches the configuration the code assembles. The values it documents — which terminology server is contacted, which code systems and value sets the built-in providers use — are module-private constants, so the page is generated from the assembled configuration itself and this check fails when the two drift. Regenerate with `npm run docs:defaults`. |
 | `npm run docs:namespace:check` | yes | That the generated namespace reference still matches the moddle descriptor and XSD. |
 | `npm run check:namespace` | yes | That descriptor, XSD, examples, documentation, and package metadata consistently use the versioned `mt:` namespace URI. |
+| `npm run check:demo-gates` | yes | That no GitHub workflow, local action (`.github/actions/`), npm script of a committed `package.json` or committed env file sets a demo terminology variable that a shared build may not set: `VITE_FHIR_BASE_URL`, `VITE_SNOMED_*`, `VITE_SNOWSTORM_*` and `VITE_OPT_IN_SNOMED_*` with any value, and `VITE_OPT_IN_FHIR_BASE_URL` with anything but `${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}`. It backs the release gate in `CONTRIBUTING.md`, section "Demo release gates", as a tripwire: it recognises the usual assignment forms (YAML keys, `NAME=…`, `export`, writes to `$GITHUB_ENV`, `core.exportVariable`), not other step shells, script files a workflow runs or files copied to `demo/.env*`, which need the same sign-off in review. The `docs-preview` workflow also runs it as its own step before it builds; a pull request that also edits `docs-preview.yml` can drop that step, so only the failing PR validation and review catch it. |
 | `npm test` | yes | The Vitest suite. |
 
 `npm run check:conformance` runs the BPMN lint, moddle round-trip, generated-XSD,
-combined extension-XSD, informational BPMN-core XSD, generated-defaults, and namespace checks.
+combined extension-XSD, informational BPMN-core XSD, generated-defaults, namespace, and demo
+build-gate checks.
 `npm run verify` adds package conventions, release-version consistency, generated terminology
 data, and the tests.
 
 :::caution[No JavaScript linter yet]
-The repository has no ESLint configuration. `npm run lint` resolves to nothing, because no
-workspace defines a `lint` script. Match the style of the file you are editing; there is no
-automated arbiter to appeal to.
+The repository has no ESLint configuration. Match the style of the file you are editing; there is
+no automated arbiter to appeal to.
 :::
 
 ### Git hooks
@@ -259,7 +270,8 @@ Some changes need more than a review:
   [ADR-0004](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0004-namespace-authority-and-versioning.md).
 - **A non-trivial architectural decision** gets a record in `docs/adr/`, using the template in
   that directory. Existing records cover versioning and release automation, the bundled
-  terminology defaults, and the bounds on automatic package discovery.
+  terminology defaults, the bounds on automatic package discovery, and namespace authority and
+  versioning.
 
 ## How a release is cut
 
@@ -269,11 +281,26 @@ Releases are automated, and the automation is split in two on purpose.
    last release and maintains a release pull request that bumps the version and writes the
    changelog.
 2. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
-   component name — `terminology-v0.1.9`.
+   component name — for example `terminology-v0.11.0`.
 3. **A published release triggers the publish workflow**, which pushes the package to the
    configured registry. It is decoupled from release-please's own release step because that step
    proved unreliable for this repository, and it is idempotent: an already-published version is
    skipped, so re-runs and duplicate release events do not fail the job.
+4. **Sync `main` back into `dev` and refresh the version matrix.** After the publish workflow
+   succeeds, open a pull request with **base `dev` and head `main`** and merge it with a
+   **merge commit** (never squash or rebase, so `release-please` keeps shared ancestry). Then
+   fetch all tags and refresh the published-version snapshot (`docs-site/published-versions.json`
+   and `docs-site/src/content/docs/version-matrix.md`):
+
+   ```bash
+   git fetch --tags
+   node tools/generate-version-matrix.mjs --refresh   # requires gh (read:packages) and curl
+   npm run docs:versions
+   npm run docs:versions:check
+   npm run check:versions
+   ```
+
+   Commit the updated snapshot and matrix via a normal pull request into `dev`.
 
 One version number spans the coupled release artefacts — the package, the bpmnlint plugin, the
 moddle descriptor, the generated XSD, `codemeta.json`, `CITATION.cff`, the release-please
