@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.12.0](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v0.11.0...terminology-v0.12.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* the dynamic loader of the default configuration does not load SNOMED CT; configure snomedConfig.edition to search SNOMED CT. snomedConfig.edition must be a string.
+* Snowstorm SNOMED CT needs an explicit branch (snomedConfig.branch, e.g. MAIN/SNOMEDCT-DE); the default provider no longer falls back to MAIN and stays disabled without one. The LOINC default now filters search results with codePattern (set codePattern: null to restore all codes), and server searches are throttled by default (serverSearchMinLength: 1 and serverSearchDebounceMs: 0 restore immediate search).
+* The package no longer ships a default terminology server. Set serverConfig.fhirBaseUrl to a server you are licensed to use, and snomedConfig.edition for SNOMED CT over FHIR. Default FHIR providers no longer pin ICD-10-GM 2020, OPS 2021 or ATC 2025.0.0, and the ATC default system changes from http://www.whocc.no/atc to
+
+### Features
+
+* **diagram:** render generated terminology comments on annotated sequence flows ([6b0b3b8](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/6b0b3b8228a472d32b65280e71dd47094088fe7f))
+* licence-safe terminology defaults, tx.fhir.de support and consent-gated demo search ([84b4684](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/84b4684de7b5c479ad503cb8ab0e15d7566776cf))
+* require a Snowstorm branch, throttle server search and complete licence notices ([a2c40c9](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/a2c40c92fa9229cab585ebb04869814bb594ec3c))
+
+
+### Bug Fixes
+
+* close the SNOMED CT loader gap and apply the full PR review ([9fbeb32](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/9fbeb323b497de7915b79033b3799eca9fc719ae))
+* **diagram:** skip connections and labels when syncing generated comments ([434844f](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/434844f133f0ab6c8f20eda7dea99d95eb33efd3))
+* **docs:** align API reference, uniqueness checks, links, and demo navigation ([d9111e1](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/d9111e1beaa5d8a70819c3ea7056d41c4007efea))
+* **docs:** align API reference, uniqueness checks, links, and demo navigation ([345aa9d](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/345aa9d2eacfa6d02bf53e9039180f56d96224b8))
+* **properties-panel:** allow reusing terminology codes across elements and streamline docs ([23b7245](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/23b7245865335c1e0e7c319a3cf2e84cb579786c))
+* resolve pre-release bugs, TypeScript types, phantom deps, docs, and 0.12.0 release config ([f22315c](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/f22315cb7c2c04dae543fa382b0dd767371d717d))
+
 ## [0.11.0](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v1.0.0-rc.2...terminology-v0.11.0) (2026-11-25)
 
 
