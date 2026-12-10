@@ -53,8 +53,8 @@ Packages through the `release-please` workflow.
 `npm audit` reports the critical advisory
 [GHSA-qg8x-2hq5-hwf3](https://github.com/advisories/GHSA-qg8x-2hq5-hwf3), "Malicious code in
 hl7.fhir.r4.core". It also flags every FHIR package that depends on it (`hl7.terminology.r4`,
-`hl7.fhir.uv.extensions.r4`, `dvmd.kdl.r4` and `de.ihe-d.terminology`). This is a **registry name
-collision**, not a compromised dependency:
+`dvmd.kdl.r4` and `de.ihe-d.terminology`). This is a **registry name collision**, not a
+compromised dependency:
 
 - The advisory covers the unrelated package published under that name on the public npm registry.
 - This repository never installs that package. `extension/package.json` declares
