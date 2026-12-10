@@ -32,8 +32,8 @@ and package-backed data. New terminology systems can be added without changing
 the registry.
 
 **Registry as a facade.** `TerminologyRegistry` manages provider identity,
-lookup, registration events, search, lookup, validation, and cross-provider
-search. The properties panel and integrator code depend on this abstraction
+registration events, search, lookup, validation, and hierarchy delegation per
+provider. The properties panel and integrator code depend on this abstraction
 rather than on one server implementation.
 
 **FHIR CodeSystem resources as terminology data.** Bundled or discovered FHIR

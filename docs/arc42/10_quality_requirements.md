@@ -38,7 +38,7 @@ graph TD
     Q --> M[Maintainability]
     Q --> D[Distribution]
     C --> Q1[Q1 BPMN and terminology conformance]
-    C --> Q2[Q2 lossless term roundtrip]
+    C --> Q2[Q2 lossless mt: roundtrip]
     R --> Q3[Q3 generated schema consistency]
     R --> Q4[Q4 extension schema validity]
     M --> Q6[Q6 package conventions]
@@ -70,13 +70,13 @@ When the moddle descriptor changes, `xsd:gen:check` compares the generated
 schema with the committed `schema/medical-terminology.xsd`. Drift fails the
 conformance command.
 
-### Q4 — Package convention regression
+### Q6 — Package convention regression
 
 When `extension/package.json` or release artifacts are changed,
 `check:packages` verifies the accepted package name, ESM mode, license, entry
 point, and recommended publishing metadata.
 
-### Q5 — Test regression
+### Q7 — Test regression
 
 When a pull request or push is validated, the Node 24 workflow runs the
 extension Vitest suite and builds the demo after the tests pass. See the

@@ -13,19 +13,6 @@
 // the package. When switching to R5, change 'fhir4' to 'fhir5'.
 
 /**
- * A FHIR R4 Coding — corresponds to a single code+system pair.
- * Our internal Concept type is a superset of fhir4.Coding with
- * additional provider-specific properties.
- *
- * @typedef {fhir4.Coding} FhirCoding
- */
-
-/**
- * A FHIR R4 CodeableConcept — wraps one or more Codings.
- * @typedef {fhir4.CodeableConcept} FhirCodeableConcept
- */
-
-/**
  * A FHIR R4 ValueSet — used by ValueSet/$expand responses.
  * @typedef {fhir4.ValueSet} FhirValueSet
  */
@@ -37,18 +24,8 @@
  */
 
 /**
- * A FHIR R4 CodeSystem — used by CodeSystem/$lookup responses.
- * @typedef {fhir4.CodeSystem} FhirCodeSystem
- */
-
-/**
  * A FHIR R4 Parameters resource — used for $lookup responses.
  * @typedef {fhir4.Parameters} FhirParameters
- */
-
-/**
- * A FHIR R4 Bundle — used when searching for CodeSystem resources.
- * @typedef {fhir4.Bundle} FhirBundle
  */
 
 // ─── Internal Types ─────────────────────────────────────────

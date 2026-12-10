@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { resolve, join, dirname } from 'node:path';
+import { join, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import {
   createPackageKey,
@@ -63,7 +63,7 @@ export function readPackageResource(packageDir, filename) {
   return JSON.parse(readFileSync(join(packageDir, filename), 'utf-8'));
 }
 
-export function readPackageMetadata(packageDir, packageName) {
+function readPackageMetadata(packageDir, packageName) {
   try {
     const packageJson = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf-8'));
     const metadata = {};
@@ -284,7 +284,7 @@ function isFhirTerminologyPackage(packageDir) {
   return getResourceFilesFromGlob(packageDir).length > 0;
 }
 
-export function discoverPackages(
+function discoverPackages(
   root,
   excludeSet = new Set(),
   transitiveRoots = [],

@@ -157,9 +157,8 @@ build-gate checks.
 data, and the tests.
 
 :::caution[No JavaScript linter yet]
-The repository has no ESLint configuration. `npm run lint` resolves to nothing, because no
-workspace defines a `lint` script. Match the style of the file you are editing; there is no
-automated arbiter to appeal to.
+The repository has no ESLint configuration. Match the style of the file you are editing; there is
+no automated arbiter to appeal to.
 :::
 
 ### Git hooks
@@ -271,7 +270,8 @@ Some changes need more than a review:
   [ADR-0004](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0004-namespace-authority-and-versioning.md).
 - **A non-trivial architectural decision** gets a record in `docs/adr/`, using the template in
   that directory. Existing records cover versioning and release automation, the bundled
-  terminology defaults, and the bounds on automatic package discovery.
+  terminology defaults, the bounds on automatic package discovery, and namespace authority and
+  versioning.
 
 ## How a release is cut
 

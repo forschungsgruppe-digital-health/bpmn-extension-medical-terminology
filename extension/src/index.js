@@ -26,6 +26,7 @@
  * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/diagram` — diagram badge & comment module only
  * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel.css` — structural stylesheet for the properties panel
  * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/types` — standalone TypeScript declarations
+ * - `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite/types` — TypeScript declarations for the Vite plugin
  *
  * The main barrel is consumed through a bundler. A plain Node `import` of this
  * entry point fails because two upstream bpmn.io packages are not resolvable

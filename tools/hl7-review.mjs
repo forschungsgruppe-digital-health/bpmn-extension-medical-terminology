@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto';
  */
 
 export const HL7_PUBLISHER_PATTERN = /\bHL7\b|Health Level Seven|Health Level 7/i;
-export const THO_CC0_BOILERPLATE = /^This material derives from the HL7 Terminology \(?THO\)?\. THO is copyright \S*\s*1989\+ Health Level Seven International and is made available under the CC0 designation\. For more licensing information see: https:\/\/terminology\.hl7\.org\/license(\.html)?\s*$/;
+const THO_CC0_BOILERPLATE = /^This material derives from the HL7 Terminology \(?THO\)?\. THO is copyright \S*\s*1989\+ Health Level Seven International and is made available under the CC0 designation\. For more licensing information see: https:\/\/terminology\.hl7\.org\/license(\.html)?\s*$/;
 
 const HL7_PREFIX = 'http://terminology.hl7.org/CodeSystem/';
 const CMS_PREFIX = 'https://www.cms.gov/Medicare/';

@@ -15,9 +15,9 @@ Use only current repository evidence:
 
 - `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, and
   `docs/adr/`
-- root, `extension/`, and `demo/` package manifests
+- root, `extension/`, `demo/`, and `docs-site/` package manifests
 - `extension/src/moddle/medical-terminology.json`
-- `extension/src/` providers, adapters, services, properties-panel modules, and
+- `extension/src/` providers, adapters, services, diagram modules, properties-panel modules, and
   Vite plugin
 - `tools/`, `.githooks/`, and `.github/workflows/`
 - `schema/`, `examples/valid/`, and `examples/invalid/`
@@ -66,13 +66,17 @@ formal accepted ADRs in `docs/adr/`:
 
 - `docs/adr/0001-versioning-and-release-please.md`
 - `docs/adr/0002-bundled-terminology-defaults.md`
+- `docs/adr/0003-bound-automatic-package-discovery.md`
+- `docs/adr/0004-namespace-authority-and-versioning.md`
 
 ## Current architecture facts
 
 - Clinical semantics are stored only as `mt:` content under BPMN
-  `extensionElements`; BPMN core and BPMN-DI are not changed.
-- The moddle descriptor declares `Annotations`, `Annotation`, and `Coding`;
-  use the actual properties in
+  `extensionElements`; BPMN process semantics are not altered and clinical
+  meaning is not stored in BPMN-DI (generated comment layout may adjust BPMN-DI
+  bounds to avoid overlaps).
+- The moddle descriptor declares `Annotations`, `GeneratedComment`,
+  `Annotation`, and `Coding`; use the actual properties in
   `extension/src/moddle/medical-terminology.json`.
 - Provider building blocks are `TerminologyProvider`, `TerminologyRegistry`,
   `SnomedCtProvider`, `FhirProvider`, `StaticProvider`, `FallbackProvider`,
@@ -89,10 +93,12 @@ formal accepted ADRs in `docs/adr/`:
 - The conformance commands are `lint:bpmn`, `check:roundtrip`, `xsd:gen:check`,
   `xsd:ext`, `check:xsd`, and `check:packages`, aggregated by
   `check:conformance` and `verify`.
-- The published package is raw ESM and targets Node.js `>=22` for repository
-  tooling. There is no library build step; the demo is built with Vite.
-- Distribution is GitHub Packages for the extension and GitHub Pages for the
-  demo. There is no Docker, Kubernetes, database, or application server here.
+- The published package is raw ESM and targets Node.js `>=24` for repository
+  tooling. There is no library build step; the demo is built with Vite and the
+  documentation site (`docs-site/`) with Astro Starlight.
+- Distribution is GitHub Packages for stable releases (with npm RC staging via
+  `npm-stage.yml`) and GitHub Pages for `docs-site/` and `/demo/`. There is no
+  Docker, Kubernetes, database, or application server here.
 
 ## Output requirements
 

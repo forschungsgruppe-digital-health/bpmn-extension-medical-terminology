@@ -38,8 +38,8 @@ npm run check:packages        # node tools/check-package-conventions.mjs
 
 ## When proposing fixes
 
-- Prefer an `exports` map mirroring the siblings: `"."`, `"./moddle"`,
-  `"./properties-panel"`.
+- Prefer an `exports` map covering the package subpaths: `"."`, `"./moddle"`,
+  `"./properties-panel"`, `"./diagram"`, `"./vite"`.
 - The `terminology` package is the only published workspace. The `demo` workspace
   is private and not published.
 - Declared bpmn-js peer ranges must remain compatible with the demo.

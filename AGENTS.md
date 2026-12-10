@@ -41,8 +41,13 @@ Install dependencies with `npm install --legacy-peer-deps`.
 
 - `extension/` — published terminology package
 - `demo/` — private bpmn-js example
+- `docs-site/` — Astro Starlight documentation site (not an npm workspace)
 - `examples/valid/` and `examples/invalid/` — BPMN fixtures
 - `tools/` — deterministic conformance and package checks
+
+## Agent skills
+
+Repository skills live in [`skills/`](skills/README.md) (symlinked into `.agents/skills` and `.claude/skills`).
 
 Changes land through pull requests into `dev`; releases are promoted with a
 separate `dev` to `main` pull request.

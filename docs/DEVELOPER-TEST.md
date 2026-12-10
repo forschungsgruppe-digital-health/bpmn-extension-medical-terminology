@@ -1,4 +1,4 @@
-# Bibliothek ausprobieren (Entwicklung & Integration)
+# Bibliothek ausprobieren – Entwicklung & Integration
 
 ## 1. Installieren & einbinden
 
@@ -37,7 +37,7 @@ const modeler = new BpmnModeler({
 ```
 
 - [ ] Die Anwendung startet ohne Konsolenfehler; ohne Server-Konfiguration gehen keine externen Requests raus.
-- [ ] Die vier eingebauten Offline-Kataloge (HL7, IHE XDS class/type, KDL) sind im Properties Panel direkt durchsuchbar.
+- [ ] Die vier eingebauten Offline-Kataloge HL7, IHE XDS class, IHE XDS type und KDL sind im Properties Panel direkt durchsuchbar.
 
 ## 2. Server, Anbieter & Panel konfigurieren
 
@@ -63,14 +63,14 @@ createDefaultTerminologyModule({
 })
 ```
 
-- [ ] **Server & Anbieter:** LOINC, OPS und ICD-10-GM (mit Version `2025`) liefern Suchergebnisse ab 3 Zeichen; ATC ist ausgeblendet.
-- [ ] **Panel-Optionen:** Das Diagramm startet ohne `MT`-Badges (über den Schalter im Panel einschaltbar) und `UserTask` zeigt keinen Annotations-Editor. *(Optional: Mit `showAnnotations: false` lässt sich der Editor komplett auf Ansichtsmodus stellen, während bestehende `mt:`-Daten sowie die Badge-/Kommentar-Schalter erhalten bleiben.)*
+- [ ] **Server & Anbieter:** LOINC, OPS und ICD-10-GM in Version `2025` liefern Suchergebnisse ab 3 Zeichen; ATC ist ausgeblendet.
+- [ ] **Panel-Optionen:** Das Diagramm startet ohne `MT`-Badges, die sich über den Schalter im Panel wieder einblenden lassen, und `UserTask` zeigt keinen Annotations-Editor. Optional lässt sich der Editor mit `showAnnotations: false` komplett auf Ansichtsmodus stellen, während bestehende `mt:`-Daten sowie die Badge- und Kommentarschalter erhalten bleiben.
 
 ## 3. Eigene Kataloge & Erweiterbarkeit
 
 Probiere einen der beiden Erweiterungswege aus:
 
-- [ ] **Eigener Anbieter (`StaticProvider`):** `StaticProvider` importieren und über `providers: [...]` in `createDefaultTerminologyModule` registrieren, dann im Properties Panel auswählen:
+- [ ] **Eigener Anbieter mit `StaticProvider`:** `StaticProvider` importieren und über `providers: [...]` in `createDefaultTerminologyModule` registrieren, dann im Properties Panel auswählen:
 
 ```js
 import { StaticProvider } from '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
@@ -84,7 +84,7 @@ const customProvider = new StaticProvider(
 // in createDefaultTerminologyModule({ ..., providers: [customProvider] })
 ```
 
-- [ ] **Vite Package Discovery:** Alternativ `terminologyVitePlugin()` aus `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite` in `vite.config.js` einbinden, um installierte FHIR-Terminologiepakete bereitzustellen ([Anleitung](../README.md#package-discovery-with-vite)).
+- [ ] **Vite Package Discovery:** Alternativ `terminologyVitePlugin()` aus `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite` in `vite.config.js` einbinden, um installierte FHIR-Terminologiepakete gemäß der [Discovery-Anleitung](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/discovery/) bereitzustellen.
 
 ## 4. Fehlerverhalten & XML-Ausgabe
 
@@ -98,6 +98,6 @@ modeler.get('eventBus').on(TERMINOLOGY_ERROR_EVENT, console.warn);
 console.log((await modeler.saveXML({ format: true })).xml);
 ```
 
-- [ ] **Fehlerbehandlung:** Setze kurz eine nicht erreichbare `fhirBaseUrl` (z. B. `http://127.0.0.1:1/fhir`). Das Panel zeigt eine klare Meldung ohne Absturz, und `TERMINOLOGY_ERROR_EVENT` feuert auf dem `eventBus`; nach dem Zurücksetzen läuft die Suche sofort wieder.
-- [ ] **XML-Ausgabe (`saveXML()`):** Gespeicherte Annotationen liegen sauber unter `bpmn:extensionElements` → `mt:annotations` (inkl. CodeSystem-`version`), ohne Badge-Daten im XML.
-- [ ] **BPMN-Kommentare:** Bei aktiviertem Schalter **Show terminology as BPMN comments** entstehen reguläre `<bpmn:textAnnotation>`-Elemente mit `<mt:generatedComment/>`, die auch in einem Standard-`bpmn-js`-Viewer ohne Erweiterung lesbar sind.
+- [ ] **Fehlerbehandlung:** Setze kurz eine nicht erreichbare `fhirBaseUrl` wie `http://127.0.0.1:1/fhir`. Das Panel zeigt eine klare Meldung ohne Absturz, und `TERMINOLOGY_ERROR_EVENT` feuert auf dem `eventBus`; nach dem Zurücksetzen läuft die Suche sofort wieder.
+- [ ] **XML-Ausgabe über `saveXML()`:** Gespeicherte Annotationen liegen samt CodeSystem-`version` sauber unter `bpmn:extensionElements` → `mt:annotations`, ohne Badge-Daten im XML.
+- [ ] **BPMN-Kommentare:** Bei aktiviertem Schalter „Show terminology as BPMN comments“ entstehen reguläre `<bpmn:textAnnotation>`-Elemente mit `<mt:generatedComment/>`, die auch in einem Standard-`bpmn-js`-Viewer ohne Erweiterung lesbar sind.

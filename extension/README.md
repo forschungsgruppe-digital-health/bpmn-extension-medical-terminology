@@ -12,14 +12,15 @@ Package discovery is bundler-neutral. For non-Vite applications, the bundled
 `fdh-terminology-discover` CLI can generate a plain ESM package registry, which
 is then passed through `packageDiscovery`. The CLI is optional: applications
 can also import CodeSystem JSON directly and provide a `packages` object. See
-the repository README for the CLI, Vite filtering, and manual-import examples.
+the [package discovery guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/discovery/)
+for the CLI, Vite filtering, and manual-import examples.
 
 Install the package with npm:
 
 For staged candidates, use the
-[developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/DEVELOPER-TEST.md)
+[developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DEVELOPER-TEST.md)
 and the
-[process-designer UI test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/DESIGNER-TEST.md).
+[process-designer UI test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DESIGNER-TEST.md).
 For stable-release registry configuration and package access, see the
 [compatibility and installation guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation).
 
