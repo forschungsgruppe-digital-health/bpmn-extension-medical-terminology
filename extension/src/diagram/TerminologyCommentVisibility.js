@@ -96,12 +96,23 @@ TerminologyCommentVisibility.prototype._removeGeneratedComments = function() {
   }
 };
 
+TerminologyCommentVisibility.prototype._isCommentTarget = function(element) {
+  return Boolean(
+    element
+      && !element.labelTarget
+      && !element.waypoints
+      && Number.isFinite(element.x)
+      && Number.isFinite(element.y)
+      && element.width > 0
+      && element.height > 0
+      && element.businessObject?.$type !== 'bpmn:TextAnnotation'
+      && !isGeneratedComment(element.businessObject)
+  );
+};
+
 TerminologyCommentVisibility.prototype._createGeneratedComments = function() {
   const targets = this._elementRegistry.getAll().filter(element =>
-    !element.labelTarget
-      && !element.waypoints
-      && element.width
-      && getAnnotations(element.businessObject).length
+    this._isCommentTarget(element) && getAnnotations(element.businessObject).length
   );
 
   for (const target of targets) {
@@ -110,6 +121,9 @@ TerminologyCommentVisibility.prototype._createGeneratedComments = function() {
 };
 
 TerminologyCommentVisibility.prototype._createGeneratedComment = function(target) {
+  if (!this._isCommentTarget(target)) {
+    return;
+  }
   const annotations = getAnnotations(target.businessObject);
   const text = getGeneratedCommentText(
     annotations,
@@ -170,7 +184,7 @@ TerminologyCommentVisibility.prototype._assertModelingServices = function() {
 };
 
 TerminologyCommentVisibility.prototype._syncGeneratedCommentFor = function(element) {
-  if (this._syncing || !this._visible || !this._modeling || !element || element.businessObject?.$type === 'bpmn:TextAnnotation') {
+  if (this._syncing || !this._visible || !this._modeling || !this._isCommentTarget(element)) {
     return;
   }
 

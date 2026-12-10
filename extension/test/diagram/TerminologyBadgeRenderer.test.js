@@ -688,5 +688,57 @@ describe('TerminologyBadgeRenderer', () => {
       expect(gfx('A').querySelector('.mt-badge')).toBeNull();
       expect(gfx(annotationFor('A').id).querySelector('.mt-badge')).toBeNull();
     });
+
+    it('skips connections and their labels when syncing comments and keeps shapes movable', async () => {
+      const flowDiagram = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_Flow">
+  <bpmn:process id="P" isExecutable="false">
+    <bpmn:task id="A" name="Start"><bpmn:outgoing>Flow_1</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="B" name="End"><bpmn:incoming>Flow_1</bpmn:incoming></bpmn:task>
+    <bpmn:sequenceFlow id="Flow_1" name="Next" sourceRef="A" targetRef="B" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="D"><bpmndi:BPMNPlane id="PL" bpmnElement="P">
+    <bpmndi:BPMNShape id="A_di" bpmnElement="A"><dc:Bounds x="100" y="100" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="B_di" bpmnElement="B"><dc:Bounds x="340" y="100" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+      <di:waypoint x="200" y="140"/><di:waypoint x="340" y="140"/>
+      <bpmndi:BPMNLabel><dc:Bounds x="255" y="122" width="30" height="14"/></bpmndi:BPMNLabel>
+    </bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+      await createModeler();
+      await modeler.importXML(flowDiagram);
+
+      const commentVisibility = modeler.get('terminologyCommentVisibility');
+      const elementRegistry = modeler.get('elementRegistry');
+      const modeling = modeler.get('modeling');
+
+      // Case 1: annotate sequence flow & task before enabling comments, then move both task and comment.
+      annotate('A', 1, 'Task note');
+      annotate('Flow_1', 1, 'Flow note');
+      commentVisibility.setVisible(true);
+
+      expect(generatedComments()).toHaveLength(1);
+      const taskA = elementRegistry.get('A');
+      const comment = annotationFor('A');
+      const initialTaskX = taskA.x;
+      const initialCommentX = comment.x;
+
+      expect(() => modeling.moveElements([ taskA ], { x: 20, y: 10 })).not.toThrow();
+      expect(taskA.x).toBe(initialTaskX + 20);
+      expect(generatedComments()).toHaveLength(1);
+
+      expect(() => modeling.moveElements([ comment ], { x: 15, y: 15 })).not.toThrow();
+      expect(comment.x).toBe(initialCommentX + 15);
+      expect(generatedComments()).toHaveLength(1);
+
+      // Case 2: updating an annotation on the sequence flow while comments are already enabled.
+      expect(() => annotate('Flow_1', 2, [ 'Flow note', 'Second flow note' ])).not.toThrow();
+      expect(generatedComments()).toHaveLength(1);
+    });
   });
 });
