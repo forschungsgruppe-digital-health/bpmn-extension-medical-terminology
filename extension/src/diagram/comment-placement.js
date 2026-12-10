@@ -8,9 +8,60 @@ const HORIZONTAL_COST = 3;
 
 const MAX_SPACE_ATTEMPTS = 4;
 
+function isConnectionTarget(target) {
+  return Boolean(
+    Array.isArray(target?.waypoints)
+      && target.waypoints.length >= 2
+      && target.waypoints.every(point => Number.isFinite(point?.x) && Number.isFinite(point?.y))
+  );
+}
+
+function getConnectionMidpoint(waypoints) {
+  const segments = [];
+  let totalLength = 0;
+
+  for (let index = 1; index < waypoints.length; index++) {
+    const start = waypoints[index - 1];
+    const end = waypoints[index];
+    const length = Math.hypot(end.x - start.x, end.y - start.y);
+    segments.push({ start, end, length });
+    totalLength += length;
+  }
+
+  if (totalLength === 0) {
+    return { x: waypoints[0].x, y: waypoints[0].y };
+  }
+
+  let remaining = totalLength / 2;
+  for (const segment of segments) {
+    if (remaining <= segment.length) {
+      const ratio = segment.length > 0 ? remaining / segment.length : 0;
+      return {
+        x: Math.round(segment.start.x + (segment.end.x - segment.start.x) * ratio),
+        y: Math.round(segment.start.y + (segment.end.y - segment.start.y) * ratio)
+      };
+    }
+    remaining -= segment.length;
+  }
+
+  const last = waypoints[waypoints.length - 1];
+  return { x: last.x, y: last.y };
+}
+
+function getTargetAnchor(target) {
+  if (isConnectionTarget(target)) {
+    return getConnectionMidpoint(target.waypoints);
+  }
+
+  return {
+    x: target.x + target.width,
+    y: target.y + target.height / 2
+  };
+}
+
 export function getGeneratedCommentAssociationWaypoints(target, comment) {
   return [
-    { x: target.x + target.width, y: target.y + target.height / 2 },
+    getTargetAnchor(target),
     { x: comment.x, y: comment.y + comment.height / 2 }
   ];
 }
@@ -28,9 +79,11 @@ export function placeGeneratedComment(target, comment, elementRegistry, canvas, 
   const root = getSpaceRoot(target, canvas.getRootElement());
   const elements = collectSelfAndAllChildren(root);
 
+  const targetAnchor = getTargetAnchor(target);
+
   for (let attempt = 0; attempt < MAX_SPACE_ATTEMPTS; attempt++) {
     const delta = { x: comment.width + COMMENT_GAP, y: 0 };
-    const start = target.x + target.width;
+    const start = targetAnchor.x;
     const { movingShapes, resizingShapes } =
       spaceTool.calculateAdjustments(elements, 'x', delta.x, start);
 
@@ -56,10 +109,16 @@ function findFreePosition(target, comment, elementRegistry) {
   );
   const pathObstacles = obstacles.filter(element => !element.labelTarget);
   const containerBounds = getContainerBounds(target);
-  const preferredPosition = {
-    x: target.x + target.width + COMMENT_GAP + comment.width / 2,
-    y: target.y + target.height / 2
-  };
+  const anchor = getTargetAnchor(target);
+  const preferredPosition = isConnectionTarget(target)
+    ? {
+      x: anchor.x + COMMENT_GAP + comment.width / 2,
+      y: anchor.y - COMMENT_GAP - comment.height / 2
+    }
+    : {
+      x: anchor.x + COMMENT_GAP + comment.width / 2,
+      y: anchor.y
+    };
   const candidates = [];
 
   for (let stepX = 0; stepX <= MAX_SEARCH_STEPS_X; stepX++) {

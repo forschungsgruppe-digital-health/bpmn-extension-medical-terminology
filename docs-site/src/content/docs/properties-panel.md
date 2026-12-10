@@ -180,9 +180,10 @@ toggled globally with the **Show MT badges** switch (or initialized with `showBa
 `createTerminologyPropertiesPanelModule`).
 
 The properties panel's **Show terminology as BPMN comments** switch operates independently and
-creates linked standard BPMN text annotations and associations for annotated shapes even when
-`MT` badges are turned off. Connections such as `SequenceFlow` can hold terminology
-annotations in the panel and XML, but do not receive diagram badges or generated comments.
+creates linked standard BPMN text annotations and associations for annotated shapes and
+connections (including `SequenceFlow`) even when `MT` badges are turned off. Connections such as
+`SequenceFlow` do not render an `MT` badge directly on the edge, but their generated comment carries
+the badge when `MT` badges are enabled.
 
 Generated comments carry an empty `<mt:generatedComment>` element (moddle type
 `mt:GeneratedComment`) and are refreshed from the complete `mt:` data when annotations change
@@ -198,8 +199,8 @@ remains in the `mt:` extension elements. See the [XML schema](/schema/) for the 
 - The group title, panel toggle switches (**Show MT badges** and **Show terminology as BPMN
   comments**), badge `aria-label`, and validation/error messages use the host translation
   service; form field labels and action buttons are currently English.
-- Diagram `MT` badges and generated BPMN comments apply to annotated shapes, not connections
-  such as `SequenceFlow`.
+- Diagram `MT` badges are drawn on annotated shapes and generated comments, not directly on
+  connections such as `SequenceFlow`.
 
 These limitations are tracked in the repository's
 [issue tracker](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues).

@@ -97,17 +97,25 @@ TerminologyCommentVisibility.prototype._removeGeneratedComments = function() {
 };
 
 TerminologyCommentVisibility.prototype._isCommentTarget = function(element) {
-  return Boolean(
-    element
-      && !element.labelTarget
-      && !element.waypoints
-      && Number.isFinite(element.x)
-      && Number.isFinite(element.y)
-      && element.width > 0
-      && element.height > 0
-      && element.businessObject?.$type !== 'bpmn:TextAnnotation'
-      && !isGeneratedComment(element.businessObject)
-  );
+  if (
+    !element
+    || element.labelTarget
+    || element.businessObject?.$type === 'bpmn:TextAnnotation'
+    || isGeneratedComment(element.businessObject)
+  ) {
+    return false;
+  }
+
+  if (Array.isArray(element.waypoints)) {
+    return element.waypoints.length >= 2
+      && element.waypoints.every(point => Number.isFinite(point?.x) && Number.isFinite(point?.y))
+      && element.businessObject?.$type !== 'bpmn:Association';
+  }
+
+  return Number.isFinite(element.x)
+    && Number.isFinite(element.y)
+    && element.width > 0
+    && element.height > 0;
 };
 
 TerminologyCommentVisibility.prototype._createGeneratedComments = function() {

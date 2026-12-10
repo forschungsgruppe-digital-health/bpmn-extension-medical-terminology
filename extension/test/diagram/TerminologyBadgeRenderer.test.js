@@ -689,7 +689,7 @@ describe('TerminologyBadgeRenderer', () => {
       expect(gfx(annotationFor('A').id).querySelector('.mt-badge')).toBeNull();
     });
 
-    it('skips connections and their labels when syncing comments and keeps shapes movable', async () => {
+    it('creates and syncs generated comments for annotated sequence flows without breaking movement', async () => {
       const flowDiagram = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
@@ -717,28 +717,89 @@ describe('TerminologyBadgeRenderer', () => {
       const elementRegistry = modeler.get('elementRegistry');
       const modeling = modeler.get('modeling');
 
-      // Case 1: annotate sequence flow & task before enabling comments, then move both task and comment.
+      // Case 1: annotate sequence flow & task before enabling comments.
       annotate('A', 1, 'Task note');
       annotate('Flow_1', 1, 'Flow note');
       commentVisibility.setVisible(true);
 
-      expect(generatedComments()).toHaveLength(1);
+      expect(generatedComments()).toHaveLength(2);
       const taskA = elementRegistry.get('A');
-      const comment = annotationFor('A');
+      const taskComment = annotationFor('A');
+      const flowComment = annotationFor('Flow_1');
+      expect(flowComment).toBeTruthy();
+      expect(Number.isFinite(flowComment.x)).toBe(true);
+      expect(Number.isFinite(flowComment.y)).toBe(true);
+      expect(commentLines('Flow_1')).toEqual([ '\u00a0\u00a0Flow note', '\u00a0\u00a0cs: 0 – Term 0' ]);
+      expect(badgeCount(flowComment.id)).toBe('1');
+
+      const flowAssociation = [ ...flowComment.incoming, ...flowComment.outgoing ]
+        .find(connection => connection.businessObject.$type === 'bpmn:Association');
+      expect(flowAssociation).toBeTruthy();
+      expect(flowAssociation.waypoints.every(point => Number.isFinite(point.x) && Number.isFinite(point.y))).toBe(true);
+
+      // Moving both connected task and generated comments must work without throwing.
       const initialTaskX = taskA.x;
-      const initialCommentX = comment.x;
+      const initialFlowCommentX = flowComment.x;
+      const initialTaskCommentX = taskComment.x;
 
       expect(() => modeling.moveElements([ taskA ], { x: 20, y: 10 })).not.toThrow();
       expect(taskA.x).toBe(initialTaskX + 20);
-      expect(generatedComments()).toHaveLength(1);
+      expect(generatedComments()).toHaveLength(2);
 
-      expect(() => modeling.moveElements([ comment ], { x: 15, y: 15 })).not.toThrow();
-      expect(comment.x).toBe(initialCommentX + 15);
-      expect(generatedComments()).toHaveLength(1);
+      expect(() => modeling.moveElements([ flowComment ], { x: 15, y: -15 })).not.toThrow();
+      expect(flowComment.x).toBe(initialFlowCommentX + 15);
+      expect(generatedComments()).toHaveLength(2);
 
-      // Case 2: updating an annotation on the sequence flow while comments are already enabled.
+      expect(() => modeling.moveElements([ taskComment ], { x: 10, y: 10 })).not.toThrow();
+      expect(taskComment.x).toBe(initialTaskCommentX + 10);
+      expect(generatedComments()).toHaveLength(2);
+
+      // Interactive mouse-drag (MoveEvents + SnapContext + MovePreview) must not throw.
+      const dragging = modeler.get('dragging');
+      const move = modeler.get('move');
+      const rootElement = modeler.get('canvas').getRootElement();
+      const canvasEvent = (x, y, target) => ({
+        x,
+        y,
+        clientX: x,
+        clientY: y,
+        target,
+        originalEvent: { button: 0, target, preventDefault() {}, stopPropagation() {} }
+      });
+
+      const dragShape = (shape, dx, dy) => {
+        const startX = shape.x + shape.width / 2;
+        const startY = shape.y + shape.height / 2;
+        const targetGfx = gfx(shape.id);
+        move.start(canvasEvent(startX, startY, targetGfx), shape, true);
+        dragging.hover({ element: rootElement, gfx: gfx(rootElement.id) });
+        dragging.move(canvasEvent(startX + dx, startY + dy, targetGfx));
+        dragging.end();
+      };
+
+      const taskXBeforeDrag = taskA.x;
+      expect(() => dragShape(taskA, 30, 20)).not.toThrow();
+      expect(taskA.x).not.toBe(taskXBeforeDrag);
+      expect(Math.abs(taskA.x - (taskXBeforeDrag + 30))).toBeLessThanOrEqual(10);
+
+      const commentXBeforeDrag = flowComment.x;
+      expect(() => dragShape(flowComment, 25, -10)).not.toThrow();
+      expect(flowComment.x).not.toBe(commentXBeforeDrag);
+      expect(Math.abs(flowComment.x - (commentXBeforeDrag + 25))).toBeLessThanOrEqual(10);
+
+      // Case 2: updating annotations on the sequence flow refreshes its comment in place.
       expect(() => annotate('Flow_1', 2, [ 'Flow note', 'Second flow note' ])).not.toThrow();
-      expect(generatedComments()).toHaveLength(1);
+      expect(generatedComments()).toHaveLength(2);
+      expect(commentLines('Flow_1')).toEqual([
+        '\u00a0\u00a0Flow note',
+        '\u00a0\u00a0cs: 0 – Term 0',
+        '\u00a0\u00a0Second flow note',
+        '\u00a0\u00a0cs: 1 – Term 1'
+      ]);
+
+      // Case 3: turning comments off removes both comments cleanly.
+      commentVisibility.setVisible(false);
+      expect(generatedComments()).toHaveLength(0);
     });
   });
 });
