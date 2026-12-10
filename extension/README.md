@@ -15,17 +15,17 @@ can also import CodeSystem JSON directly and provide a `packages` object. See
 the [package discovery guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/discovery/)
 for the CLI, Vite filtering, and manual-import examples.
 
-Install the package with npm:
+Install the latest public release candidate with npm:
 
 ```bash
-npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
 
-For staged candidates, use `@rc` on npm and follow the
+For integration testing, follow the
 [developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DEVELOPER-TEST.md)
 and the
 [process-designer UI test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DESIGNER-TEST.md).
-For stable-release registry configuration and package access, see the
+For peer dependencies, runtime support, and published versions, see the
 [compatibility and installation guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation).
 
 Yarn 4 cannot resolve this package's Simplifier-hosted dependencies. Use npm
