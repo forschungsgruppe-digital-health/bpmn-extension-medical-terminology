@@ -51,8 +51,8 @@ export class StaticProvider extends TerminologyProvider {
   async search(term, options = {}) {
     const lower = term.toLowerCase();
     const matches = this._concepts.filter(c =>
-      c.display.toLowerCase().includes(lower) ||
-      c.code.toLowerCase().includes(lower)
+      (c.display || '').toLowerCase().includes(lower) ||
+      (c.code || '').toLowerCase().includes(lower)
     );
     const limit = options.limit ?? 20;
     const offset = options.offset ?? 0;

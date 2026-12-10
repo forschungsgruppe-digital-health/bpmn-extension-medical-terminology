@@ -42,8 +42,9 @@ The consumer supplies bpmn-js and properties-panel peer dependencies.
 
 `release-please.yml` runs on pushes to `main` and maintains the release PR.
 `release-please-config.json` tracks the `extension` component and updates the
-lint plugin version, descriptor version, and XSD. The `include-component-in-tag`
-setting produces a component-qualified release tag.
+lint plugin version, descriptor version, XSD, `CITATION.cff`, `codemeta.json`,
+and coupled `package-lock.json` entries. The `include-component-in-tag` setting
+produces a component-qualified release tag.
 
 `publish.yml` runs on `release: published` for non-RC releases (skipping `-rc.`
 tags), authenticates with the workflow token, installs with

@@ -26,7 +26,7 @@ export function resolveSnowstormBaseUrl(baseUrl) {
     throw new Error('SnowstormAdapter requires a baseUrl.');
   }
 
-  if (/^(?:[a-z]+:)?\/\//i.test(rawBaseUrl) || rawBaseUrl.startsWith('data:') || rawBaseUrl.startsWith('blob:')) {
+  if (/^[a-z][a-z\d+.-]*:/i.test(rawBaseUrl)) {
     return rawBaseUrl.replace(/\/$/, '');
   }
 
@@ -99,7 +99,7 @@ export class SnowstormAdapter {
     /** @internal */
     this._fetch = config.fetchFn || globalThis.fetch.bind(globalThis);
     /** @internal */
-    this._extraHeaders = config.headers || {};
+    this._extraHeaders = { ...(config.headers || {}) };
     /** @internal */
     this._requestTimeoutMs = config.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     // language config
@@ -129,12 +129,13 @@ export class SnowstormAdapter {
     url.searchParams.set('activeFilter', 'true');
 
     // Resolve language and apply according to strategy
-    const resolvedLanguage = this._resolveLanguage();
+    const resolvedLanguage = this._resolveLanguage(params.language);
+    const extraRequestHeaders = {};
     if (resolvedLanguage) {
       if (this._languageStrategy === 'param') {
         url.searchParams.set('language', resolvedLanguage);
       } else if (this._languageStrategy === 'header') {
-        this._extraHeaders['Accept-Language'] = resolvedLanguage;
+        extraRequestHeaders['Accept-Language'] = resolvedLanguage;
       }
     }
 
@@ -148,7 +149,7 @@ export class SnowstormAdapter {
     let res;
 
     try {
-      res = await this._request(url, request.signal);
+      res = await this._request(url, extraRequestHeaders, request.signal);
     } catch (error) {
       throw createRequestError(null, url, { cause: error, kind: request.getAbortKind() });
     } finally {
@@ -259,11 +260,14 @@ export class SnowstormAdapter {
 
   /** @internal */
   async _requestOrThrow(url, { allowNotFound = false } = {}) {
+    const request = createRequestSignal(undefined, this._requestTimeoutMs);
     let res;
     try {
-      res = await this._request(url);
+      res = await this._request(url, {}, request.signal);
     } catch (error) {
-      throw createRequestError(null, url, { cause: error });
+      throw createRequestError(null, url, { cause: error, kind: request.getAbortKind() });
+    } finally {
+      request.cleanup();
     }
 
     if (allowNotFound && res.status === 404) return null;
@@ -274,7 +278,8 @@ export class SnowstormAdapter {
   }
 
   /** @internal */
-  _resolveLanguage() {
+  _resolveLanguage(overrideLanguage) {
+    if (overrideLanguage) return normalizeLanguage(overrideLanguage);
     if (this._configuredLanguage) return normalizeLanguage(this._configuredLanguage);
     const nav = typeof globalThis !== 'undefined' ? globalThis.navigator : undefined;
     const browserLang = nav?.languages?.[0] || nav?.language || nav?.userLanguage;
@@ -309,8 +314,8 @@ export class SnowstormAdapter {
   }
 
   /** @private */
-  async _request(url, signal) {
-    const headers = { ...this._extraHeaders };
+  async _request(url, extraRequestHeaders = {}, signal = undefined) {
+    const headers = { ...this._extraHeaders, ...extraRequestHeaders };
     if (this._auth?.type === 'Bearer') headers['Authorization'] = `Bearer ${this._auth.token}`;
     if (this._auth?.type === 'Basic') headers['Authorization'] = `Basic ${this._auth.credentials}`;
     if (this._auth?.type === 'ApiKey') headers[this._auth.headerName || 'X-Api-Key'] = this._auth.apiKey;

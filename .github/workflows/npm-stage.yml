@@ -158,7 +158,7 @@ jobs:
             echo '```json'
             cat "$RUNNER_TEMP/npm-stage-result.json"
             echo '```'
-            echo '[Developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/DEVELOPER-TEST.md) · [Designer UI test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/dev/docs/DESIGNER-TEST.md)'
+            echo '[Developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DEVELOPER-TEST.md) · [Designer UI test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DESIGNER-TEST.md)'
             echo 'Approve or reject interactively with npm account + 2FA; workflow retries do not replace an existing version.'
           } >> "$GITHUB_STEP_SUMMARY"
 

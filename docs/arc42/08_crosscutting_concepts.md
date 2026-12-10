@@ -111,12 +111,15 @@ The quality gate is one toolchain with multiple entry points:
 ```text
 terminal / VS Code / git hooks / CI
         │
-        ├── npm run lint:bpmn
-        ├── npm run check:roundtrip
-        ├── npm run xsd:gen:check
-        ├── npm run xsd:ext
-        ├── npm run check:xsd
-        └── npm run check:packages
+        ├── npm run check:packages
+        ├── npm run check:versions
+        ├── npm run generate:hl7:check
+        ├── npm run check:conformance
+        │   ├── lint:bpmn, check:roundtrip
+        │   ├── xsd:gen:check, xsd:ext, check:xsd
+        │   ├── docs:defaults:check, docs:namespace:check, check:namespace
+        │   └── check:demo-gates
+        └── npm test
 ```
 
 Vitest tests cover the extension package. JavaScript remains raw ESM and uses

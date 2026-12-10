@@ -170,7 +170,7 @@ TerminologyCommentVisibility.prototype._assertModelingServices = function() {
 };
 
 TerminologyCommentVisibility.prototype._syncGeneratedCommentFor = function(element) {
-  if (this._syncing || !this._visible || !element || element.businessObject?.$type === 'bpmn:TextAnnotation') {
+  if (this._syncing || !this._visible || !this._modeling || !element || element.businessObject?.$type === 'bpmn:TextAnnotation') {
     return;
   }
 

@@ -79,6 +79,16 @@ describe('StaticProvider', () => {
       expect(result.concepts).toHaveLength(3); // Alpha One, Beta One, Gamma One
     });
 
+    it('should tolerate concepts without a display property', async () => {
+      const provider = new StaticProvider('no-display', 'No Display', 'http://example.com/cs', [
+        { code: 'ND-1', system: 'http://example.com/cs' }
+      ]);
+
+      const result = await provider.search('nd-1');
+      expect(result.concepts).toHaveLength(1);
+      expect(result.concepts[0].code).toBe('ND-1');
+    });
+
     it('should search through the beginning and end of a large concept array', async () => {
       const concepts = Array.from({ length: 5000 }, (_, index) => ({
         code: `CODE-${index}`,

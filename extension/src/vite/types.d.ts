@@ -40,6 +40,8 @@ export function terminologyVitePlugin(
   options?: TerminologyVitePluginOptions
 ): unknown;
 
+export default terminologyVitePlugin;
+
 declare module 'virtual:fdh-terminology-packages' {
   const packages: Record<string, import('fhir/r4').CodeSystem[]>;
   export const packageMetadata: Record<string, {

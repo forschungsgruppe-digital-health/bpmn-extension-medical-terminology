@@ -5,7 +5,7 @@ import { KDL_NOTICE } from '../src/terminology-notices.js';
 
 const PLUGIN_NAME = 'demo-third-party-licenses';
 const OUTPUT_FILE = 'THIRD_PARTY_LICENSES.txt';
-const LICENSE_FILE_PATTERN = /^(licen[cs]e|copying|notice)([.-].*)?$/i;
+const LICENSE_FILE_PATTERN = /^(licen[cs]e|copying|notice|third[-_ ]party[-_ ]notices?)([.-].*)?$/i;
 const NODE_MODULES_MARKER = `${sep}node_modules${sep}`;
 const REPOSITORY_LICENSE = resolve(fileURLToPath(new URL('../../LICENSE', import.meta.url)));
 // Unmodified text of https://www.gnu.org/licenses/gpl-3.0.txt. GPL-3.0

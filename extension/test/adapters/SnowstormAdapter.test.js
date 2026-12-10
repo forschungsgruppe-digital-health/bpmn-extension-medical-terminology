@@ -153,6 +153,39 @@ describe('SnowstormAdapter', () => {
       expect(requestOptions.headers['Accept-Language']).toBe('de');
     });
 
+    it('does not mutate caller headers and honours per-search language override', async () => {
+      const mockFetch = createMockFetch({ items: [], total: 0 });
+      const callerHeaders = { 'X-Client': 'demo' };
+      const adapter = new SnowstormAdapter({
+        baseUrl: 'https://snowstorm.example.com/snowstorm/snomed-ct',
+        branch: 'MAIN',
+        language: 'de',
+        languageStrategy: 'header',
+        headers: callerHeaders,
+        fetchFn: mockFetch
+      });
+
+      await adapter.search({ term: 'pneumonia', limit: 5, offset: 0, language: 'fr-FR' });
+
+      expect(callerHeaders).toEqual({ 'X-Client': 'demo' });
+      expect(mockFetch.mock.calls[0][1].headers['Accept-Language']).toBe('fr');
+    });
+
+    it('resolves protocol-relative base URLs against the current origin', async () => {
+      const mockFetch = createMockFetch({ items: [], total: 0 });
+      const adapter = new SnowstormAdapter({
+        baseUrl: '//snowstorm.example.com/snowstorm/snomed-ct',
+        branch: 'MAIN',
+        fetchFn: mockFetch
+      });
+
+      await adapter.search({ term: 'pneumonia', limit: 5, offset: 0 });
+
+      const calledUrl = new URL(mockFetch.mock.calls[0][0]);
+      expect(calledUrl.hostname).toBe('snowstorm.example.com');
+      expect(calledUrl.pathname).toBe('/snowstorm/snomed-ct/MAIN/concepts');
+    });
+
     it('should resolve relative base URLs against the current origin', async () => {
       const mockFetch = createMockFetch({ items: [], total: 0 });
       const adapter = new SnowstormAdapter({ baseUrl: '/snowstorm-api', fetchFn: mockFetch });

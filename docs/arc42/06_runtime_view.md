@@ -14,7 +14,10 @@ The host registers the descriptor and imports BPMN XML:
 ```js
 const modeler = new BpmnModeler({
   container: '#canvas',
+  propertiesPanel: { parent: '#properties' },
   additionalModules: [
+    BpmnPropertiesPanelModule,
+    BpmnPropertiesProviderModule,
     createTerminologyPropertiesPanelModule(),
     createDefaultTerminologyModule()
   ],
@@ -39,21 +42,22 @@ sequenceDiagram
     participant Panel as Properties panel
     participant Provider as TerminologyPropertiesProvider
     participant Entry as Annotation entry
+    participant Helper as AnnotationHelper
     participant ModelingHelper as AnnotationModeling
     participant Modeling as bpmn-js modeling
     participant BO as businessObject
 
     User->>Panel: select supported BPMN element
     Panel->>Provider: getGroups(element)
-    Provider->>Provider: check TARGET_TYPES
-    Provider-->>Panel: clinical terminology group
+    Provider->>Provider: check configured targetTypes
+    Provider-->>Panel: Medical terminology group
     Panel->>Entry: render current values
     Entry->>Helper: getAnnotations(BO)
     Helper-->>Entry: mt: values
     User->>Entry: add, edit, or remove annotation
     Entry->>ModelingHelper: saveAnnotation/deleteAnnotation
     ModelingHelper->>BO: create or update containers and child objects
-    Entry->>Modeling: updateModdleProperties(...)
+    ModelingHelper->>Modeling: updateModdleProperties(...)
     Modeling-->>Panel: command-stack change and re-render
 ```
 

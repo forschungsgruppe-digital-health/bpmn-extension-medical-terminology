@@ -17,16 +17,16 @@ for the CLI, Vite filtering, and manual-import examples.
 
 Install the package with npm:
 
-For staged candidates, use the
+```bash
+npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+```
+
+For staged candidates, use `@rc` on npm and follow the
 [developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DEVELOPER-TEST.md)
 and the
 [process-designer UI test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DESIGNER-TEST.md).
 For stable-release registry configuration and package access, see the
 [compatibility and installation guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation).
-
-```bash
-npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
-```
 
 Yarn 4 cannot resolve this package's Simplifier-hosted dependencies. Use npm
 to install the package.

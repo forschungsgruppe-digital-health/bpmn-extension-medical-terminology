@@ -37,10 +37,10 @@ individual is officially representing the project in public spaces.
 If you experience or witness conduct that violates this Code of Conduct, please report it
 privately to the project maintainers.
 
-> **Contact (to be finalized):** a dedicated reporting address has not yet been published.
-> Until it is, raise concerns privately with the maintainers (TU Dresden / Forschungsgruppe
-> Digital Health); see [SECURITY.md](SECURITY.md) for the current private reporting setup.
-> A dedicated conduct contact will be added here. _(Placeholder — maintainers to complete.)_
+> **Contact:** Please raise concerns privately with the project maintainers
+> (TU Dresden / Forschungsgruppe Digital Health) via the contact details published on the
+> [research group website](https://tu-dresden.de/bu/wirtschaft/winf/digital-health) or through the
+> private reporting channel described in [SECURITY.md](SECURITY.md).
 
 Maintainers are responsible for clarifying and enforcing these standards and will respond
 to every report fairly, consistently, and with discretion. They may take any action they

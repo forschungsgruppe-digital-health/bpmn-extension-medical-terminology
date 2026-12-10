@@ -95,9 +95,11 @@ classDiagram
 ```text
 extension/
 ├── src/index.js                         public ESM exports
+├── src/types.d.ts                       public TypeScript declarations
 ├── src/core/
 │   ├── TerminologyProvider.js            provider contract
 │   ├── TerminologyRegistry.js            provider facade
+│   ├── TerminologyRequestError.js        classified request/data errors
 │   ├── types.js                          JSDoc types and constants
 │   └── fhir-version.js                   active FHIR version metadata
 ├── src/adapters/
@@ -115,14 +117,19 @@ extension/
 │   ├── TerminologyServices.js             service/module factories
 │   ├── FhirCodeSystemLoader.js            FHIR CodeSystem loading
 │   ├── CodeSystemProviderFactory.js       CodeSystem → provider
+│   ├── PackageDiscoveryDefaults.js        allowlist and HL7 exclusion defaults
 │   ├── PackageProviderDiscovery.js        package grouping/filtering
 │   ├── TerminologyProviderLoader.js        lazy FHIR provider loading
 │   └── PackageMetadata.js                 provider labels and metadata
-├── src/config/terminology-config.js       defaults and overrides
-├── src/moddle/medical-terminology.json               mt: descriptor
+├── src/config/
+│   ├── terminology-config.js              defaults and overrides
+│   └── annotation-config.json             default annotatable BPMN types
+├── src/build-time/package-discovery.js    shared Vite/CLI package discovery
+├── src/cli/generate-terminology-packages.js  `fdh-terminology-discover` CLI
+├── src/moddle/medical-terminology.json    mt: descriptor
 ├── src/properties-panel/                  bpmn-js editing provider and entries
 ├── src/diagram/                            annotation badges and generated comments
-└── src/vite/                              package discovery plugin
+└── src/vite/                              Vite package discovery plugin and types
 ```
 
 ### `mt:` moddle building block
@@ -143,8 +150,11 @@ The descriptor uses lower-case XML tag aliases. The schema counterpart is
 ### Properties-panel building block
 
 `TerminologyPropertiesProvider` registers at low priority and contributes the
-“Medical terminology” group for supported tasks, subprocesses, gateways,
-events, data references, and configured target types. `AnnotationListEntry`
+“Medical terminology” group on all selected BPMN elements for the global display
+switches (**Show MT badges** and **Show terminology as BPMN comments**), while
+exposing `AnnotationListEntry` only on configured target types (by default
+tasks, subprocesses, exclusive gateways, events, data references, and sequence
+flows from `extension/src/config/annotation-config.json`). `AnnotationListEntry`
 supports add, edit, and remove operations through bpmn-js modeling commands.
 `AnnotationModeling` creates `bpmn:ExtensionElements` lazily and wires `$parent`
 links before bpmn-js commits the change through `modeling.updateModdleProperties`.

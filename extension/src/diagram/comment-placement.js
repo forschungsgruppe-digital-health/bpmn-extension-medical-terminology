@@ -1,5 +1,3 @@
-import { selfAndAllChildren } from 'diagram-js/lib/util/Elements.js';
-
 const COMMENT_GAP = 30;
 const COMMENT_PADDING = 10;
 const BADGE_RADIUS = 12;
@@ -28,7 +26,7 @@ export function placeGeneratedComment(target, comment, elementRegistry, canvas, 
   }
 
   const root = getSpaceRoot(target, canvas.getRootElement());
-  const elements = selfAndAllChildren(root, true);
+  const elements = collectSelfAndAllChildren(root);
 
   for (let attempt = 0; attempt < MAX_SPACE_ATTEMPTS; attempt++) {
     const delta = { x: comment.width + COMMENT_GAP, y: 0 };
@@ -81,6 +79,24 @@ function findFreePosition(target, comment, elementRegistry) {
       && !obstacles.some(obstacle => overlaps(candidate, comment, obstacle))
       && hasClearAssociationPath(target, candidate, comment, pathObstacles)
   );
+}
+
+function collectSelfAndAllChildren(root) {
+  const result = [];
+  const visit = element => {
+    if (!element) {
+      return;
+    }
+    result.push(element);
+    if (Array.isArray(element.children)) {
+      for (const child of element.children) {
+        visit(child);
+      }
+    }
+  };
+
+  visit(root);
+  return result;
 }
 
 function getSpaceRoot(target, canvasRoot) {

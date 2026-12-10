@@ -54,7 +54,6 @@ export function AnnotationListEntry(props) {
   const eventBus = useService('eventBus', false);
   const elementRegistry = useService('elementRegistry', false);
   const terminologyRegistry = useService('terminologyRegistry', false);
-  const terminologyProviderLoader = useService('terminologyProviderLoader', false);
   const propertiesConfig = useService('terminologyPropertiesConfig', false);
   const serverSearchDebounceMs = propertiesConfig?.serverSearchDebounceMs
     ?? DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG.serverSearchDebounceMs;
@@ -268,20 +267,6 @@ export function AnnotationListEntry(props) {
     }
   }
 
-  async function resolveProviderId(providerId) {
-    if (providerId) {
-      return providerId;
-    }
-
-    const selectedProvider = getSelectedProvider();
-
-    if (selectedProvider || !terminologyProviderLoader) {
-      return selectedProvider?.id || null;
-    }
-
-    return null;
-  }
-
   async function runSearch(term, providerId) {
     const normalizedTerm = term.trim();
     searchAbortController.current?.abort();
@@ -317,19 +302,8 @@ export function AnnotationListEntry(props) {
     setSearchBusy(true);
 
     try {
-      const resolvedProviderId = await resolveProviderId(providerId);
-
-      if (requestId !== searchRequestSequence.current) {
-        return;
-      }
-
-      if (!resolvedProviderId) {
-        setSearchError(translate('Unknown system and no dynamic terminology loader configured.'));
-        return;
-      }
-
       const searchOptions = { limit: 15, offset: 0, signal: abortController.signal };
-      const result = await terminologyRegistry.search(normalizedTerm, resolvedProviderId, searchOptions);
+      const result = await terminologyRegistry.search(normalizedTerm, providerId, searchOptions);
 
       if (requestId !== searchRequestSequence.current) {
         return;
@@ -479,7 +453,7 @@ export function AnnotationListEntry(props) {
   }
 
   function addCodingToForm(coding, options = {}) {
-    const { submit = false, refocus = false } = options;
+    const { refocus = false } = options;
 
     if (!coding.system || !coding.code) {
       return;
@@ -505,10 +479,6 @@ export function AnnotationListEntry(props) {
       requestAnimationFrame(() => {
         searchInputRef.current?.focus();
       });
-    }
-
-    if (submit) {
-      handleSave(nextFormData);
     }
   }
 
@@ -661,15 +631,6 @@ export function AnnotationListEntry(props) {
     }
 
     if (!searchResults.length) {
-      if ((e.key === 'Enter' || e.key === 'Tab') && activeSearchResult && searchTerm.trim()) {
-        e.preventDefault();
-        e.stopPropagation();
-        applySearchResult(activeSearchResult, {
-          refocus: true
-        });
-        return;
-      }
-
       if (e.key === 'Tab' && !e.shiftKey && !searchTerm.trim()) {
         e.preventDefault();
         e.stopPropagation();

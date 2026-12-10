@@ -53,7 +53,8 @@ avoids different architectural decisions being made by different agents or
 environments.
 
 **Conventional Commits and Release Please.** Release Please maintains the
-release PR and updates the package, lint plugin, descriptor version, and XSD.
+release PR and updates the package, lint plugin, descriptor version, XSD,
+`CITATION.cff`, `codemeta.json`, and coupled root `package-lock.json` entries.
 Publishing is handled independently by `publish.yml` when a GitHub Release is
 published. The rationale for versioning is recorded in
 [ADR-0001](../adr/0001-versioning-and-release-please.md); bundled defaults are
