@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-rc.3](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v0.12.0...terminology-v1.0.0-rc.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **extension:** align package README installation command for npm [@rc](https://github.com/rc) ([a1c0712](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/a1c0712aff78b58e54a96227e57819573a755b7d))
+
 ## [0.12.0](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v0.11.0...terminology-v0.12.0) (2026-12-10)
 
 
