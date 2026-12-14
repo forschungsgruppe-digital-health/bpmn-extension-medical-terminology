@@ -115,8 +115,7 @@ export default defineConfig({
       sidebar: [
         { label: 'Start & decision', items: [
           { label: 'Is this package for me?', link: '/' },
-          { label: 'Installation & compatibility', link: '/compatibility/' },
-          { label: 'Live demo', link: '/demo/' }
+          { label: 'Installation & compatibility', link: '/compatibility/' }
         ] },
         { label: 'Configuration & integration', items: [
           { label: 'Default configuration', link: '/configuration/defaults/' },

@@ -125,6 +125,10 @@ for npm release candidates, bundler requirements, and Yarn 4 caveats.
 ```js
 import BpmnModeler from 'bpmn-js/lib/Modeler';
 import {
+  BpmnPropertiesPanelModule,
+  BpmnPropertiesProviderModule
+} from 'bpmn-js-properties-panel';
+import {
   TerminologyModdleDescriptor,
   TerminologyPropertiesPanelModule,
   createDefaultTerminologyModule
@@ -133,7 +137,10 @@ import '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/prop
 
 const modeler = new BpmnModeler({
   container: '#canvas',
+  propertiesPanel: { parent: '#properties' },
   additionalModules: [
+    BpmnPropertiesPanelModule,
+    BpmnPropertiesProviderModule,
     TerminologyPropertiesPanelModule,
     createDefaultTerminologyModule()
   ],
@@ -187,7 +194,9 @@ providers search at once from one character. Change the values with the
 Full integration guides and code-generated reference tables live on the documentation site:
 
 - **[Configuration overview](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/):**
-  composition roots (`createDefaultTerminologyModule`, `createDefaultTerminologyServices`), provider overrides, mTLS/auth, error handling (`TERMINOLOGY_ERROR_EVENT`), and language options.
+  composition roots (`createDefaultTerminologyModule`, `createDefaultTerminologyServices`), provider overrides, mTLS/auth, offline/server-only modes, and language options.
+- **[Properties panel](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/properties-panel/):**
+  panel options (`createTerminologyPropertiesPanelModule`), supported element types, `MT` badges, generated comments, and error events (`TERMINOLOGY_ERROR_EVENT`).
 - **[Connecting a terminology server](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/terminology-server/):**
   worked FHIR & Snowstorm examples, SNOMED CT editions, CORS/proxy routing, and troubleshooting.
 - **[Bundled defaults](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/defaults/):**

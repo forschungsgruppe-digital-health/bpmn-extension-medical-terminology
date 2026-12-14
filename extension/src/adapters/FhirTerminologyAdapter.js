@@ -187,7 +187,7 @@ export class FhirTerminologyAdapter {
       request.cleanup();
     }
 
-    if (!res.ok) {
+    if (res.redirected || res.type === 'opaqueredirect' || !res.ok) {
       throw createRequestError(res, url);
     }
 
@@ -283,11 +283,14 @@ export class FhirTerminologyAdapter {
       }
     });
 
+    const request = createRequestSignal(undefined, this._requestTimeoutMs);
     let res;
     try {
-      res = await this._request(url, lookupExtraHeaders);
+      res = await this._request(url, lookupExtraHeaders, request.signal);
     } catch (error) {
-      throw createRequestError(null, url, { cause: error });
+      throw createRequestError(null, url, { cause: error, kind: request.getAbortKind() });
+    } finally {
+      request.cleanup();
     }
 
     if (res.status === 404) return null;

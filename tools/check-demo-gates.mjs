@@ -36,9 +36,9 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const RELEASE_GATE = 'CONTRIBUTING.md, section "Demo release gates"';
-export const OPT_IN_VARIABLE = 'VITE_OPT_IN_FHIR_BASE_URL';
-export const OPT_IN_EXPRESSION = '${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}';
+const RELEASE_GATE = 'CONTRIBUTING.md, section "Demo release gates"';
+const OPT_IN_VARIABLE = 'VITE_OPT_IN_FHIR_BASE_URL';
+const OPT_IN_EXPRESSION = '${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}';
 
 const OPT_IN_EXPRESSION_PATTERN = /^\$\{\{\s*vars\.DEMO_OPT_IN_FHIR_BASE_URL\s*\}\}$/;
 const NAME = '[A-Za-z_][A-Za-z0-9_]*';
@@ -56,7 +56,7 @@ const JAVASCRIPT_KEYS = new Set(['script']);
  * @param {string} name
  * @returns {'forbidden' | 'opt-in' | null}
  */
-export function classifyVariable(name) {
+function classifyVariable(name) {
   if (name === OPT_IN_VARIABLE) return 'opt-in';
   if (name === 'VITE_FHIR_BASE_URL' || /^VITE_(?:SNOMED|SNOWSTORM|OPT_IN_SNOMED)_/.test(name)) {
     return 'forbidden';
@@ -145,7 +145,7 @@ function shellConstructEnd(line, index, closer, double) {
  * @param {string} line
  * @returns {string}
  */
-export function stripComment(line) {
+function stripComment(line) {
   let wordStart = true;
   for (let index = 0; index < line.length; index += 1) {
     if (line[index] === '#' && wordStart) return line.slice(0, index);
@@ -165,7 +165,7 @@ export function stripComment(line) {
  * @param {string} line
  * @returns {string}
  */
-export function stripYamlComment(line) {
+function stripYamlComment(line) {
   let quote = null;
   let previous = '';
   for (let index = 0; index < line.length; index += 1) {
@@ -205,7 +205,7 @@ export function stripYamlComment(line) {
  * @param {string[]} lines - Raw lines, comments included.
  * @returns {{ block: boolean, key: string | null }[]}
  */
-export function yamlLineContexts(lines) {
+function yamlLineContexts(lines) {
   const contexts = [];
   let block = null;
   for (const line of lines) {
@@ -408,7 +408,7 @@ function parameterDefaultValue(line, start) {
  * @param {string} line - The line without its comment.
  * @returns {{ name: string, value: string | null, form?: string }[]}
  */
-export function shellAssignments(line) {
+function shellAssignments(line) {
   const found = [];
   const assigned = new Set();
   for (const match of line.matchAll(SHELL_ASSIGNMENT)) {
@@ -462,7 +462,7 @@ export function shellAssignments(line) {
  * @param {{ shell?: boolean }} [options]
  * @returns {{ name: string, value: string | null, column?: number, form?: string }[]}
  */
-export function workflowAssignments(line, { shell = true } = {}) {
+function workflowAssignments(line, { shell = true } = {}) {
   const found = [];
   for (const match of line.matchAll(YAML_KEY)) {
     const flow = /[{,]$/.test(match[1].trim());
@@ -492,7 +492,7 @@ function continuesBelow(lines, index, column) {
  * @param {string} line - The line without its comment.
  * @returns {{ name: string, value: string }[]}
  */
-export function envFileAssignments(line) {
+function envFileAssignments(line) {
   const match = new RegExp(`^\\s*(?:export\\s+)?(${NAME})(?:\\s*=|:(?=\\s|$))(.*)$`).exec(line);
   return match ? [{ name: match[1], value: unquote(match[2]) }] : [];
 }

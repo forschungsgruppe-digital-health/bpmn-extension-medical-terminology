@@ -45,5 +45,7 @@ commit or transmit real patient data or realistic clinical identifiers. See the 
 ## Supply chain
 
 GitHub Actions are pinned to commit SHAs; production-dependency advisories are gated at `high` in CI
-(`npm audit --omit=dev --audit-level=high`) and monitored through GitHub dependency advisories. Releases publish to GitHub
-Packages through the `release-please` workflow.
+(`npm audit --omit=dev --audit-level=high`) and monitored through GitHub dependency advisories.
+Release tags and changelogs are managed by `release-please.yml`; stable releases publish to GitHub
+Packages via `publish.yml`, and release candidates stage to npm (and mirror to GitHub Packages) via
+`npm-stage.yml`.

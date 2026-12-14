@@ -52,7 +52,7 @@ _Defines technical and domain terms as they are used in this repository._
 | Term | Definition |
 |---|---|
 | **Raw ESM** | The extension publishes JavaScript source with `"type": "module"` and no library build step. |
-| **Package discovery** | Vite-time loading and filtering of installed FHIR `CodeSystem` JSON resources by package name and canonical URL. |
+| **Package discovery** | Build-time or CLI (`fdh-terminology-discover` / `terminologyVitePlugin`) loading and filtering of installed FHIR `CodeSystem` JSON resources by package name and canonical URL. |
 | **Moddle roundtrip** | Parse → serialize A → parse A → serialize B, requiring stable A/B output and no dropped known `mt:` elements. |
 | **Conformance gate** | The npm-scripted lint, roundtrip, schema, XSD, and package checks aggregated by `check:conformance` and `verify`. |
 | **Release Please** | Release automation that maintains release PRs and updates configured extension artifacts. |

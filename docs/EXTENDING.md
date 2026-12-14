@@ -575,10 +575,16 @@ npm run check:roundtrip       # moddle parse -> serialize stability
 npm run xsd:gen:check         # generated terminology XSD is current
 npm run xsd:ext               # extension XSD checks
 npm run check:xsd             # BPMN-core XSD check (informational)
+npm run docs:defaults:check   # generated default-configuration docs match code
+npm run docs:namespace:check  # generated namespace docs match descriptor/XSD
+npm run check:namespace       # consistent mt: namespace URI across repo
+npm run check:demo-gates      # no gated demo terminology variables in CI/env
 npm run check:conformance     # all conformance checks above
 npm run check:packages        # npm/bpmn.io publishing conventions
+npm run check:versions        # coupled release metadata & lockfile versions
+npm run generate:hl7:check    # generated HL7 CodeSystems match dependency
 npm test                      # Vitest workspaces
-npm run verify                # packages + conformance + tests
+npm run verify                # packages + versions + HL7 + conformance + tests
 ```
 
 ### bpmnlint — BPMN structure and terminology rules

@@ -45,7 +45,7 @@ descriptor, CSS, and Vite plugin.
 |---|---|
 | The package name is `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | `extension/package.json`; enforced by `tools/check-package-conventions.mjs` |
 | Publication targets GitHub Packages at `https://npm.pkg.github.com` | `extension/package.json` `publishConfig`; `.github/workflows/publish.yml` |
-| Release Please tracks the `extension` workspace and updates the extension, lint plugin, descriptor version, and XSD | `release-please-config.json`; `.release-please-manifest.json` |
+| Release Please tracks the `extension` workspace and updates the extension, lint plugin, descriptor version, XSD, `CITATION.cff`, `codemeta.json`, and `package-lock.json` | `release-please-config.json`; `.release-please-manifest.json` |
 | Publishing is decoupled from release creation and is triggered by a published GitHub Release | `.github/workflows/publish.yml`; `.github/workflows/release-please.yml` |
 | Changes land through pull requests into `dev`; releases are promoted through `main` | `AGENTS.md`; `CONTRIBUTING.md` |
 | Only synthetic clinical data may be committed | `AGENTS.md` |
@@ -62,8 +62,12 @@ The deterministic gate is the authority, not an agent's interpretation:
 | Namespace contract drift | `npm run check:namespace` and `npm run docs:namespace:check` | Descriptor, XSD, fixtures, demo and current documentation use one URI |
 | Extension XSD checks | `npm run xsd:ext` | Validates the custom schema |
 | BPMN core XSD | `npm run check:xsd` | Informational by default because the standard XSD permits foreign extension content |
+| Generated defaults drift | `npm run docs:defaults:check` | Blocking check that generated defaults documentation matches code |
+| Demo build gates | `npm run check:demo-gates` | Blocking check that workflows, actions, scripts, and committed env files set no gated demo variable |
+| Version consistency | `npm run check:versions` | Blocking check across coupled release artifacts and lockfile |
+| Bundled HL7 data drift | `npm run generate:hl7:check` | Blocking check that generated HL7 CodeSystems match `hl7.terminology.r4` |
 | Package conventions | `npm run check:packages` | Blocking publishability checks for `extension/` |
-| Aggregate verification | `npm run verify` | Package checks + conformance + Vitest |
+| Aggregate verification | `npm run verify` | Package, version, HL7 data, conformance checks, and Vitest |
 
 The same scripts are used from the terminal, git hooks, VS Code tasks, and
 GitHub Actions where applicable.
