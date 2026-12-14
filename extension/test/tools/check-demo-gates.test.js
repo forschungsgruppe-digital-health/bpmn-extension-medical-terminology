@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkDemoGates } from '../../../tools/check-demo-gates.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -50,7 +50,10 @@ describe('demo build gates', () => {
     root = mkdtempSync(join(tmpdir(), 'terminology-demo-gates-'));
   });
 
-  afterEach(() => rmSync(root, { recursive: true, force: true }));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  });
 
   it('accepts the workflows and committed env files of this checkout', () => {
     for (const file of readdirSync(join(repoRoot, workflowsDir))) {
@@ -520,6 +523,12 @@ describe('demo build gates', () => {
   });
 
   it.skipIf(!hasGit)('reads only env files that git tracks in a git checkout', () => {
+    // Git hooks export GIT_DIR and GIT_WORK_TREE; from a linked worktree they are
+    // absolute, and both git here and the git call in checkDemoGates() would act
+    // on this repository instead of the temporary checkout.
+    for (const name of Object.keys(process.env).filter(name => name.startsWith('GIT_'))) {
+      vi.stubEnv(name, undefined);
+    }
     const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
     expect(git('init', '-q').status).toBe(0);
     write('demo/.env.example', 'VITE_SNOMED_EDITION=11000274103\n');
