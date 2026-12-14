@@ -361,7 +361,7 @@ describe('terminology properties panel UI', () => {
     expect(await serializeXml(context.moddle, context.definitions)).toBe(before);
   });
 
-  it('replaces codings while editing and rejects codes used on another element', async () => {
+  it('replaces codings while editing, allows reusing codes from another element, and rejects duplicates on the same element', async () => {
     const context = await createProcessContext([
       { id: 'Task_A', type: 'bpmn:Task' }, { id: 'Task_B', type: 'bpmn:Task' }
     ]);
@@ -381,6 +381,10 @@ describe('terminology properties panel UI', () => {
       id: 'synthetic-a', text: 'Synthetic first',
       codings: [{ providerId: 'synthetic', searchTerm: 'A', resultLabel: 'Synthetic A' }]
     });
+    await createAnnotation(view.container, {
+      id: 'synthetic-a2', text: 'Synthetic second on Task_A',
+      codings: [{ providerId: 'synthetic', searchTerm: 'D', resultLabel: 'Synthetic D' }]
+    });
     const before = await serializeXml(context.moddle, context.definitions);
     fireEvent.click(screen.getByRole('button', { name: 'Edit annotation synthetic-a' }));
     fireEvent.click(screen.getByTitle('Remove coding'));
@@ -392,15 +396,15 @@ describe('terminology properties panel UI', () => {
       await waitFor(() => expect(view.container.querySelector('.search-suggestion__label')?.textContent).toBe(`Synthetic ${code}`));
       fireEvent.mouseDown(view.container.querySelector('.search-suggestion'));
     }
-    await choose('B');
+    await choose('D');
     fireEvent.click(screen.getByText('Save changes'));
-    expect(screen.getByText('A terminology code with the same system and code is already used in the diagram.')).toBeTruthy();
+    expect(screen.getByText('A terminology code with the same system and code is already used on this element.')).toBeTruthy();
     expect(await serializeXml(context.moddle, context.definitions)).toBe(before);
     fireEvent.click(screen.getByTitle('Remove coding'));
-    await choose('C');
+    await choose('B');
     fireEvent.click(screen.getByText('Save changes'));
     const after = await serializeXml(context.moddle, context.definitions);
-    expect(after).toContain('code="C"');
+    expect((after.match(/code="B"/g) || [])).toHaveLength(2);
     expect(after).not.toContain('code="A"');
     context.commandStack.undo();
     expect(await serializeXml(context.moddle, context.definitions)).toBe(before);
@@ -1593,7 +1597,7 @@ describe('terminology properties panel UI', () => {
     fireEvent.mouseDown(suggestion);
     fireEvent.click(screen.getByText('Save annotation'));
 
-    expect(screen.getByText('A terminology code with the same system and code is already used in the diagram.')).toBeTruthy();
+    expect(screen.getByText('A terminology code with the same system and code is already used on this element.')).toBeTruthy();
 
     const xml = await serializeXml(context.moddle, context.definitions);
     expect((xml.match(/<mt:annotation\b/g) || [])).toHaveLength(1);

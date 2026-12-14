@@ -288,7 +288,6 @@ function discoverPackages(
   root,
   excludeSet = new Set(),
   transitiveRoots = [],
-  packageDirs = new Map(),
   allowedPackageNames = null
 ) {
   const discovered = new Map();
@@ -364,7 +363,6 @@ function discoverPackages(
         packageDir,
         metadata
       });
-      packageDirs.set(packageKey, packageDir);
     }
 
     if (traverseDependencies || isFhirPackage) {
@@ -461,7 +459,6 @@ export function discoverTerminologyPackageFiles(options) {
         root,
         excludeSet,
         includeTransitiveFrom,
-        new Map(),
         allowedPackageNames
       )
       : []);

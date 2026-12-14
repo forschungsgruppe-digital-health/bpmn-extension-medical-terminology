@@ -38,9 +38,10 @@ skills above are the cross-tool form, auto-discovered by Codex/Copilot via the s
 - **OpenAI Codex** — auto-discovers via the `.agents/skills` symlink (→ `../skills`): Codex scans
   `.agents/skills` from the working directory up to the repo root and follows symlink targets.
   Implicit invocation (matches `description`) or explicit (`/skills`, or `$<name>` in a prompt).
-  The trigger/path mapping is also spelled out in the root [`AGENTS.md`](../AGENTS.md) because
-  Codex has no per-glob `applyTo` frontmatter. (Codex custom prompts are personal-only —
-  `~/.codex/prompts` — and deprecated; these committed skills are the shared equivalent.)
+  The trigger/gate mapping is listed in the table above (linked from the root
+  [`AGENTS.md`](../AGENTS.md)) because Codex has no per-glob `applyTo` frontmatter.
+  (Codex custom prompts are personal-only — `~/.codex/prompts` — and deprecated; these committed
+  skills are the shared equivalent.)
 - **GitHub Copilot** — auto-discovers via the `.agents/skills` (or `.claude/skills`) symlink;
   Copilot scans `.github/skills` / `.claude/skills` / `.agents/skills`, **not** a top-level
   `skills/`. Copilot also reads [`.github/copilot-instructions.md`](../.github/copilot-instructions.md)
@@ -48,7 +49,7 @@ skills above are the cross-tool form, auto-discovered by Codex/Copilot via the s
   `applyTo` globs), and the manual `/`-invoked [`.github/prompts/*.prompt.md`](../.github/prompts/)
   wrappers — all of which point back to these SKILL.md files.
 - **Cursor / other AGENTS.md readers** — read the root [`AGENTS.md`](../AGENTS.md), whose
-  "Agent skills" section lists the same triggers and gate commands.
+  "Agent skills" section links directly to this index and its trigger/gate table.
 
 ## Editing rule
 

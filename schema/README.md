@@ -45,7 +45,7 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 
 ```javascript
 import BpmnModdle from 'bpmn-moddle';
-import medicalTerminologySchema from '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/moddle';
+import medicalTerminologySchema from '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/moddle' with { type: 'json' };
 
 const moddle = new BpmnModdle({
   mt: medicalTerminologySchema

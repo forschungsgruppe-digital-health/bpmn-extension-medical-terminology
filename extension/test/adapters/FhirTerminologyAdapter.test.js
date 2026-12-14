@@ -189,6 +189,24 @@ describe('FhirTerminologyAdapter', () => {
       vi.useRealTimers();
     });
 
+    it('should reject a followed redirect in search() instead of parsing the target response', async () => {
+      const adapter = new FhirTerminologyAdapter({
+        baseUrl: BASE_URL,
+        systemUri: SYSTEM_URI,
+        fetchFn: vi.fn().mockResolvedValue({
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          redirected: true,
+          url: 'https://login.example.org/auth',
+          json: async () => ({ expansion: { contains: [] } })
+        })
+      });
+
+      await expect(adapter.search({ term: 'test', limit: 10, offset: 0 }))
+        .rejects.toMatchObject({ kind: 'redirect', status: 200 });
+    });
+
     it('should reject with a data error for an invalid expansion response', async () => {
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,

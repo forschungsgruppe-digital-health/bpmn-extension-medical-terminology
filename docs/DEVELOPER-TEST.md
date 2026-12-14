@@ -2,9 +2,19 @@
 
 ## 1. Installieren & einbinden
 
+Für einen öffentlich gestagten Release Candidate auf npm:
+
 ```bash
-npm install --legacy-peer-deps @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
+
+Für ein stabiles Release über GitHub Packages (nach `.npmrc`-Konfiguration mit `read:packages`, siehe [Installation & compatibility](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation)):
+
+```bash
+npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+```
+
+*(Falls das Host-Projekt abweichende Peer-Versionen pinnt, `--legacy-peer-deps` ergänzen und `bpmn-js`, `bpmn-js-properties-panel` sowie `@bpmn-io/properties-panel` explizit mitinstallieren.)*
 
 Minimal-Setup einbinden:
 

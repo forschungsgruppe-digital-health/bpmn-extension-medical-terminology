@@ -12,7 +12,7 @@
 - [ ] **Weitere BPMN-Elemente:** Klicke auch ein Datenobjekt, ein Gateway oder ein Start-/Endereignis an und hinterlege dort eine Annotation.
 - [ ] **Mehrere Codes & Bearbeitung:** Öffne eine gespeicherte Annotation über „Edit“, ergänze einen zweiten Code und speichere. Probiere auch „Cancel“ zum Verwerfen einer Änderung und „×“ zum Löschen einer Annotation.
 - [ ] **Elementwechsel während der Bearbeitung:** Öffne das Formular, tippe etwas ein, ohne zu speichern, und klicke auf ein anderes Element – das Formular schließt sich sauber, ohne unfertige Daten zu übernehmen.
-- [ ] **Schutz vor Fehleingaben:** Versuche, eine leere Annotation ohne Text und Code zu speichern oder denselben Code bzw. dieselbe ID an einem zweiten Element erneut zu vergeben – die Anwendung verhindert das mit einem verständlichen Hinweis.
+- [ ] **Schutz vor Fehleingaben:** Versuche, eine leere Annotation ohne Text und Code zu speichern, denselben Code am selben Element erneut anzulegen oder dieselbe ID an einem zweiten Element erneut zu vergeben – die Anwendung verhindert das mit einem verständlichen Hinweis (denselben Code an einem anderen Element zu verwenden ist dagegen erlaubt).
 - [ ] **Rückgängig & Wiederherstellen:** Prüfe mit `Strg+Z` und `Strg+Y`, dass sich Änderungen schrittweise zurücknehmen und wiederherstellen lassen.
 
 ## 3. Anzeige im Diagramm

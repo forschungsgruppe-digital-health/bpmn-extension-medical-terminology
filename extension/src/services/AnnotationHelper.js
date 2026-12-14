@@ -48,7 +48,7 @@ const ANN_ID_PATTERN = /^[A-Za-z0-9._-]+$/;
  *   business object carries no `bpmn:ExtensionElements` or no match.
  * @category Internal helpers
  */
-export function getExtensionElement(bo, type) {
+function getExtensionElement(bo, type) {
   if (!bo.extensionElements) return undefined;
   return bo.extensionElements.values?.find(e => e.$type === type);
 }
@@ -169,8 +169,8 @@ export function getCodingKey(coding) {
  * Collect the `system|code` keys bound to a single BPMN element.
  *
  * Note that the interactive properties panel enforces `system|code`
- * uniqueness across the entire diagram rather than per element; combine keys
- * across all elements if your programmatic workflow mirrors that rule.
+ * uniqueness per BPMN element (the same coding may be reused on other
+ * elements in the same diagram).
  *
  * @param {ModdleElement} bo - Business object of a BPMN element.
  * @returns {string[]} Keys in `system|code` form, with unkeyable

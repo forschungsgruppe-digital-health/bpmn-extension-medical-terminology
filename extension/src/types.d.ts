@@ -93,12 +93,10 @@ export type FhirVersionCode = 'R4' | 'R5';
 
 export interface FhirVersionConfig {
   version: FhirVersionCode;
+  fhirRelease: string;
   mimeType: string;
-  operations: {
-    expand: string;
-    lookup: string;
-    validateCode: string;
-  };
+  expandOperation: string;
+  lookupOperation: string;
 }
 
 export type FhirValueSetExpansionContains = import('fhir/r4').ValueSetExpansionContains;
@@ -174,12 +172,28 @@ export declare class TerminologyProvider {
   getCodeSystemVersions?(systemUri: string): string[];
 }
 
+export interface TerminologyProviderSummary {
+  id: string;
+  displayName: string;
+  systemUri: string;
+  version?: string;
+  packageKey?: string;
+  packageName?: string;
+  packageVersion?: string;
+  sourceType?: 'api' | 'package' | string;
+  sourceLabel?: string;
+  sourceName?: string;
+  remoteSearch?: boolean;
+  capabilities: TerminologyCapabilities;
+}
+
 export declare class TerminologyRegistry {
   register(provider: TerminologyProvider): void;
-  unregister(providerId: string): boolean;
-  get(providerId: string): TerminologyProvider | undefined;
-  findProviderBySystem(systemUri: string): TerminologyProvider | undefined;
-  listProviders(): TerminologyProvider[];
+  unregister(providerId: string): void;
+  getProvider(providerId: string): TerminologyProvider;
+  findProviderBySystem(systemUri: string): TerminologyProvider | null;
+  getCodeSystemVersions(systemUri: string): string[];
+  listProviders(): TerminologyProviderSummary[];
   search(term: string, providerId: string, options?: SearchOptions): Promise<SearchResult>;
   lookup(code: string, providerId: string): Promise<Concept | null>;
   validate(code: string, providerId: string): Promise<{ valid: boolean; message?: string }>;
@@ -461,7 +475,19 @@ export declare const FHIR_R5: FhirVersionConfig;
 export declare const FHIR_MIME_TYPE: string;
 
 export declare class FhirTerminologyAdapter {
-  constructor(config: FhirProviderConfig & { baseUrl: string; systemUri: string });
+  constructor(config: {
+    baseUrl: string;
+    systemUri: string;
+    valueSetUri?: string;
+    auth?: FhirAuthConfig;
+    fetchFn?: typeof fetch;
+    headers?: Record<string, string>;
+    expandParameters?: Record<string, string>;
+    lookupParameters?: Record<string, string>;
+    requestTimeoutMs?: number;
+    language?: string;
+    languageStrategy?: 'param' | 'header';
+  });
   search(params: {
     term: string;
     limit: number;
@@ -689,12 +715,12 @@ export declare function createDefaultFhirProviderConfigs(config?: {
 }): Array<TerminologyProvider | FhirProviderConfig>;
 export declare function createDefaultPackageProviders(
   config?: DefaultTerminologyConfig
-): TerminologyProvider[];
+): Array<TerminologyProvider | PackageProviderConfig>;
 export declare function createDefaultTerminologyConfig(
   config?: DefaultTerminologyConfig
 ): {
   providers: TerminologyProvider[];
-  packageProviders: TerminologyProvider[];
+  packageProviders: Array<TerminologyProvider | PackageProviderConfig>;
   fhirProviders: Array<TerminologyProvider | FhirProviderConfig>;
   loaderConfig: false | Required<Pick<LoaderConfig, 'loadProvider'>> & LoaderConfig;
 };

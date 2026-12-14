@@ -96,4 +96,4 @@ Then stop. Never delete, edit, or rename anything — including descriptors and
   `skills/moddle-extension-review` (moddle type/property changes),
   `skills/bpmn-naming-publishing` (`package.json` `exports`/entry points), and
   `skills/bpmn-conformance` (whether `.bpmn`/descriptor content is still valid). See
-  `AGENTS.md` → "Agent skills" for the trigger/gate mapping.
+  `skills/README.md` for the trigger/gate mapping.

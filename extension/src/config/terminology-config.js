@@ -642,29 +642,48 @@ export function createDefaultPackageProviders(config = {}) {
     || packageDiscovery?.packageNames
     || (autoDiscoveryOptions ? ['*'] : undefined);
   const discoveryMode = packageDiscovery?.mode || (packageDiscovery?.packageNames?.length ? 'whitelist' : 'auto');
-  const hl7Preset = enablePackageDefaults
-    ? createPackagePresetProvider('hl7-terminology-r4-package', {
+  let presetProviders = [];
+  if (enablePackageDefaults) {
+    const hl7Options = {
       ...(packageProviderOptions['hl7-terminology-r4-package'] || {}),
       packageMetadata: packageProviderOptions['hl7-terminology-r4-package']?.packageMetadata
         || packageMetadata
-    })
-    : null;
-  const resolvedHl7CodeSystems = hl7CodeSystems || findPackageCodeSystemsForPreset(
-    packageCodeSystems,
-    packageMetadata,
-    'hl7.terminology.r4',
-    hl7Preset?.packageVersion
-  );
+    };
+    const hasDiscoveredPackages = Boolean(packageCodeSystems && Object.keys(packageCodeSystems).length > 0);
+    let hl7Provider = null;
 
-  const presetProviders = enablePackageDefaults
-    ? DEFAULT_PACKAGE_PROVIDER_IDS.map(providerId => createPackagePresetProvider(providerId, {
-      ...(packageProviderOptions[providerId] || {}),
-      packageMetadata: packageProviderOptions[providerId]?.packageMetadata || packageMetadata,
-      ...(providerId === 'hl7-terminology-r4-package' && resolvedHl7CodeSystems
-        ? { codeSystems: resolvedHl7CodeSystems }
-        : {})
-    })).filter(Boolean)
-    : [];
+    if (hl7CodeSystems) {
+      hl7Provider = createPackagePresetProvider('hl7-terminology-r4-package', {
+        ...hl7Options,
+        codeSystems: hl7CodeSystems
+      });
+    } else if (!hasDiscoveredPackages) {
+      hl7Provider = createPackagePresetProvider('hl7-terminology-r4-package', hl7Options);
+    } else {
+      const defaultHl7Provider = createPackagePresetProvider('hl7-terminology-r4-package', hl7Options);
+      const discoveredHl7 = findPackageCodeSystemsForPreset(
+        packageCodeSystems,
+        packageMetadata,
+        'hl7.terminology.r4',
+        defaultHl7Provider?.packageVersion
+      );
+      hl7Provider = discoveredHl7
+        ? createPackagePresetProvider('hl7-terminology-r4-package', {
+          ...hl7Options,
+          codeSystems: discoveredHl7
+        })
+        : defaultHl7Provider;
+    }
+
+    presetProviders = DEFAULT_PACKAGE_PROVIDER_IDS.map(providerId => (
+      providerId === 'hl7-terminology-r4-package'
+        ? hl7Provider
+        : createPackagePresetProvider(providerId, {
+          ...(packageProviderOptions[providerId] || {}),
+          packageMetadata: packageProviderOptions[providerId]?.packageMetadata || packageMetadata
+        })
+    )).filter(Boolean);
+  }
 
   const discoveredPackageProviders = (packageDiscoveryRequested || Boolean(autoDiscoveryOptions))
     ? discoverPackageProviders(packageCodeSystems, {
