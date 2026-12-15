@@ -169,7 +169,10 @@ Both hooks live in `.githooks/` and are enabled by the install.
   moddle descriptor is staged, and the package-convention check only when a `package.json` is
   staged. If node cannot be found it prints a notice and lets the commit through rather than
   blocking you.
-- **pre-push** runs the full `npm run verify`.
+- **pre-push** runs the full `npm run verify`. It first clears the repository variables that git
+  passes to hooks (`git rev-parse --local-env-vars`). From a linked worktree these include an
+  absolute `GIT_DIR`, and tests that create throwaway repositories would otherwise change your
+  checkout.
 
 Bypass either once with `git commit --no-verify` or `git push --no-verify`. Use it for a
 work-in-progress push to your own branch, not to get a red change past review.

@@ -25,7 +25,9 @@
  * must be exactly the expression: the whole shell word or YAML scalar is
  * compared, so text appended to the expression, a YAML continuation line or a
  * multi-line value fails. Env and package files count only when git tracks
- * them; outside a git checkout every matching file is read.
+ * them; outside a git checkout every matching file is read. Git lists the
+ * tracked files of `root` without the repository variables that a calling git
+ * hook passes on (tools/git-env.mjs), so `root` alone decides the checkout.
  *
  * Usage: node tools/check-demo-gates.mjs [root]
  */
@@ -33,6 +35,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutGitLocalEnv } from './git-env.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -508,7 +511,7 @@ function listFiles(root, directory, accept) {
 
 function envFiles(root) {
   if (existsSync(join(root, '.git'))) {
-    const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });
+    const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', env: withoutGitLocalEnv() });
     if (!tracked.error && tracked.status === 0) {
       return tracked.stdout.split('\0')
         .filter(path => ENV_FILE_PATTERN.test(path) && existsSync(join(root, path)))
@@ -536,7 +539,7 @@ function actionFiles(root, directory = '.github/actions') {
 
 function packageFiles(root) {
   if (existsSync(join(root, '.git'))) {
-    const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });
+    const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', env: withoutGitLocalEnv() });
     if (!tracked.error && tracked.status === 0) {
       return tracked.stdout.split('\0')
         .filter(path => PACKAGE_FILE_PATTERN.test(path) && !path.split('/').includes('node_modules') &&
