@@ -14,7 +14,7 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | bpmn-js-properties-panel | `>=5` |
 | @bpmn-io/properties-panel | `>=3` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
-| Package manager | npm (Yarn 4 cannot resolve Simplifier tarball URLs) |
+| Package manager | npm (recommended); Yarn 4 works with URL-encoded Simplifier `resolutions` (see below) |
 | Registry | npm (public release candidates; see [version matrix](/version-matrix/)) |
 
 ## Installation
@@ -35,10 +35,25 @@ and
 [`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
 
 :::note[Package manager and Simplifier dependencies]
-Use **npm** to install this package. Yarn 4 cannot resolve the package's Simplifier-hosted FHIR
-terminology dependencies (`https://packages.simplifier.net/...`). With npm, no extra registry
-configuration is required for those dependencies, though corporate or hospital firewalls must
-allow outbound access to `packages.simplifier.net` during install (or mirror the tarballs).
+Use **npm** where possible. With npm, no extra registry configuration is required for the
+package's Simplifier-hosted FHIR terminology dependencies (`https://packages.simplifier.net/...`),
+though corporate or hospital firewalls must allow outbound access to `packages.simplifier.net`
+during install (or mirror the tarballs).
+
+**Yarn 4 (Berry):** Yarn's `HttpResolver` rejects extensionless Simplifier URLs whose version
+contains dots (such as `/3.0.1`). If your host application uses Yarn 4, add URL-encoded
+`resolutions` (`%2E` instead of `.` in the version segment) in your project's `package.json`:
+
+```json
+{
+  "resolutions": {
+    "de.ihe-d.terminology": "https://packages.simplifier.net/de.ihe-d.terminology/3%2E0%2E1",
+    "dvmd.kdl.r4": "https://packages.simplifier.net/dvmd.kdl.r4/2026%2E0%2E0",
+    "hl7.fhir.r4.core": "https://packages.simplifier.net/hl7.fhir.r4.core/4%2E0%2E1",
+    "hl7.terminology.r4": "https://packages.simplifier.net/hl7.terminology.r4/7%2E5%2E0"
+  }
+}
+```
 :::
 
 ## JavaScript and bpmn-js

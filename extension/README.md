@@ -28,11 +28,11 @@ and the
 For peer dependencies, runtime support, and published versions, see the
 [compatibility and installation guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation).
 
-Yarn 4 cannot resolve this package's Simplifier-hosted dependencies. Use npm
-to install the package.
-
-The package resolves its FHIR terminology dependencies directly from Simplifier;
-no additional npm registry configuration is required for those dependencies.
+npm is recommended. With npm, the package resolves its FHIR terminology
+dependencies directly from Simplifier without extra registry configuration.
+Yarn 4 (Berry) requires URL-encoded `resolutions` for those Simplifier URLs;
+see the
+[compatibility and installation guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation).
 
 Medical terminology data is stored only in `bpmn:extensionElements` under the
 `mt:` namespace.

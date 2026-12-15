@@ -42,16 +42,28 @@ describe('terminology properties configuration', () => {
     expect(config.excludeTypes).toEqual(['bpmn:UserTask']);
   });
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:']])('rejects invalid targetTypes: %j', targetTypes => {
+  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task']])('rejects invalid targetTypes: %j', targetTypes => {
     expect(() => resolveTerminologyPropertiesConfig({ targetTypes })).toThrow(TypeError);
   });
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:']])('rejects invalid includeTypes: %j', includeTypes => {
+  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task']])('rejects invalid includeTypes: %j', includeTypes => {
     expect(() => resolveTerminologyPropertiesConfig({ includeTypes })).toThrow(TypeError);
   });
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:']])('rejects invalid excludeTypes: %j', excludeTypes => {
+  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task']])('rejects invalid excludeTypes: %j', excludeTypes => {
     expect(() => resolveTerminologyPropertiesConfig({ excludeTypes })).toThrow(TypeError);
+  });
+
+  it('accepts qualified Moddle type names from non-bpmn namespaces', () => {
+    const config = resolveTerminologyPropertiesConfig({
+      targetTypes: ['bpmn:Task', 'cp:QualityIndicator'],
+      includeTypes: ['custom-ns:ClinicalNote'],
+      excludeTypes: ['cp:QualityAspect']
+    });
+
+    expect(config.targetTypes).toEqual(['bpmn:Task', 'cp:QualityIndicator']);
+    expect(config.includeTypes).toEqual(['custom-ns:ClinicalNote']);
+    expect(config.excludeTypes).toEqual(['cp:QualityAspect']);
   });
 
   it('throttles server searches by default: 300 ms and three characters', () => {

@@ -82,6 +82,9 @@ export function AnnotationListEntry(props) {
   const searchBlurTimeout = useRef(null);
   const searchSuggestionItemRefs = useRef([]);
   const searchInputRef = useRef(null);
+  const entryContainerRef = useRef(null);
+  const addButtonRef = useRef(null);
+  const pendingFocusRestore = useRef(false);
 
   const bo = element.businessObject;
   const annotations = getAnnotations(bo);
@@ -436,7 +439,14 @@ export function AnnotationListEntry(props) {
     setFormError('');
   }
 
-  function closeForm() {
+  function schedulePanelFocusRestore() {
+    pendingFocusRestore.current = true;
+  }
+
+  function closeForm(options = {}) {
+    if (options.restoreFocus) {
+      schedulePanelFocusRestore();
+    }
     resetFormState();
     setShowForm(false);
   }
@@ -535,7 +545,7 @@ export function AnnotationListEntry(props) {
       text: nextFormData.text || undefined,
       codings: nextFormData.codings
     }, editingAnnotation);
-    closeForm();
+    closeForm({ restoreFocus: true });
     setRefresh(n => n + 1);
   }
 
@@ -553,6 +563,7 @@ export function AnnotationListEntry(props) {
   }
 
   function handleRemove(annotation) {
+    schedulePanelFocusRestore();
     deleteAnnotation(element, modeling, annotation);
     if (annotation === editingAnnotation) closeForm();
     setRefresh(n => n + 1);
@@ -682,7 +693,7 @@ export function AnnotationListEntry(props) {
   function handleFormKeyDown(e) {
     if (e.key === 'Escape') {
       e.preventDefault();
-      closeForm();
+      closeForm({ restoreFocus: true });
     }
   }
 
@@ -711,6 +722,7 @@ export function AnnotationListEntry(props) {
   }
 
   useEffect(() => {
+    pendingFocusRestore.current = false;
     closeForm();
   }, [bo]);
 
@@ -859,8 +871,24 @@ export function AnnotationListEntry(props) {
     searchTerm
   ]);
 
+  useEffect(() => {
+    if (!pendingFocusRestore.current) {
+      return;
+    }
+
+    pendingFocusRestore.current = false;
+
+    const focusTarget = addButtonRef.current || entryContainerRef.current;
+    focusTarget?.focus({ preventScroll: true });
+  }, [showForm, refreshToken]);
+
   return html`
-    <div class="medical-terminology" data-entry-id=${id}>
+    <div
+      ref=${entryContainerRef}
+      class="medical-terminology"
+      data-entry-id=${id}
+      tabIndex="-1"
+    >
 
       <!-- Existing annotations list -->
       ${annotations.length > 0 && html`
@@ -905,7 +933,12 @@ export function AnnotationListEntry(props) {
 
       <!-- Add button -->
       ${!showForm && html`
-        <button class="annotation-add-btn" onClick=${() => setShowForm(true)}>
+        <button
+          ref=${addButtonRef}
+          type="button"
+          class="annotation-add-btn"
+          onClick=${() => setShowForm(true)}
+        >
           + Add annotation
         </button>
       `}
@@ -1101,7 +1134,7 @@ export function AnnotationListEntry(props) {
             <button
               type="button"
               class="annotation-cancel-btn bio-properties-panel-button"
-              onClick=${closeForm}
+              onClick=${() => closeForm({ restoreFocus: true })}
             >Cancel</button>
           </div>
         </div>
