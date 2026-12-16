@@ -60,7 +60,7 @@ See [Configuration](/configuration/) to replace the default providers or work of
 | --- | --- |
 | Tasks | Task and its standard specialisations |
 | Activities | SubProcess, including derived subprocess types |
-| Gateways | ExclusiveGateway |
+| Gateways | ExclusiveGateway, ParallelGateway, InclusiveGateway, EventBasedGateway, ComplexGateway |
 | Data | DataObjectReference, DataStoreReference |
 | Events | StartEvent, EndEvent, IntermediateThrowEvent, IntermediateCatchEvent |
 | Flows | SequenceFlow |
@@ -136,9 +136,13 @@ const TerminologyPanelModule = createTerminologyPropertiesPanelModule({
 - `showBadges` (`true` by default) sets the initial visibility of diagram `MT` badges (pass
   `showBadges: false` to start with badges hidden; users can still toggle them at runtime via
   **Show MT badges**).
-- `targetTypes` replaces the built-in list of supported BPMN types.
-- `includeTypes` adds BPMN types on top of the defaults (or `targetTypes`).
-- `excludeTypes` removes BPMN types after applying defaults, `targetTypes`, and `includeTypes`.
+- `targetTypes` replaces the built-in list of supported Moddle types (default BPMN types only match
+  BPMN subtypes via inheritance; foreign extension subtypes such as `cp:QualityIndicator` are not
+  enabled implicitly).
+- `includeTypes` adds qualified Moddle types (for example `bpmn:Participant` or
+  `cp:QualityIndicator`) on top of the defaults (or `targetTypes`).
+- `excludeTypes` removes qualified Moddle types after applying defaults, `targetTypes`, and
+  `includeTypes`.
 - `serverSearchDebounceMs` (`300` by default, an integer `>= 0`) is the delay after the last
   keystroke before a search reaches a provider that queries a terminology server; `0` searches
   on every keystroke.

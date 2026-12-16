@@ -151,6 +151,10 @@ Default `targetTypes`:
 - `bpmn:BusinessRuleTask`
 - `bpmn:SubProcess`
 - `bpmn:ExclusiveGateway`
+- `bpmn:ParallelGateway`
+- `bpmn:InclusiveGateway`
+- `bpmn:EventBasedGateway`
+- `bpmn:ComplexGateway`
 - `bpmn:DataObjectReference`
 - `bpmn:DataStoreReference`
 - `bpmn:IntermediateThrowEvent`

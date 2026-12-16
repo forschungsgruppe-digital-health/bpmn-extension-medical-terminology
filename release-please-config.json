@@ -6,9 +6,6 @@
     "extension": {
       "component": "terminology",
       "release-type": "node",
-      "release-as": "1.0.0-rc.3",
-      "prerelease": true,
-      "prerelease-type": "rc",
       "extra-files": [
         {
           "type": "json",

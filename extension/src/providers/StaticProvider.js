@@ -11,7 +11,7 @@ export class StaticProvider extends TerminologyProvider {
    * @param {string} id
    * @param {string} displayName
    * @param {string} systemUri
-   * @param {import('../core/types.js').Concept[]} concepts
+   * @param {Array<Omit<import('../core/types.js').Concept, 'system'> & { system?: string }>} concepts
    * @param {string} [version]
    */
   constructor(id, displayName, systemUri, concepts, version) {
@@ -42,6 +42,28 @@ export class StaticProvider extends TerminologyProvider {
   }
 
   /**
+   * Attach provider-level `system` and `version` defaults when omitted on a concept.
+   *
+   * @param {Omit<import('../core/types.js').Concept, 'system'> & { system?: string }} concept
+   * @returns {import('../core/types.js').Concept}
+   * @internal
+   */
+  _normalizeConcept(concept) {
+    const needsSystem = !concept.system && Boolean(this._systemUri);
+    const needsVersion = !concept.version && Boolean(this._version);
+
+    if (!needsSystem && !needsVersion) {
+      return /** @type {import('../core/types.js').Concept} */ (concept);
+    }
+
+    return {
+      ...concept,
+      ...(needsSystem ? { system: this._systemUri } : {}),
+      ...(needsVersion ? { version: this._version } : {})
+    };
+  }
+
+  /**
    * Filter the in-memory concepts by case-insensitive display or code match.
    *
    * @param {string} term
@@ -57,11 +79,7 @@ export class StaticProvider extends TerminologyProvider {
     const limit = options.limit ?? 20;
     const offset = options.offset ?? 0;
     return {
-      concepts: matches.slice(offset, offset + limit).map(concept => (
-        concept.version || !this._version
-          ? concept
-          : { ...concept, version: this._version }
-      )),
+      concepts: matches.slice(offset, offset + limit).map(concept => this._normalizeConcept(concept)),
       total: matches.length
     };
   }
@@ -74,11 +92,11 @@ export class StaticProvider extends TerminologyProvider {
    */
   async lookup(code) {
     const concept = this._concepts.find(c => c.code === code) ?? null;
-    if (!concept || concept.version || !this._version) {
-      return concept;
+    if (!concept) {
+      return null;
     }
 
-    return { ...concept, version: this._version };
+    return this._normalizeConcept(concept);
   }
 
   /**
@@ -101,11 +119,7 @@ export class StaticProvider extends TerminologyProvider {
    * @returns {import('../core/types.js').Concept[]}
    */
   getAll() {
-    return this._concepts.map(concept => (
-      concept.version || !this._version
-        ? concept
-        : { ...concept, version: this._version }
-    ));
+    return this._concepts.map(concept => this._normalizeConcept(concept));
   }
 
   /**

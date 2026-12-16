@@ -21,6 +21,11 @@ export interface Concept {
   properties?: Record<string, unknown>;
 }
 
+/** Input concept accepted by `StaticProvider`; omitted `system` falls back to `systemUri`. */
+export type StaticConceptInput = Omit<Concept, 'system'> & {
+  system?: string;
+};
+
 export interface SearchOptions {
   limit?: number;
   offset?: number;
@@ -99,7 +104,21 @@ export interface FhirVersionConfig {
   lookupOperation: string;
 }
 
-export type FhirValueSetExpansionContains = import('fhir/r4').ValueSetExpansionContains;
+export interface FhirValueSetExpansionContains {
+  system?: string;
+  abstract?: boolean;
+  inactive?: boolean;
+  version?: string;
+  code?: string;
+  display?: string;
+  designation?: Array<{
+    language?: string;
+    value?: string;
+    [key: string]: unknown;
+  }>;
+  contains?: FhirValueSetExpansionContains[];
+  [key: string]: unknown;
+}
 
 export interface ModdleElement {
   $type: string;
@@ -535,7 +554,7 @@ export declare class StaticProvider extends TerminologyProvider {
     id: string,
     displayName: string,
     systemUri: string,
-    concepts: Concept[],
+    concepts: StaticConceptInput[],
     version?: string
   );
   getAll(): Concept[];
