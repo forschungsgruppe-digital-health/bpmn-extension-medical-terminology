@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1-rc.3](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v1.0.0-rc.3...terminology-v1.0.1-rc.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **extension:** resolve RC3 test findings for types, gateways, moddle matching, focus, and docs ([ac5e8a8](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/ac5e8a887c3866ecbbedb1d2a261814d60731b11))
+
 ## [1.0.0-rc.3](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v0.12.0...terminology-v1.0.0-rc.3) (2026-12-10)
 
 
