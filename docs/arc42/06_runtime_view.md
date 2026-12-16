@@ -215,7 +215,7 @@ sequenceDiagram
    `sessionStorage` (`fdh-demo-snomed-self-declaration-v1`, bound to host and
    edition). The declaration is not verified. *Lock SNOMED CT*, or the live
    search being switched off, unregisters the provider and clears the
-   declaration. The Pages workflows set no `VITE_OPT_IN_SNOMED_EDITION`.
+   declaration. The Pages and preview workflows pass `VITE_OPT_IN_SNOMED_EDITION=11000274103` only when the repository variable `ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'` (falling back to disabled otherwise).
 
 A local preview uses the same `createThrottledFetch` for a server from
 `demo/.env.local`, with the delay and the cache but without a minimum term

@@ -46,7 +46,7 @@ HL7 CodeSystem resource with `npm run generate:hl7`.
 Applies to the public demo (`pages.yml`) and PR preview artifacts (`docs-preview.yml`):
 
 - Before setting repository variable `DEMO_OPT_IN_FHIR_BASE_URL`: obtain written confirmation from HL7 Deutschland e.V. and review of `#live-search-overlay`, banner, and licence notice by the TU Dresden data protection officer, and record date and storage location of both sign-offs.
-- Before setting `VITE_OPT_IN_SNOMED_EDITION` in any public build: obtain written confirmation from BfArM for licence self-declaration and document usage in the MLDS declaration; only then update `tools/check-demo-gates.mjs` via PR.
+- Before setting repository variable `ALLOW_GH_PAGES_SCT_PREVIEW=true` (which passes `https://tx.fhir.de/fhir` as `VITE_OPT_IN_FHIR_BASE_URL` when `DEMO_OPT_IN_FHIR_BASE_URL` is unset and `11000274103` as `VITE_OPT_IN_SNOMED_EDITION` to the Pages and preview builds, falling back to disabled otherwise): ensure BfArM confirmation for licence self-declaration and documentation in the MLDS declaration (as well as the `tx.fhir.de` live-search sign-offs above) are in place.
 
 ## Terminology extension rules
 
