@@ -255,7 +255,8 @@ ship a proxy or require one.
 
 By default the public demo contacts no terminology server and searches only the
 bundled code systems (with optional consent-gated live search against `tx.fhir.de`
-when the repository variable `DEMO_OPT_IN_FHIR_BASE_URL` is configured). To try
+when the repository variable `DEMO_OPT_IN_FHIR_BASE_URL` or
+`ALLOW_GH_PAGES_SCT_PREVIEW=true` is configured). To try
 the demo locally against a terminology server you are licensed to use, copy
 `demo/.env.example` to `demo/.env.local`, set `VITE_FHIR_BASE_URL`, and restart
 `npm run dev`. See
