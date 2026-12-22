@@ -194,6 +194,11 @@ with `credentials: 'include'` the browser rejects cross-origin responses that al
 (`Access-Control-Allow-Origin: *`). Check the origin in your `fetchFn`, as in the
 [mTLS example](/configuration/mtls/#option-2-certificate-in-the-browser), or give that provider a
 plain one: `fetchFn: (url, init) => fetch(url, init)`.
+
+A provider's own `Bearer` or `Basic` `auth` reaches your `fetchFn` as the `Authorization` header in
+`init.headers`. A wrapper that sets `Authorization` after `...init.headers` replaces it. Set it
+before, as in the [token example](/configuration/terminology-server/#authentication), to keep the
+provider's own.
 :::
 
 For servers requiring client certificates, see
@@ -409,7 +414,8 @@ const TerminologyModule = createDefaultTerminologyModule({
 
 Additional providers do not inherit `serverConfig.fhirBaseUrl`; set their `baseUrl`
 explicitly. They do use the global `fetchFn` unless they set their own; see
-[which requests use `fetchFn`](#which-requests-use-fetchfn). For a non-FHIR source, implement a [custom provider](/extending/).
+[which requests use `fetchFn`](#which-requests-use-fetchfn). For a non-FHIR source, implement a
+[custom provider](/extending/).
 
 ## Bundled package presets and fallbacks
 
