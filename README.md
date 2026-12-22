@@ -97,20 +97,19 @@ namespace under BPMN `extensionElements`.
 | `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | [`extension/`](extension/) | Terminology annotations, providers, moddle extension, properties panel, and Vite discovery |
 | Demo | [`demo/`](demo/) | Private bpmn-js integration example |
 
-Install the published package from GitHub Packages (requires a personal access
-token with `read:packages` in your `.npmrc`):
-
-```ini
-@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
+Install the public release candidate from npm; no token is needed:
 
 ```bash
-npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
 
+Keep the `@rc` tag: without it, npm installs an empty placeholder version.
+Stable releases are published only to GitHub Packages, where the package is
+private and needs an account with access.
+
 See [Compatibility & installation](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation)
-for npm release candidates, bundler requirements, and Yarn 4 caveats.
+for the installed version, GitHub Packages, bundler requirements, and Yarn 4
+caveats.
 
 ## Quick Start
 

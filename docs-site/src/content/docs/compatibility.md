@@ -15,16 +15,18 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | @bpmn-io/properties-panel | `>=3` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
 | Package manager | npm (recommended); Yarn 4 works with URL-encoded Simplifier `resolutions` (see below) |
-| Registry | npm (public release candidates; see [version matrix](/version-matrix/)) |
+| Registry | npm for public release candidates (`@rc`); GitHub Packages for stable releases (private, access required) |
 
 ## Installation
 
-Public release candidates are available on npm. Check the [version matrix](/version-matrix/) for
-currently published versions, then install with npm:
+Install the public release candidate from npm. No token or registry configuration is needed:
 
 ```bash
 npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
+
+Keep the `@rc` tag. No stable version is published on npm, and without a tag npm installs
+`0.0.0-stage`, an empty placeholder without any code.
 
 With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
 `@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass
@@ -33,6 +35,27 @@ Vite setup, see the repository's demo application in
 [`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
 and
 [`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
+
+### Stable releases from GitHub Packages
+
+Stable releases, and copies of the release candidates, are published to GitHub Packages. The
+package is private there: you need a GitHub account with read access to it and a personal access
+token with `read:packages`. Without a token npm stops with `E401`. If you have no access, use the npm
+command above. With access, add this to your `.npmrc`:
+
+```ini
+@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+```bash
+npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+```
+
+The first line sends every install of this scope to GitHub Packages, `@rc` included. Remove it to
+install from npm again.
+
+### Package managers
 
 :::note[Package manager and Simplifier dependencies]
 Use **npm** where possible. With npm, no extra registry configuration is required for the

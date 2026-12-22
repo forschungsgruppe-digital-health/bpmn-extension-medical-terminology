@@ -48,7 +48,9 @@ callee declare `id-token: write`.
 
 An initial stage of a new package creates a public `0.0.0-stage` placeholder.
 The candidate's contents remain staged until approval. Rejecting a candidate
-does not necessarily remove that placeholder.
+does not necessarily remove that placeholder. npm's `latest` tag points to it as
+long as only release candidates are published there, so install instructions must
+name the `rc` tag.
 
 Trusted Publisher setup and stage rejection require maintainer 2FA. The
 workflow cannot approve its own stages.
@@ -80,7 +82,9 @@ npm stage reject <stage-id> --registry=https://registry.npmjs.org
 ```
 
 Approving publishes the exact staged version (an RC is not promoted to a stable
-`1.0.0`).
+`1.0.0`). Until then `@rc` keeps installing the previous candidate. After the
+approval, refresh the
+[version matrix](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/contributing/#how-a-release-is-cut).
 
 ## Manual smoke test
 

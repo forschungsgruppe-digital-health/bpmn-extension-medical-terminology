@@ -322,8 +322,10 @@ npm pack --dry-run
 ```
 
 :::note[Where the package is published today]
-Stable releases are published to GitHub Packages via `.github/workflows/publish.yml`; release
-candidates (`-rc.N`) are staged on npm via `.github/workflows/npm-stage.yml` for evaluation.
+Stable releases are published to GitHub Packages via `.github/workflows/publish.yml`, where the
+package is private. Release candidates (`-rc.N`) are staged on npm via
+`.github/workflows/npm-stage.yml`, become public there under the `rc` tag after a maintainer
+approves the stage, and are mirrored to GitHub Packages.
 See [Compatibility](/compatibility/#installation) and the [version matrix](/version-matrix/)
 for currently available versions and installation instructions.
 :::

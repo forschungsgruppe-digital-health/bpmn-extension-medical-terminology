@@ -64,9 +64,11 @@ Default annotatable BPMN element types for both the package and the demo live in
 
 ## Publishing
 
-The published package is `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` and
-uses GitHub Packages (`https://npm.pkg.github.com`). Check the prospective
-archive before release:
+The published package is `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology`.
+Release candidates (`-rc.N`) are staged on npm, become public there under the
+`rc` tag once a maintainer approves them, and are mirrored to GitHub Packages.
+Stable releases go only to GitHub Packages (`https://npm.pkg.github.com`), where
+the package is private. Check the prospective archive before release:
 
 ```bash
 cd extension

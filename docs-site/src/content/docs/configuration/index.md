@@ -18,9 +18,9 @@ Configuration is split across three layers:
 | **Build-time & runtime FHIR packages** (Vite plugin, CLI, custom CodeSystem bundles) | `terminologyVitePlugin()` / `fdh-terminology-discover` / `packageDiscovery` | [Terminology packages](/configuration/discovery/) |
 
 :::caution
-The package is raw ESM intended for bundler-based applications. Stable releases are published
-through GitHub Packages, while release candidates are staged on npm. See
-[Installation & compatibility](/compatibility/) before installing it.
+The package is raw ESM intended for bundler-based applications. Install the public release
+candidate from npm with `@rc`; the installed version can be older than the one described here. See
+[Installation & compatibility](/compatibility/#installation) before installing it.
 :::
 
 ## Options at a glance
