@@ -58,46 +58,45 @@ codes (see
 `fdh-terminology-discover` CLI without `--package`, `--include` or `--exclude`, and to
 `packageAutoDiscovery`.
 
-:::caution[Explicit selections are not filtered]
-Packages you select explicitly, through the plugin's `packages` or the CLI's `--package`,
-`--include` or `--exclude`, are imported with every CodeSystem you select. The default runtime
-registration (`packageAutoDiscovery`) still applies the defaults above to the plugin's
-registry. It registers only the default packages and leaves out the third-party HL7 code
-systems. To register an explicit selection as it is, pass it as `packageDiscovery.packages` or
-`packageAutoDiscovery: { packages }`. If you register SNODENT, the ADA tooth codes, the W3C colour codes or the NUCC
-taxonomy that way, you need their owners' licences.
-:::
+### Add another package
 
-To load a different installed package, select it explicitly and, preferably, restrict it by
-canonical `CodeSystem.url`:
+Loading a further installed package takes two steps: select it in the build, then register it at
+runtime. The build step alone only puts the data into the bundle. By default the runtime keeps
+only the default packages listed above and drops every other package without a warning.
+
+**1. Select the package in the Vite configuration**, preferably restricted by canonical
+`CodeSystem.url`:
 
 ```js title="vite.config.js"
-terminologyVitePlugin({
-  packages: {
-    'my.terminology': {
-      include: [ 'https://example.org/CodeSystem/custom' ]
-    },
-    'other.terminology': {
-      exclude: [ 'https://example.org/CodeSystem/deprecated' ]
-    }
-  },
-  autoDiscover: false,
-  exclude: [ 'unused.terminology' ],
-  includeTransitiveFrom: [ '@my-org/clinical-terminology-bundle' ]
+import { defineConfig } from 'vite';
+import { terminologyVitePlugin } from
+  '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite';
+
+export default defineConfig({
+  plugins: [
+    terminologyVitePlugin({
+      autoDiscover: false,
+      exposeGlobal: false,
+      packages: {
+        'my.terminology': {
+          include: [ 'https://example.org/CodeSystem/custom' ]
+        },
+        'other.terminology': {
+          exclude: [ 'https://example.org/CodeSystem/deprecated' ]
+        }
+      }
+    })
+  ]
 });
 ```
 
 Use `include: [ '*' ]` only when every CodeSystem in that package belongs in the bundle. An
-unknown URL fails the build instead of silently creating an empty provider.
+unknown URL fails the build instead of silently creating an empty provider. A package that is not
+installed is skipped with a build warning. If it is only a dependency of another package, name that
+package in `includeTransitiveFrom`, for example `[ '@my-org/clinical-terminology-bundle' ]`.
 
-If you prefer explicit imports instead of exposing a global registry, set `exposeGlobal: false`
-and import the virtual module in your application entry point:
-
-```js title="vite.config.js"
-terminologyVitePlugin({
-  exposeGlobal: false
-});
-```
+**2. Register the selection at runtime.** Import the plugin's virtual module in your application
+entry point and pass it as `packageDiscovery.packages`:
 
 ```js title="src/main.js"
 import packages, { packageMetadata } from 'virtual:fdh-terminology-packages';
@@ -114,6 +113,22 @@ const TerminologyModule = createDefaultTerminologyModule({
   }
 });
 ```
+
+Add `TerminologyModule` to the modeler's `additionalModules`, as in the
+[quick start](/#1-bpmn-js-modeler-full-interactive-setup). The search then offers the providers
+`pkg-my-terminology` and `pkg-other-terminology` next to the bundled ones.
+
+With `exposeGlobal: false` the plugin adds nothing to your HTML page. By default (`true`) it also
+stores the packages in `globalThis.__FDH_TERMINOLOGY_PACKAGES__`. The default registration
+(`packageAutoDiscovery`) reads that registry and applies the filter described above.
+
+:::caution[Explicit selections are not filtered]
+Packages you select explicitly, through the plugin's `packages` or the CLI's `--package`,
+`--include` or `--exclude`, are imported with every CodeSystem you select, and
+`packageDiscovery.packages` or `packageAutoDiscovery: { packages }` registers them as they are. If
+you register SNODENT, the ADA tooth codes, the W3C colour codes or the NUCC taxonomy that way, you
+need their owners' licences.
+:::
 
 :::note
 The plugin injects build-time data through a virtual Vite module. It is not an HTTP endpoint;
@@ -235,7 +250,7 @@ For provider IDs, filters, label overrides, and every configuration field, use t
 | Symptom | Check |
 | --- | --- |
 | No discovered provider | Ensure the plugin is active or pass `packageDiscovery.packages` |
-| Installed custom package is ignored | Select it explicitly; automatic discovery is restricted |
+| Installed custom package is ignored | Do both steps of [Add another package](#add-another-package): select it in the plugin or CLI, and pass the result as `packageDiscovery.packages`. The default registration keeps only the default packages |
 | Provider is skipped | Its CodeSystems may have no embedded `concept` array or duplicate a preset |
 | Bundle is unexpectedly large | Select exact canonical URLs instead of importing a whole package |
 | Metadata override has no effect with Vite | Put it under `packageDiscovery.metadata` |
