@@ -25,7 +25,7 @@ function createFhirResponse(url) {
     status: 200,
     json: async () => (String(url).includes('/CodeSystem?')
       ? { entry: [ { resource: { title: 'Loaded system', version: '1.0.0' } } ] }
-      : { expansion: { contains: [], total: 0 }, items: [], total: 0 })
+      : { resourceType: 'Parameters', expansion: { contains: [], total: 0 }, items: [], total: 0 })
   };
 }
 
