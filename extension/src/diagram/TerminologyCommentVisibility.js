@@ -238,10 +238,10 @@ TerminologyCommentVisibility.prototype._describeTargets = function() {
     const linked = getLinkedComments(element);
     if (annotations.length || linked.length) {
       linked.forEach(comment => comments.add(comment));
-      signatures.set(element, JSON.stringify([
-        getGeneratedCommentLines(annotations, this._terminologyRegistry),
-        linked.map(comment => [ comment.id, comment.businessObject.text ])
-      ]));
+      signatures.set(element, {
+        lines: JSON.stringify(getGeneratedCommentLines(annotations, this._terminologyRegistry)),
+        comments: linked.map(comment => comment.id).join()
+      });
     }
   }
   return { signatures, comments };
@@ -249,9 +249,13 @@ TerminologyCommentVisibility.prototype._describeTargets = function() {
 
 TerminologyCommentVisibility.prototype._refreshChangedSince = function(before) {
   const after = this._describeTargets();
-  const targets = [ ...after.signatures.keys() ].filter(target =>
-    after.signatures.get(target) !== before.signatures.get(target) && this._isOutdated(target)
-  );
+  const targets = [ ...after.signatures ].filter(([ target, { lines, comments } ]) => {
+    const previous = before.signatures.get(target);
+    if (previous && previous.lines !== lines) {
+      return true;
+    }
+    return previous?.comments !== comments && this._isOutdated(target);
+  }).map(([ target ]) => target);
   // The target or the association of these comments was deleted.
   const orphans = [ ...before.comments ].filter(comment =>
     !after.comments.has(comment) && this._elementRegistry.get(comment.id) === comment
@@ -559,13 +563,23 @@ function createState(visible, spaces = new Map()) {
   return { visible, spaces };
 }
 
+/** Generated comments of a target, without those it is only associated with. */
 function getLinkedComments(target) {
-  return [ ...(target.incoming || []), ...(target.outgoing || []) ].flatMap(connection => {
-    const end = connection.source === target ? connection.target : connection.source;
-    return isGeneratedComment(end?.businessObject) && is(connection, 'bpmn:Association')
-      ? [ end ]
-      : [];
-  });
+  const comments = getAssociatedElements(target).filter(end =>
+    isGeneratedComment(end.businessObject) && getCommentTarget(end) === target);
+  return [ ...new Set(comments) ];
+}
+
+/** The user may associate further elements with the comment of an annotated one. */
+function getCommentTarget(comment) {
+  const ends = getAssociatedElements(comment);
+  return ends.find(end => getAnnotations(end.businessObject).length) || ends[0];
+}
+
+function getAssociatedElements(element) {
+  return [ ...(element.incoming || []), ...(element.outgoing || []) ]
+    .filter(connection => is(connection, 'bpmn:Association'))
+    .map(connection => connection.source === element ? connection.target : connection.source);
 }
 
 function withoutWhitespace(text = '') {

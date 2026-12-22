@@ -358,7 +358,7 @@ export class CommentSpace {
       .filter(x => x > strip.at && x < end) ];
     let best = { size: 0, cut: end };
     for (const cut of new Set(cuts)) {
-      const size = Math.floor(Math.min(strip.size, this._getFreeDistance(changed, cut)));
+      const size = Math.floor(Math.min(strip.size, this._getFreeDistance(changed, cut, strip)));
       if (size > best.size) {
         best = { size, cut };
       }
@@ -386,7 +386,7 @@ export class CommentSpace {
   }
 
   /** How far everything beyond the cut can move left before it meets content. */
-  _getFreeDistance(changed, cut) {
+  _getFreeDistance(changed, cut, strip) {
     const moved = this._probe(cut);
     let distance = Infinity;
     const limit = (left, right) => {
@@ -400,6 +400,10 @@ export class CommentSpace {
         ? [ moved.isBeyond(bounds.x, element), moved.isBeyond(bounds.x, element) ]
         : moved.edges(element);
       const right = bounds.x + bounds.width;
+
+      if (isRightMoved && !isLeftMoved && !this._isWidenedBy(strip, element)) {
+        return 0;
+      }
 
       for (const [ other, current ] of this.geometry) {
         if (other === element || is(other, 'bpmn:Lane') || is(other, 'bpmn:Group')) {
@@ -449,6 +453,17 @@ export class CommentSpace {
       }
     }
     return distance;
+  }
+
+  /**
+   * Whether a strip runs through a shape. Removing it narrows only such shapes.
+   * One edge inside the strip is not enough: the user put it there.
+   */
+  _isWidenedBy({ at, size }, element) {
+    const covers = (bounds, shift = 0) => Boolean(bounds)
+      && bounds.x - shift <= at && bounds.x + bounds.width - shift >= at + size;
+    return covers(this.geometry.get(element), this._getFrameShift(element).x)
+      || covers(this.record.expected.get(element));
   }
 
   /** Find out what moves for a cut by moving a copy of the geometry. */

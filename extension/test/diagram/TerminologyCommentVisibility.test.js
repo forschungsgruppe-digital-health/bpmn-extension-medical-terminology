@@ -552,6 +552,23 @@ describe('layout after switching comments off', () => {
     }
   );
 
+  it('restores decimals of an external label that was moved', async () => {
+    const pool = denseRow('Row', 80, { annotated: [ 0 ] });
+    pool.bounds = [ 100, 80, 960, 120 ];
+    pool.nodes.push({
+      id: 'End', type: 'endEvent', name: 'Synthetic end', bounds: [ 960, 122, 36, 36 ], label: [ 945.4, 165.6, 66, 14 ]
+    });
+    modeler = await createDiagramModeler(buildDiagram({ pools: [ pool ] }));
+    const xml = await exportXml();
+    expect(xml).toContain('x="945.4"');
+
+    switchComments(true);
+    expect(get('End').x).toBeGreaterThan(960);
+    switchComments(false);
+
+    expect(await exportXml()).toBe(xml);
+  });
+
   it('keeps text annotations of the user', async () => {
     modeler = await createDiagramModeler(buildDiagram(DENSE));
     const modeling = modeler.get('modeling');
@@ -609,6 +626,38 @@ describe('layout after switching comments off', () => {
     switchComments(true);
     switchComments(false);
     expect(get('Upper').width).toBe(width + 70);
+  });
+
+  it('does not narrow a pool that was extended beside space of a longer pool', async () => {
+    const short = denseRow('Short', 80);
+    const long = denseRow('Long', 260);
+    long.bounds = [ 100, 260, 1290, 120 ];
+    long.nodes.push(
+      { id: 'Long_6', bounds: [ 1110, 280, 100, 80 ], note: 'Synthetic note' },
+      { id: 'Long_7', bounds: [ 1240, 280, 100, 80 ] }
+    );
+    modeler = await createDiagramModeler(buildDiagram({ pools: [ short, long ] }));
+    const pool = get('Short');
+    const { x: neighbourX } = get('Long_7');
+    switchComments(true);
+    expect(get('Long_7').x).toBeGreaterThan(neighbourX + 40);
+    expect(pool.width).toBe(860);
+
+    // Space was inserted between both tasks of the longer pool. The new right edge
+    // of the short pool and a new event lie inside of it.
+    const end = get('Long_7').x - 30;
+    const event = modeler.get('modeling').createShape(
+      { type: 'bpmn:IntermediateThrowEvent' }, { x: end - 20, y: 320 }, get('Long')
+    );
+    modeler.get('modeling').resizeShape(pool, { ...boundsOf(pool), width: end - 5 - pool.x });
+    const extended = pool.width;
+    switchComments(false);
+
+    expect(pool.width).toBe(extended);
+    expect(get('Long_7').x).toBeLessThan(end + 30);
+    for (const id of [ 'Long_6', 'Long_7' ]) {
+      expect(overlaps(event, get(id)), id).toBe(false);
+    }
   });
 
   it('restores a pool that was moved as a whole at its new position', async () => {
@@ -747,6 +796,44 @@ describe('refreshing visible comments', () => {
     const [ refreshed ] = commentsOf('Task_B');
     expect(refreshed).not.toBe(comment);
     expect(refreshed.x).toBe(comment.x);
+  });
+
+  it('refreshes a comment when only spaces of the annotation changed', async () => {
+    modeler = await createDiagramModeler(buildDiagram(LANES));
+    switchComments(true);
+
+    annotate('Task_A', 'Synthetic T 2');
+    annotate('Task_A', 'Synthetic T2');
+
+    expect(commentsOf('Task_A')[0].businessObject.text).toContain('Synthetic T2');
+  });
+
+  it('keeps text the user typed into a comment until its annotation changes', async () => {
+    modeler = await createDiagramModeler(buildDiagram(LANES));
+    switchComments(true);
+    const [ comment ] = commentsOf('Task_A');
+
+    modeler.get('modeling').updateProperties(comment, { text: 'Typed by the user' });
+    modeler.get('modeling').moveShape(get('Task_A'), { x: 0, y: 5 });
+    expect(commentsOf('Task_A').map(({ id }) => id)).toEqual([ comment.id ]);
+    expect(comment.businessObject.text).toBe('Typed by the user');
+
+    annotate('Task_A', 'Changed synthetic note');
+    expect(commentsOf('Task_A')[0].businessObject.text).toContain('Changed synthetic note');
+  });
+
+  it('keeps a comment that the user associates with another element', async () => {
+    modeler = await createDiagramModeler(buildDiagram(LANES));
+    const xml = await exportXml();
+    switchComments(true);
+    const [ comment ] = commentsOf('Task_A');
+
+    modeler.get('modeling').connect(get('Start'), comment, { type: 'bpmn:Association' });
+    expect(commentsOf('Task_A').map(({ id }) => id)).toEqual([ comment.id ]);
+    expect(commentsOf('Start').map(({ id }) => id)).toEqual([ comment.id ]);
+
+    switchComments(false);
+    expect(await exportXml()).toBe(xml);
   });
 
   it('removes the comment together with its deleted target', async () => {
