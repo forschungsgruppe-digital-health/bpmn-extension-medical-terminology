@@ -1,3 +1,6 @@
+import { getDi, is } from 'bpmn-js/lib/util/ModelUtil.js';
+import { hasBounds, samePoint } from './diagram-layout.js';
+
 const COMMENT_GAP = 30;
 const COMMENT_PADDING = 10;
 const BADGE_RADIUS = 12;
@@ -5,8 +8,20 @@ const SEARCH_STEP = 10;
 const MAX_SEARCH_STEPS_X = 40;
 const MAX_SEARCH_STEPS_Y = 30;
 const HORIZONTAL_COST = 3;
+const SPACE_STEP = 10;
 
-const MAX_SPACE_ATTEMPTS = 4;
+// Offsets from the preferred position, closest first.
+const SEARCH_OFFSETS = [];
+for (let stepX = 0; stepX <= MAX_SEARCH_STEPS_X; stepX++) {
+  for (let stepY = -MAX_SEARCH_STEPS_Y; stepY <= MAX_SEARCH_STEPS_Y; stepY++) {
+    SEARCH_OFFSETS.push({
+      x: stepX * SEARCH_STEP,
+      y: stepY * SEARCH_STEP,
+      cost: stepX * HORIZONTAL_COST + Math.abs(stepY)
+    });
+  }
+}
+SEARCH_OFFSETS.sort((first, second) => first.cost - second.cost);
 
 function isConnectionTarget(target) {
   return Boolean(
@@ -48,156 +63,270 @@ function getConnectionMidpoint(waypoints) {
   return { x: last.x, y: last.y };
 }
 
-function getTargetAnchor(target) {
-  if (isConnectionTarget(target)) {
-    return getConnectionMidpoint(target.waypoints);
+function getTargetAnchor(target, geometry) {
+  if (isConnectionTarget(geometry)) {
+    return getConnectionMidpoint(geometry.waypoints);
+  }
+
+  if (isVerticalLane(target)) {
+    return {
+      x: geometry.x + geometry.width / 2,
+      y: geometry.y + geometry.height
+    };
   }
 
   return {
-    x: target.x + target.width,
-    y: target.y + target.height / 2
+    x: geometry.x + geometry.width,
+    y: geometry.y + geometry.height / 2
   };
 }
 
-export function getGeneratedCommentAssociationWaypoints(target, comment) {
+function isVerticalLane(target) {
+  return is(target, 'bpmn:Lane') && getDi(target)?.isHorizontal === false;
+}
+
+/**
+ * Parent shape of a target's comment. Lanes fill their pool up to the border,
+ * so the comment of a lane is placed beside the pool, like that of the pool.
+ */
+export function getGeneratedCommentParent(target) {
+  let parent = target.parent;
+  if (is(target, 'bpmn:Lane')) {
+    while (is(parent, 'bpmn:Lane') || is(parent, 'bpmn:Participant')) {
+      parent = parent.parent;
+    }
+  }
+  return parent;
+}
+
+export function getGeneratedCommentAssociationWaypoints(target, targetGeometry, comment) {
   return [
-    getTargetAnchor(target),
+    getTargetAnchor(target, targetGeometry),
     { x: comment.x, y: comment.y + comment.height / 2 }
   ];
 }
 
-export function placeGeneratedComment(target, comment, elementRegistry, canvas, spaceTool, modeling) {
-  let position = findFreePosition(target, comment, elementRegistry);
+/**
+ * Find bounds for the comment of a target. Space is only inserted when it is
+ * known to help, and only as much as needed. If there is no collision-free
+ * position at all, the comment goes where it covers the least.
+ *
+ * @param {any} target
+ * @param {{ width: number, height: number }} size
+ * @param {import('./diagram-layout.js').CommentSpace} space
+ * @returns {{ x: number, y: number, width: number, height: number }}
+ */
+export function placeGeneratedComment(target, size, space) {
+  const free = findFreePosition(target, size, space.geometry);
+  if (free) {
+    return toBounds(free, size);
+  }
+
+  const { x: start } = getTargetAnchor(target, space.geometry.get(target));
+  const maximum = Math.ceil((size.width + COMMENT_GAP + COMMENT_PADDING) / SPACE_STEP);
+  const tryWith = steps =>
+    findFreePosition(target, size, space.preview(start, steps * SPACE_STEP, target));
+
+  let position = tryWith(maximum);
   if (position) {
-    return position;
-  }
-
-  if (!spaceTool || !modeling) {
-    throw new Error('No collision-free position found for generated terminology comment.');
-  }
-
-  const root = getSpaceRoot(target, canvas.getRootElement());
-  const elements = collectSelfAndAllChildren(root);
-
-  const targetAnchor = getTargetAnchor(target);
-
-  for (let attempt = 0; attempt < MAX_SPACE_ATTEMPTS; attempt++) {
-    const delta = { x: comment.width + COMMENT_GAP, y: 0 };
-    const start = targetAnchor.x;
-    const { movingShapes, resizingShapes } =
-      spaceTool.calculateAdjustments(elements, 'x', delta.x, start);
-
-    if (!movingShapes.length && !resizingShapes.length) {
-      break;
-    }
-
-    modeling.createSpace(movingShapes, resizingShapes, delta, 'e', start);
-    position = findFreePosition(target, comment, elementRegistry);
-    if (position) {
-      return position;
-    }
-  }
-
-  throw new Error('Unable to create a collision-free position for generated terminology comment.');
-}
-
-function findFreePosition(target, comment, elementRegistry) {
-  const obstacles = elementRegistry.getAll().filter(element =>
-    element !== target
-      && (element.waypoints || (element.width > 0 && element.height > 0))
-      && !isAncestor(element, target)
-  );
-  const pathObstacles = obstacles.filter(element => !element.labelTarget);
-  const containerBounds = getContainerBounds(target);
-  const anchor = getTargetAnchor(target);
-  const preferredPosition = isConnectionTarget(target)
-    ? {
-      x: anchor.x + COMMENT_GAP + comment.width / 2,
-      y: anchor.y - COMMENT_GAP - comment.height / 2
-    }
-    : {
-      x: anchor.x + COMMENT_GAP + comment.width / 2,
-      y: anchor.y
-    };
-  const candidates = [];
-
-  for (let stepX = 0; stepX <= MAX_SEARCH_STEPS_X; stepX++) {
-    for (let stepY = -MAX_SEARCH_STEPS_Y; stepY <= MAX_SEARCH_STEPS_Y; stepY++) {
-      candidates.push({
-        x: preferredPosition.x + stepX * SEARCH_STEP,
-        y: preferredPosition.y + stepY * SEARCH_STEP,
-        cost: stepX * HORIZONTAL_COST + Math.abs(stepY)
-      });
-    }
-  }
-
-  candidates.sort((first, second) => first.cost - second.cost);
-
-  return candidates.find(candidate =>
-    fitsInContainer(candidate, comment, containerBounds)
-      && !obstacles.some(obstacle => overlaps(candidate, comment, obstacle))
-      && hasClearAssociationPath(target, candidate, comment, pathObstacles)
-  );
-}
-
-function collectSelfAndAllChildren(root) {
-  const result = [];
-  const visit = element => {
-    if (!element) {
-      return;
-    }
-    result.push(element);
-    if (Array.isArray(element.children)) {
-      for (const child of element.children) {
-        visit(child);
+    let low = 1;
+    let high = maximum;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      const candidate = tryWith(middle);
+      if (candidate) {
+        position = candidate;
+        high = middle;
+      } else {
+        low = middle + 1;
       }
     }
-  };
+    space.insert(start, high * SPACE_STEP, target);
+    return toBounds(position, size);
+  }
 
-  visit(root);
+  const fallback = findLeastCoveringPosition(target, size, space.geometry);
+  if (fallback.covered > 0) {
+    const spaced = findLeastCoveringPosition(
+      target, size, space.preview(start, maximum * SPACE_STEP, target)
+    );
+    if (spaced.covered === 0) {
+      space.insert(start, maximum * SPACE_STEP, target);
+      return toBounds(spaced, size);
+    }
+  }
+  return toBounds(fallback, size);
+}
+
+/** Whether a comment at the given bounds is free of collisions. */
+export function isFreePosition(target, bounds, geometry) {
+  const position = {
+    x: bounds.x + bounds.width / 2,
+    y: bounds.y + bounds.height / 2
+  };
+  return isFree(getPlacementContext(target, bounds, geometry, position), position);
+}
+
+function toBounds(position, { width, height }) {
+  return {
+    x: Math.round(position.x - width / 2),
+    y: Math.round(position.y - height / 2),
+    width,
+    height
+  };
+}
+
+function findFreePosition(target, comment, geometry) {
+  const context = getPlacementContext(target, comment, geometry);
+  return getCandidates(context).find(candidate => isFree(context, candidate));
+}
+
+function isFree({ comment, anchor, containerBounds, obstacles }, position) {
+  return fitsInContainer(position, comment, containerBounds)
+    && !obstacles.some(obstacle => overlaps(position, comment, obstacle))
+    && hasClearAssociationPath(anchor, position, comment, obstacles);
+}
+
+function getCandidates({ preferredPosition }) {
+  return SEARCH_OFFSETS.map(({ x, y }) => ({
+    x: preferredPosition.x + x,
+    y: preferredPosition.y + y
+  }));
+}
+
+function getPreferredPosition(target, comment, anchor) {
+  const position = { x: anchor.x + COMMENT_GAP + comment.width / 2, y: anchor.y };
+  const verticalOffset = COMMENT_GAP + comment.height / 2;
+  if (target.waypoints) {
+    position.y -= verticalOffset;
+  } else if (isVerticalLane(target)) {
+    position.y += verticalOffset;
+  }
+  return position;
+}
+
+/** Obstacles around the search window, or around one given position. */
+function getPlacementContext(target, comment, geometry, position) {
+  const parent = getGeneratedCommentParent(target);
+  const enclosing = getSelfAndAncestors(parent);
+  const pathExempt = new Set([ target, ...getSelfAndAncestors(target.parent) ]);
+  const isMessageFlow = is(target, 'bpmn:MessageFlow');
+  const anchor = getTargetAnchor(target, geometry.get(target));
+  const preferredPosition = getPreferredPosition(target, comment, anchor);
+  const searchArea = position
+    ? getSearchArea(position, comment, anchor, 0, 0)
+    : getSearchArea(preferredPosition, comment, anchor, MAX_SEARCH_STEPS_X, MAX_SEARCH_STEPS_Y);
+  const obstacles = [];
+
+  for (const [ element, current ] of geometry) {
+    // Lanes and groups partition an area, they do not occupy it.
+    if (element === target
+      || element.hidden
+      || enclosing.includes(element)
+      || is(element, 'bpmn:Group') && !element.labelTarget
+      || is(element, 'bpmn:Lane') && !element.labelTarget
+      || !current.waypoints && !(current.width > 0 && current.height > 0)
+      || !getSharedArea(getExtent(current), searchArea)) {
+      continue;
+    }
+
+    // A message flow may cross pools, so its comment may lie inside of one.
+    const isCrossedPool = isMessageFlow && is(element, 'bpmn:Participant') && !element.labelTarget;
+    obstacles.push({
+      ...current,
+      blocksPath: !element.labelTarget && !isCrossedPool && !pathExempt.has(element),
+      isCrossedPool
+    });
+  }
+
+  const container = enclosing.find(hasBounds);
+  const containerGeometry = container && geometry.get(container);
+
+  return {
+    comment,
+    anchor,
+    preferredPosition,
+    obstacles,
+    containerBounds: containerGeometry && toEdges(containerGeometry)
+  };
+}
+
+/** Everything a comment or its association can touch, with some margin. */
+function getSearchArea(position, comment, anchor, stepsX, stepsY) {
+  const box = getBounds(position, comment, SEARCH_STEP * 2);
+  return {
+    left: Math.min(box.left, anchor.x - SEARCH_STEP),
+    right: Math.max(box.right + stepsX * SEARCH_STEP, anchor.x + SEARCH_STEP),
+    top: Math.min(box.top - stepsY * SEARCH_STEP, anchor.y - SEARCH_STEP),
+    bottom: Math.max(box.bottom + stepsY * SEARCH_STEP, anchor.y + SEARCH_STEP)
+  };
+}
+
+/** Bounding box, widened so that straight lines have an area as well. */
+function getExtent(geometry) {
+  if (!geometry.waypoints) {
+    return toEdges(geometry);
+  }
+  const xs = geometry.waypoints.map(point => point.x);
+  const ys = geometry.waypoints.map(point => point.y);
+  return {
+    left: Math.min(...xs) - 1,
+    right: Math.max(...xs) + 1,
+    top: Math.min(...ys) - 1,
+    bottom: Math.max(...ys) + 1
+  };
+}
+
+/**
+ * Position that covers the smallest area of other shapes, then crosses the
+ * fewest connections, then is closest to the target.
+ */
+function findLeastCoveringPosition(target, comment, geometry) {
+  const context = getPlacementContext(target, comment, geometry);
+  const { anchor, containerBounds, obstacles } = context;
+  let best;
+
+  for (const candidate of getCandidates(context)) {
+    const box = getBounds(candidate, comment);
+    let covered = containerBounds
+      ? comment.width * comment.height - getSharedArea(box, containerBounds)
+      : 0;
+    let crossed = 0;
+    for (const obstacle of obstacles) {
+      if (obstacle.waypoints || obstacle.isCrossedPool) {
+        crossed += overlaps(candidate, comment, obstacle) ? 1 : 0;
+      } else {
+        covered += getSharedArea(box, toEdges(obstacle));
+      }
+    }
+    if (best && covered > best.covered) {
+      continue;
+    }
+    crossed += obstacles.filter(obstacle =>
+      blocksAssociationPath(anchor, candidate, comment, obstacle)).length;
+    if (!best || covered < best.covered || crossed < best.crossed) {
+      best = { ...candidate, covered, crossed };
+    }
+  }
+  return best;
+}
+
+function getSharedArea(first, second) {
+  const width = Math.min(first.right, second.right) - Math.max(first.left, second.left);
+  const height = Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top);
+  return width > 0 && height > 0 ? width * height : 0;
+}
+
+function getSelfAndAncestors(element) {
+  const result = [];
+  for (let current = element; current; current = current.parent) {
+    result.push(current);
+  }
   return result;
 }
 
-function getSpaceRoot(target, canvasRoot) {
-  for (let parent = target.parent; parent && parent !== canvasRoot; parent = parent.parent) {
-    if (hasBounds(parent)) {
-      return parent;
-    }
-  }
-
-  return canvasRoot;
-}
-
-function getContainerBounds(target) {
-  for (let parent = target.parent; parent; parent = parent.parent) {
-    if (hasBounds(parent)) {
-      return {
-        left: parent.x,
-        top: parent.y,
-        right: parent.x + parent.width,
-        bottom: parent.y + parent.height
-      };
-    }
-  }
-}
-
-function hasBounds(element) {
-  return Number.isFinite(element.x)
-    && Number.isFinite(element.y)
-    && Number.isFinite(element.width)
-    && Number.isFinite(element.height)
-    && element.width > 0
-    && element.height > 0;
-}
-
-function isAncestor(candidate, element) {
-  for (let parent = element.parent; parent; parent = parent.parent) {
-    if (parent === candidate) {
-      return true;
-    }
-  }
-
-  return false;
+function toEdges({ x, y, width, height }) {
+  return { left: x, right: x + width, top: y, bottom: y + height };
 }
 
 function fitsInContainer(position, comment, bounds) {
@@ -219,10 +348,12 @@ function overlaps(position, comment, obstacle) {
     return connectionIntersectsBounds(obstacle.waypoints, bounds);
   }
 
-  return bounds.left < obstacle.x + obstacle.width
+  const isOverlapping = bounds.left < obstacle.x + obstacle.width
     && bounds.right > obstacle.x
     && bounds.top < obstacle.y + obstacle.height
     && bounds.bottom > obstacle.y;
+  return isOverlapping && !(obstacle.isCrossedPool
+    && fitsInContainer(position, comment, toEdges(obstacle)));
 }
 
 function getBounds(position, shape, padding = 0, badge = 0) {
@@ -234,24 +365,20 @@ function getBounds(position, shape, padding = 0, badge = 0) {
   };
 }
 
-function hasClearAssociationPath(target, position, comment, obstacles) {
-  const [ start, end ] = getGeneratedCommentAssociationWaypoints(target, {
-    x: position.x - comment.width / 2,
-    y: position.y - comment.height / 2,
-    width: comment.width,
-    height: comment.height
-  });
-
+function hasClearAssociationPath(anchor, position, comment, obstacles) {
   return !obstacles.some(obstacle =>
-    obstacle.waypoints
-      ? connectionIntersectsSegment(obstacle.waypoints, start, end)
-      : segmentIntersectsBounds(start, end, {
-        left: obstacle.x,
-        right: obstacle.x + obstacle.width,
-        top: obstacle.y,
-        bottom: obstacle.y + obstacle.height
-      })
-  );
+    blocksAssociationPath(anchor, position, comment, obstacle));
+}
+
+function blocksAssociationPath(start, position, comment, obstacle) {
+  if (!obstacle.blocksPath) {
+    return false;
+  }
+  const end = { x: position.x - comment.width / 2, y: position.y };
+
+  return obstacle.waypoints
+    ? connectionIntersectsSegment(obstacle.waypoints, start, end)
+    : segmentIntersectsBounds(start, end, toEdges(obstacle));
 }
 
 function connectionIntersectsSegment(waypoints, start, end) {
@@ -268,10 +395,6 @@ function connectionIntersectsSegment(waypoints, start, end) {
   }
 
   return false;
-}
-
-function samePoint(first, second) {
-  return first.x === second.x && first.y === second.y;
 }
 
 function connectionIntersectsBounds(waypoints, bounds) {
