@@ -131,7 +131,7 @@ All of them also need their usual handling for the CSS files you import. For web
 
 ### webpack 5
 
-Without an extra rule the build stops with four errors like this one:
+Without an extra rule the build stops with several errors like this one:
 
 ```text
 Module not found: Error: Can't resolve '@bpmn-io/properties-panel/preact/hooks'

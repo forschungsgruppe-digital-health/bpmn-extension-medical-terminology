@@ -108,8 +108,8 @@ Stable releases are published only to GitHub Packages, where the package is
 private and needs an account with access.
 
 See [Compatibility & installation](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation)
-for the installed version, GitHub Packages, bundler requirements, and Yarn 4
-caveats.
+for GitHub Packages, bundler requirements, Yarn 4 caveats, and how to check the
+installed version.
 
 ## Quick Start
 
