@@ -210,4 +210,80 @@ describe('FallbackProvider', () => {
       fallbackProvider: fallback
     })).toThrow('same systemUri');
   });
+
+  it('offers an operation when either provider supports it', () => {
+    const provider = new FallbackProvider({
+      id: 'dual-track',
+      primaryProvider: createProvider({ capabilities: { search: true, lookup: false, hierarchy: false, validate: false } }),
+      fallbackProvider: createProvider({ capabilities: { search: false, lookup: true, hierarchy: true } })
+    });
+
+    expect(provider.capabilities).toEqual({ search: true, lookup: true, hierarchy: true, validate: false });
+  });
+
+  it('takes the version of the primary provider before the one of the fallback', () => {
+    const create = (primaryVersion, fallbackVersion) => new FallbackProvider({
+      id: 'dual-track',
+      primaryProvider: createProvider({ version: primaryVersion }),
+      fallbackProvider: createProvider({ version: fallbackVersion })
+    });
+
+    expect(create('1', '2').version).toBe('1');
+    expect(create(undefined, '2').version).toBe('2');
+  });
+
+  it('needs two providers of the same code system', () => {
+    expect(() => new FallbackProvider({ id: 'x', primaryProvider: createProvider() }))
+      .toThrow('requires both primaryProvider and fallbackProvider');
+    expect(() => new FallbackProvider({
+      id: 'x',
+      primaryProvider: createProvider(),
+      fallbackProvider: createProvider({ systemUri: 'http://example.com/other' })
+    })).toThrow('same systemUri');
+  });
+
+  it.each([
+    ['parents', { parents: [{ code: 'P' }], children: [] }],
+    ['children', { parents: [], children: [{ code: 'C' }] }]
+  ])('uses the primary hierarchy when it has %s', async (_label, hierarchy) => {
+    const fallback = createProvider();
+    const provider = new FallbackProvider({
+      id: 'dual-track',
+      primaryProvider: createProvider({ getHierarchy: vi.fn(async () => hierarchy) }),
+      fallbackProvider: fallback
+    });
+
+    await expect(provider.getHierarchy('X1')).resolves.toBe(hierarchy);
+    expect(fallback.getHierarchy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is empty', async () => ({ parents: [], children: [] }), 0],
+    ['fails', async () => { throw new Error('primary unavailable'); }, 1]
+  ])('asks the fallback for the hierarchy when the primary one %s', async (_label, getHierarchy, warnings) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const hierarchy = { parents: [{ code: 'P' }], children: [] };
+    const provider = new FallbackProvider({
+      id: 'dual-track',
+      primaryProvider: createProvider({ getHierarchy }),
+      fallbackProvider: createProvider({ getHierarchy: vi.fn(async () => hierarchy) })
+    });
+
+    await expect(provider.getHierarchy('X1')).resolves.toBe(hierarchy);
+    expect(warn).toHaveBeenCalledTimes(warnings);
+    warn.mockRestore();
+  });
+
+  it('validates with the fallback when the primary validation fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const provider = new FallbackProvider({
+      id: 'dual-track',
+      primaryProvider: createProvider({ validate: async () => { throw new Error('primary unavailable'); } }),
+      fallbackProvider: createProvider({ validate: async () => ({ valid: true }) })
+    });
+
+    await expect(provider.validate('X1')).resolves.toEqual({ valid: true });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('failed during validation'), expect.any(Error));
+    warn.mockRestore();
+  });
 });

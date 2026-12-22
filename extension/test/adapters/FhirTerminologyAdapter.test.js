@@ -835,4 +835,47 @@ describe('FhirTerminologyAdapter', () => {
       expect(mockFetch.mock.calls[0][1].headers['Authorization']).toBe('Basic abc');
     });
   });
+
+  describe('display in the requested language', () => {
+    const createAdapter = (fetchFn, options) => new FhirTerminologyAdapter({
+      baseUrl: 'https://fhir.example.invalid', systemUri: 'https://example.invalid/CodeSystem/synthetic', fetchFn, ...options
+    });
+    const expansion = contains => vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ expansion: { contains } }) }));
+    const SEARCH = { term: 'synthetic', limit: 10, offset: 0 };
+
+    it('takes display first, then the designation in the language, then any designation, then the code', async () => {
+      const designation = [{ language: 'en', value: 'English' }, { language: 'de-DE', value: 'Deutsch' }];
+      const { items } = await createAdapter(expansion([
+        { code: '1', display: 'Display', designation },
+        { code: '2', designation },
+        { code: '3', designation: [{ value: 'Without language' }] },
+        { code: '4' }
+      ]), { language: 'de' }).search(SEARCH);
+
+      expect(items.map(item => item.display)).toEqual(['Display', 'Deutsch', 'Without language', '4']);
+    });
+
+    it('follows the browser, then English, only when the language is set to an empty string', async () => {
+      const languages = [];
+
+      for (const navigator of [{ languages: ['fr-CH'] }, { language: 'it-IT' }, {}]) {
+        vi.stubGlobal('navigator', navigator);
+        const fetchFn = expansion([]);
+        await createAdapter(fetchFn, { language: '' }).search(SEARCH);
+        languages.push(new URL(fetchFn.mock.calls[0][0]).searchParams.get('displayLanguage'));
+      }
+      vi.unstubAllGlobals();
+
+      expect(languages).toEqual(['fr', 'it', 'en']);
+    });
+
+    it('sends the language of a search as a header with the header strategy', async () => {
+      const fetchFn = expansion([]);
+      await createAdapter(fetchFn, { language: 'de', languageStrategy: 'header' }).search(SEARCH);
+
+      const [url, { headers }] = fetchFn.mock.calls[0];
+      expect(headers['Accept-Language']).toBe('de');
+      expect(new URL(url).searchParams.has('displayLanguage')).toBe(false);
+    });
+  });
 });
