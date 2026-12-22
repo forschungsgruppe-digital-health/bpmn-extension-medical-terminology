@@ -28,7 +28,7 @@ through GitHub Packages, while release candidates are staged on npm. See
 | Option on `createDefaultTerminologyModule()` | Purpose | Section |
 | --- | --- | --- |
 | `serverConfig` | Override `fhirBaseUrl`, `snomedBaseUrl`, or `snowstormBaseUrl` | [Terminology servers](#terminology-servers) |
-| `fetchFn` | Route requests through your backend, attach cookies/tokens, or use mTLS | [Terminology servers](#terminology-servers) |
+| `fetchFn` | Route the requests of all configured providers and the loader through your backend, attach cookies/tokens, or use mTLS | [Which requests use `fetchFn`](#which-requests-use-fetchfn) |
 | `snomedConfig` | Set the SNOMED CT `edition` (or an explicit `valueSetUri`; one is required for FHIR) and `editionVersion`; add `expandParameters` (default `activeOnly: 'true'`); set `auth`, `headers`, `requestTimeoutMs`, `maxResults`, and a `version` label; switch to Snowstorm and set its `branch` (required), `language`, `languageStrategy`, `defaultEcl` (Snowstorm only) | [SNOMED CT, Snowstorm & language](#snomed-ct-snowstorm-and-result-language) |
 | `enableSnomed`, `enableFhirDefaults`, `enablePackageDefaults` | Turn whole provider groups on or off (offline-only or server-only) | [Offline-only and server-only setups](#offline-only-and-server-only-setups) |
 | `disabledProviderIds` | Disable specific built-in providers by ID | [Enable, disable, or override providers](#enable-disable-or-override-providers) |
@@ -170,6 +170,32 @@ const TerminologyModule = createDefaultTerminologyModule({
 
 The package does not ship such a route; you operate it.
 
+#### Which requests use `fetchFn`
+
+The global `fetchFn` sends the requests of everything this configuration builds, unless the
+part brings its own `fetchFn`, which then takes precedence:
+
+| Requests of | Own `fetchFn` |
+| --- | --- |
+| SNOMED CT, over FHIR or Snowstorm | `snomedConfig.fetchFn` |
+| Built-in FHIR providers (LOINC, ICD-10-GM, OPS, ATC) | `fetchFn` in their `fhirProviderOverrides` entry |
+| Configurations in `additionalFhirProviders` and `fhirProviders` | `fetchFn` in the configuration |
+| FHIR fallback of a configuration in `additionalPackageProviders` or `packageProviders` | `fallbackFhirConfig.fetchFn` |
+| [Dynamic provider loader](#dynamic-provider-loader) and the providers it loads | `loaderConfig.fetchFn` |
+
+Ready-made provider instances, such as `new FhirProvider(…)`, the result of
+`createPackageFallbackProvider(…)`, or your own `TerminologyProvider`, are registered unchanged
+and do not use it. Pass `fetchFn` when you create them.
+
+:::caution[A token reaches every configured server]
+A `fetchFn` that adds a token or `credentials: 'include'` to every request also does so for
+providers whose `baseUrl` points to another server. That server then receives the token, and
+with `credentials: 'include'` the browser rejects cross-origin responses that allow any origin
+(`Access-Control-Allow-Origin: *`). Check the origin in your `fetchFn`, as in the
+[mTLS example](/configuration/mtls/#option-2-certificate-in-the-browser), or give that provider a
+plain one: `fetchFn: (url, init) => fetch(url, init)`.
+:::
+
 For servers requiring client certificates, see
 [mTLS-secured terminology servers](/configuration/mtls/).
 
@@ -209,8 +235,9 @@ const TerminologyModule = createDefaultTerminologyModule({
 `terminologyRegistry.search(term, providerId)`. The properties panel always requests 15 results
 per search, so `maxResults` does not change what the panel shows.
 
-Snowstorm transport additionally supports `ApiKey` authentication (see below). Use `fetchFn`
-when authentication must apply across all FHIR providers or when tokens need to be refreshed.
+Snowstorm transport additionally supports `ApiKey` authentication (see below). Use the global
+`fetchFn` when authentication must apply across all configured providers or when tokens need to be
+refreshed; see [which requests use it](#which-requests-use-fetchfn).
 
 An `Authorization` header or any custom header, such as `X-Client-App` above, makes the browser
 send a CORS preflight before each cross-origin request. The server must allow every such header
@@ -381,7 +408,8 @@ const TerminologyModule = createDefaultTerminologyModule({
 ```
 
 Additional providers do not inherit `serverConfig.fhirBaseUrl`; set their `baseUrl`
-explicitly. For a non-FHIR source, implement a [custom provider](/extending/).
+explicitly. They do use the global `fetchFn` unless they set their own; see
+[which requests use `fetchFn`](#which-requests-use-fetchfn). For a non-FHIR source, implement a [custom provider](/extending/).
 
 ## Bundled package presets and fallbacks
 
@@ -429,6 +457,9 @@ const TerminologyModule = createDefaultTerminologyModule({
 });
 ```
 
+`createPackageFallbackProvider()` returns a ready-made provider, which does not use the global
+`fetchFn`; set `fallbackFhirConfig.fetchFn` if the live server needs one.
+
 Because a search may reach the FHIR server, such a provider reports `remoteSearch: true`, and the
 properties panel throttles its searches as it does for server providers, the local snapshot
 included; see [Search throttling](/configuration/terminology-server/#search-throttling).
@@ -456,8 +487,8 @@ const TerminologyModule = createDefaultTerminologyModule({
 });
 ```
 
-Or point the loader at a dedicated FHIR endpoint, custom `fetchFn`, or custom loader
-function:
+Or point the loader at a dedicated FHIR endpoint, custom `fetchFn` (default: the global
+`fetchFn`), or custom loader function:
 
 ```js
 const TerminologyModule = createDefaultTerminologyModule({

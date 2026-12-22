@@ -256,6 +256,7 @@ export interface FhirProviderConfig {
   version?: string;
   maxResults?: number;
   auth?: FhirAuthConfig;
+  /** Takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`. */
   fetchFn?: typeof fetch;
   headers?: Record<string, string>;
   requestTimeoutMs?: number;
@@ -338,6 +339,7 @@ export interface PackageAutoDiscoveryConfig {
 
 export interface LoaderConfig {
   fhirBaseUrl?: string;
+  /** Takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`. */
   fetchFn?: typeof fetch;
   /**
    * Replaces how the loader creates a provider for a code system. The default
@@ -380,6 +382,7 @@ export interface SnomedProviderConfig {
   expandParameters?: Record<string, string>;
   lookupParameters?: Record<string, string>;
   displayName?: string;
+  /** Takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`. */
   fetchFn?: typeof fetch;
   /**
    * Snowstorm edition branch, without the `/concepts` path, for example
@@ -425,6 +428,13 @@ export interface TerminologyPropertiesPanelConfig {
 export interface DefaultTerminologyConfig {
   serverConfig?: ServerConfig;
   snomedConfig?: SnomedProviderConfig;
+  /**
+   * Shared `fetch` wrapper for every request of the providers built from this
+   * configuration (SNOMED CT, built-in and additional FHIR providers, FHIR
+   * fallbacks of package providers) and of the dynamic loader. A `fetchFn` set
+   * on one of them takes precedence; ready-made provider instances are not
+   * changed.
+   */
   fetchFn?: typeof fetch;
   enableSnomed?: boolean;
   enableFhirDefaults?: boolean;
@@ -727,6 +737,7 @@ export declare function createDefaultServerConfig(
 ): ServerConfig;
 export declare function createDefaultFhirProviderConfigs(config?: {
   fhirBaseUrl?: string;
+  /** Applied to every configuration without its own `fetchFn`; instances are not changed. */
   fetchFn?: typeof fetch;
   fhirProviderOverrides?: Array<Partial<FhirProviderConfig> & { id: string }>;
   additionalFhirProviders?: Array<TerminologyProvider | FhirProviderConfig>;
