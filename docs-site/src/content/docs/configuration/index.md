@@ -325,6 +325,7 @@ export default defineConfig({
   resolve: {
     alias: {
       'dvmd.kdl.r4/CodeSystem-kdl-2026-0-0.json': emptyCodeSystem,
+      'dvmd.kdl.r4/codesystem-kdl.xml.json': emptyCodeSystem, // 1.0.0-rc.1 and 1.0.0-rc.2
       'de.ihe-d.terminology/CodeSystem-IHEXDSclassCode.json': emptyCodeSystem,
       'de.ihe-d.terminology/CodeSystem-IHEXDStypeCode.json': emptyCodeSystem
     }
@@ -332,8 +333,12 @@ export default defineConfig({
 });
 ```
 
+The KDL file has two keys because `1.0.0-rc.1` and `1.0.0-rc.2` import an older KDL release under
+another file name. An alias that matches nothing has no effect.
+
 With webpack, use the same keys with a trailing `$` in `resolve.alias`. With esbuild, use the same
-keys in `alias` and `'./empty-code-system.json'` as the value.
+keys in `alias` and `'./empty-code-system.json'` as the value. With Rollup, pass the same keys as
+`entries` to `@rollup/plugin-alias`.
 
 The application then starts without the providers `ihe-xds-class`, `ihe-xds-type` and `kdl`. The
 console reports for each file that the package "has no CodeSystem resources with embedded
