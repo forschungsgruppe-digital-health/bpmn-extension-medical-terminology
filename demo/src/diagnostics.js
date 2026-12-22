@@ -29,7 +29,10 @@ export const DIAGNOSTICS_CONFIG = Object.freeze({
     toast: false,
     counter: false
   },
-  findingsList: { collapsible: true, collapsed: false }
+  findingsList: { collapsible: true, collapsed: false },
+
+  // The top right corner of a shape holds the MT badge.
+  markers: { corner: 'bottom-left' }
 });
 
 export const diagnosticsModules = [
