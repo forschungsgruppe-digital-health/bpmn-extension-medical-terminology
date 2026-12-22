@@ -260,9 +260,11 @@ export class FhirTerminologyAdapter {
    * input parameter, or the `Accept-Language` header with the `'header'`
    * strategy.
    *
-   * The `inactive` property is requested in addition to any `property` in
-   * `lookupParameters`. `active` is `undefined` when the server does not report
-   * it, for example because the code system does not define it.
+   * The `inactive` and `version` properties are requested in addition to any
+   * `property` in `lookupParameters`: once a request names a property, some
+   * servers leave out the release unless it is requested too. `active` is
+   * `undefined` when the server does not report the status, for example because
+   * the code system does not define it.
    *
    * @param {string} code
    * @returns {Promise<Concept | null>} `null` for every HTTP 404, which servers
@@ -291,8 +293,10 @@ export class FhirTerminologyAdapter {
       }
     });
 
-    if (!url.searchParams.getAll('property').includes('inactive')) {
-      url.searchParams.append('property', 'inactive');
+    for (const property of ['inactive', 'version']) {
+      if (!url.searchParams.getAll('property').includes(property)) {
+        url.searchParams.append('property', property);
+      }
     }
 
     const request = createRequestSignal(undefined, this._requestTimeoutMs);

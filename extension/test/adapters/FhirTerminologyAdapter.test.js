@@ -903,14 +903,38 @@ describe('FhirTerminologyAdapter', () => {
       });
 
       it.each([
-        ['on its own by default', undefined, ['inactive']],
-        ['next to a configured property', { property: 'STATUS' }, ['STATUS', 'inactive']],
-        ['only once', { property: 'inactive' }, ['inactive']]
-      ])('requests the inactive property %s', async (_label, lookupParameters, expected) => {
+        ['by default', undefined, ['inactive', 'version']],
+        ['next to a configured property', { property: 'STATUS' }, ['STATUS', 'inactive', 'version']],
+        ['only once', { property: 'inactive' }, ['inactive', 'version']]
+      ])('requests the inactive and version properties %s', async (_label, lookupParameters, expected) => {
         const { fetchFn, concept } = lookup({ resourceType: 'Parameters' }, lookupParameters);
         await concept;
 
         expect(new URL(fetchFn.mock.calls[0][0]).searchParams.getAll('property')).toEqual(expected);
+      });
+
+      it('keeps the release of a server that returns only requested properties', async () => {
+        const adapter = new FhirTerminologyAdapter({
+          baseUrl: BASE_URL,
+          systemUri: SYSTEM_URI,
+          fetchFn: async url => {
+            const requested = new URL(url).searchParams.getAll('property');
+            const all = requested.length === 0;
+
+            return {
+              ok: true,
+              status: 200,
+              json: async () => ({
+                resourceType: 'Parameters',
+                parameter: all || requested.includes('version')
+                  ? [{ name: 'version', valueString: '2026' }]
+                  : []
+              })
+            };
+          }
+        });
+
+        await expect(adapter.lookup('X1')).resolves.toMatchObject({ version: '2026' });
       });
 
       it.each([
