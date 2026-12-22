@@ -470,10 +470,26 @@ export interface TerminologyServicesConfig {
   loaderConfig?: false | LoaderConfig;
 }
 
+/**
+ * Global switch for BPMN text annotations generated from terminology data.
+ * Get it with `modeler.get('terminologyCommentVisibility')`. The `eventBus`
+ * fires `terminology.comments.changed` with `{ visible }` when it changes.
+ */
+export interface TerminologyCommentVisibility {
+  /** Whether the switch is on. It is off until comments are generated or imported. */
+  isVisible(): boolean;
+  /**
+   * Generate the comments, or remove them and give back the space inserted for
+   * them. This is one undo step. If it fails, the diagram and the switch stay
+   * as they were and the error is thrown.
+   */
+  setVisible(visible: boolean): void;
+}
+
 export interface TerminologyBadgeModuleDefinition {
   __init__: string[];
   terminologyBadgeRenderer: [string, unknown];
-  terminologyCommentVisibility: [string, unknown];
+  terminologyCommentVisibility: [string, new (...args: any[]) => TerminologyCommentVisibility];
 }
 
 export interface TerminologyModuleDefinition {
