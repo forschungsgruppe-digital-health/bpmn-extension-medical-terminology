@@ -146,10 +146,13 @@
     </div>
   </aside>
 
-  <!-- The modeler, the properties panel and the sample diagrams are not
-       translated; lang="en" keeps them English for screen readers in DE mode. -->
+  <!-- The modeler, the properties panel, the findings list and the sample diagrams
+       are not translated; lang="en" keeps them English for screen readers in DE mode. -->
   <main class="app-main" lang="en">
-    <div id="canvas" class="app-canvas"></div>
+    <div class="app-editor">
+      <div id="canvas" class="app-canvas"></div>
+      <div id="findings" class="app-findings" hidden></div>
+    </div>
     <div id="properties" class="app-properties"></div>
   </main>
 

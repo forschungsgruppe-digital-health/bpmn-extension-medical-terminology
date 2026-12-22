@@ -48,6 +48,19 @@ describe('demo Vite configuration', () => {
     expect(findPackageRoot(moduleIds[1])).toBeNull();
   });
 
+  it('lists bpm-plus-diagnostics with the licence text from its package', () => {
+    const name = '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+    const { version } = JSON.parse(readFileSync(resolve(NODE_MODULES, name, 'package.json'), 'utf8'));
+    const section = packageSection(renderThirdPartyLicenses([
+      resolve(NODE_MODULES, name, 'src/core/index.js'),
+      resolve(NODE_MODULES, name, 'src/canvas/canvas.css')
+    ]), name);
+
+    expect(section).toContain(`${name}@${version}\nLicense: MIT\n`);
+    expect(section).toContain('Permission is hereby granted, free of charge');
+    expect(section).not.toContain('No licence file');
+  });
+
   it('answers the licence file path on the development server instead of the demo page', () => {
     for (const base of [ '/', '/bpmn-extension-medical-terminology/demo/' ]) {
       const plugin = createDemoViteConfig({ BASE_PATH: base }).plugins[0];

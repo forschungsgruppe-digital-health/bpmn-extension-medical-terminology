@@ -8,14 +8,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LICENSE_NOTICE_ACK_KEY } from '../../../demo/src/license-notice.js';
 import { LIVE_SEARCH_CONSENT_KEY } from '../../../demo/src/live-search.js';
 import { SNOMED_DECLARATION_KEY } from '../../../demo/src/snomed-unlock.js';
+import { TERMINOLOGY_ERROR_EVENT } from '../../src/index.js';
 
 const activeRegistryRef = vi.hoisted(() => ({ current: null }));
+const activeInjectorRef = vi.hoisted(() => ({ current: null }));
 
-function captureTerminologyRegistry(terminologyRegistry) {
+function captureTerminologyRegistry(terminologyRegistry, injector) {
   activeRegistryRef.current = terminologyRegistry;
+  activeInjectorRef.current = injector;
   return {};
 }
-captureTerminologyRegistry.$inject = [ 'terminologyRegistry' ];
+captureTerminologyRegistry.$inject = [ 'terminologyRegistry', 'injector' ];
 
 // Upstream bpmn.io packages use extensionless/directory ESM imports that need a
 // bundler; shim only those two peer imports so demo/src/app.js and the entire
@@ -117,6 +120,8 @@ beforeEach(() => {
 
 afterEach(() => {
   activeRegistryRef.current = null;
+  activeInjectorRef.current = null;
+  vi.doUnmock('../../../demo/src/demo-config.js');
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   window.sessionStorage.clear();
@@ -296,5 +301,59 @@ describe('demo/src/app.js runtime integration', () => {
 
     expect(document.getElementById('btn-live-search-open').hidden).toBe(true);
     expect(document.querySelector('.demo-notice__text[data-server-mode="configured"]').hidden).toBe(false);
+  });
+
+  it('shows panel errors and terminology failures as findings below the canvas', async () => {
+    await bootDemoApp();
+    expect(console.error).not.toHaveBeenCalled();
+
+    const findings = document.getElementById('findings');
+    const rows = () => [ ...findings.querySelectorAll('tbody tr') ].map(row => row.textContent);
+    expect(findings.hidden).toBe(false);
+    expect(findings.closest('[lang]').getAttribute('lang')).toBe('en');
+    expect(rows()).toEqual([]);
+
+    const eventBus = activeInjectorRef.current.get('eventBus');
+    const task = activeInjectorRef.current.get('elementRegistry').get('Task_Staging');
+    activeInjectorRef.current.get('selection').select(task);
+
+    // An error the extension reports to the panel: marker at the element and row.
+    eventBus.fire('propertiesPanel.setErrors', { errors: { 'annotation-id': 'Synthetic ID error' } });
+    expect(rows()).toEqual([ expect.stringMatching(/Synthetic ID error.*Perform TNM Staging/) ]);
+    expect(document.querySelectorAll('#canvas .bpd-marker--error')).toHaveLength(1);
+    eventBus.fire('propertiesPanel.setErrors', { errors: {} });
+    expect(rows()).toEqual([]);
+    expect(document.querySelectorAll('#canvas .bpd-marker')).toHaveLength(0);
+
+    // A failed terminology request: a row for the application, dismissible.
+    eventBus.fire(TERMINOLOGY_ERROR_EVENT, {
+      element: task,
+      error: Object.assign(new Error('Synthetic failure'), { kind: 'network', host: 'tx.example.test' }),
+      operation: 'search',
+      providerId: 'loinc'
+    });
+    expect(rows()).toEqual([ expect.stringMatching(/tx\.example\.test could not be reached.*Application.*checked at/) ]);
+    fireEvent.click(findings.querySelector('.bpd-list__action'));
+    expect(rows()).toEqual([]);
+
+    // The page lowers the list while it is collapsed.
+    const toggle = findings.querySelector('.bpd-list__toggle');
+    fireEvent.click(toggle);
+    expect(findings.classList.contains('app-findings--collapsed')).toBe(true);
+    fireEvent.click(toggle);
+    expect(findings.classList.contains('app-findings--collapsed')).toBe(false);
+  });
+
+  it('runs without the findings display when showDiagnostics is off', async () => {
+    vi.doMock('../../../demo/src/demo-config.js', async importOriginal => {
+      const { DEMO_FEATURES } = await importOriginal();
+      return { DEMO_FEATURES: { ...DEMO_FEATURES, showDiagnostics: false } };
+    });
+    await bootDemoApp();
+
+    expect(console.error).not.toHaveBeenCalled();
+    expect(document.getElementById('findings').hidden).toBe(true);
+    expect(document.getElementById('findings').childElementCount).toBe(0);
+    expect(activeInjectorRef.current.get('bpmPlusDiagnostics', false)).toBeFalsy();
   });
 });
