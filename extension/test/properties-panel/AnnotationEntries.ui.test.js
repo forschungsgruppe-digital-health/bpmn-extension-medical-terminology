@@ -227,6 +227,32 @@ describe('terminology properties panel UI', () => {
     expect(visibility.setVisible).toHaveBeenCalledWith(true);
   });
 
+  it('reports a failed comment switch and shows the actual state again', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = new Error('synthetic failure');
+    const element = {};
+    const eventBus = { on: vi.fn(), off: vi.fn(), fire: vi.fn() };
+    serviceState.current = {
+      translate: (text) => text,
+      eventBus,
+      terminologyCommentVisibility: {
+        isVisible: () => false,
+        setVisible: () => {
+          throw error;
+        }
+      }
+    };
+    render(h(ShowAsCommentEntry, { element }));
+
+    fireEvent.click(screen.getByRole('checkbox'));
+
+    expect(screen.getByRole('checkbox').checked).toBe(false);
+    expect(eventBus.fire).toHaveBeenCalledWith('medicalTerminology.error', {
+      element, error, operation: 'toggleComments'
+    });
+    vi.restoreAllMocks();
+  });
+
   it('presents the global MT badge switch with the standard inline panel layout and syncs with events', async () => {
     let visible = true;
     const listeners = new Set();
