@@ -161,8 +161,8 @@ only as XML comments, which do not survive an import (see
 - **KDL:** Copyright 2013–2018 DMI GmbH & Co. KG; since 2018 DVMD e.V. GPL-3.0-or-later; the
   KDL is provided without any warranty.
 
-:::note[ATC default changed to ATC-GM]
-The built-in `atc` provider now uses the German ATC-GM published by BfArM instead of the WHO ATC
+:::note[ATC default changed to ATC-GM in 0.12.0 and 1.0.0-rc.3]
+The built-in `atc` provider uses the German ATC-GM published by BfArM instead of the WHO ATC
 (`http://www.whocc.no/atc`). This is a breaking change for new codings, which carry the ATC-GM
 system URI. Codings already stored with the WHO system remain valid data; for them, and if you
 configure WHO ATC yourself, the terms of the WHO Collaborating Centre for Drug Statistics

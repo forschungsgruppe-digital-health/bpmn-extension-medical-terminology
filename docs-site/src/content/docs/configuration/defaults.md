@@ -55,10 +55,10 @@ searches return active concepts only; `snomedConfig.expandParameters` is merged 
 The Snowstorm transport has no default branch: without `snomedConfig.branch` it stays
 disabled, because `MAIN` holds the International Edition.
 
-:::caution[Breaking change: Snowstorm needs a branch]
-Earlier releases defaulted to `branch: 'MAIN'`. A `transport: 'snowstorm'` configuration without
-`snomedConfig.branch` now leaves SNOMED CT disabled; add the branch of the edition your licence
-covers, for example `'MAIN/SNOMEDCT-DE'`.
+:::caution[Breaking change in 0.12.0 and 1.0.0-rc.3: Snowstorm needs a branch]
+Older versions, including 1.0.0-rc.1 and 1.0.0-rc.2, defaulted to `branch: 'MAIN'`. Since then a
+`transport: 'snowstorm'` configuration without `snomedConfig.branch` leaves SNOMED CT disabled; add
+the branch of the edition your licence covers, for example `'MAIN/SNOMEDCT-DE'`.
 :::
 
 ## FHIR-backed code systems
@@ -81,9 +81,10 @@ because a hard-coded year stops working once a server drops that release. To pin
 `loinc` shows only codes that match the `codePattern` `^\d{1,7}-\d$`; set
 `fhirProviderOverrides: [{ id: 'loinc', codePattern: null }]` to show every code the value set
 expands.
-This default is new: earlier releases also offered LOINC Parts and Answers.
+This filter is new in 0.12.0 and 1.0.0-rc.3; older versions, including 1.0.0-rc.1 and 1.0.0-rc.2,
+also offered LOINC Parts and Answers.
 
-:::caution[Breaking change: ATC is ATC-GM]
+:::caution[Breaking change in 0.12.0 and 1.0.0-rc.3: ATC is ATC-GM]
 The `atc` provider uses the BfArM ATC-GM, `http://fhir.de/CodeSystem/bfarm/atc` with the value set
 `http://fhir.de/ValueSet/bfarm/atc`, instead of the WHO ATC (`http://www.whocc.no/atc`). New codings
 carry the ATC-GM system URI; existing codings with the WHO ATC system URI remain valid data.
@@ -136,7 +137,8 @@ with no arguments. Override them via `createTerminologyPropertiesPanelModule(opt
 `serverSearchDebounceMs` and `serverSearchMinLength` apply only to providers that query a
 terminology server (`sourceType: 'api'` or `remoteSearch: true`); see
 [Search throttling](/configuration/terminology-server/#search-throttling).
-Both defaults are new: earlier releases searched from the first character on every keystroke.
+Both options are new in 0.12.0 and 1.0.0-rc.3; older versions, including 1.0.0-rc.1 and 1.0.0-rc.2,
+searched from the first character on every keystroke.
 `serverSearchMinLength: 1` and `serverSearchDebounceMs: 0` restore that behaviour.
 
 Default `targetTypes`:

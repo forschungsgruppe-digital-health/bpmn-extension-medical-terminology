@@ -207,7 +207,8 @@ Several parts of the site are generated rather than written by hand:
   two it *is* committed, and `npm run docs:defaults:check` — part of `npm run check:conformance` —
   fails the build when the page and the code disagree.
 - **`src/content/docs/version-matrix.md`** is generated from the published-version snapshot and
-  release tags. After publishing, fetch all tags and run
+  release tags. After publishing (for a release candidate: after its npm stage is approved), fetch
+  all tags and run
   `node tools/generate-version-matrix.mjs --refresh` with `curl` and `gh` authenticated with
   `read:packages`; commit both the snapshot and the matrix. The refresh includes only public
   packages and stable or release-candidate versions. Normal builds use the snapshot without
@@ -293,7 +294,8 @@ Releases are automated, and the automation is split in two on purpose.
    succeeds, open a pull request with **base `dev` and head `main`** and merge it with a
    **merge commit** (never squash or rebase, so `release-please` keeps shared ancestry). Then
    fetch all tags and refresh the published-version snapshot (`docs-site/published-versions.json`
-   and `docs-site/src/content/docs/version-matrix.md`):
+   and `docs-site/src/content/docs/version-matrix.md`). A release candidate appears in the snapshot
+   only after a maintainer has approved its npm stage, so refresh once more after the approval:
 
    ```bash
    git fetch --tags

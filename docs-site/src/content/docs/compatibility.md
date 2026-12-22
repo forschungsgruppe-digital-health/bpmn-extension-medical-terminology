@@ -28,6 +28,29 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@
 Keep the `@rc` tag. No stable version is published on npm, and without a tag npm installs
 `0.0.0-stage`, an empty placeholder without any code.
 
+:::caution[Check which version you installed]
+This site describes the current state of the `main` branch. The `rc` tag moves only after a
+maintainer has approved a candidate on npm, so `@rc` can install an older one. Compare the output
+of this command with the [version matrix](/version-matrix/):
+
+```bash
+npm ls @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+```
+
+The version numbers do not follow the release order, which was `1.0.0-rc.1`, `0.10.0`,
+`1.0.0-rc.2`, `0.11.0`, `0.12.0`, `1.0.0-rc.3`. **`1.0.0-rc.1` and `1.0.0-rc.2` are therefore older
+than `0.12.0`** and differ from this documentation:
+
+- They preconfigure the public FHIR server `https://r4.ontoserver.csiro.au/fhir`, so searches are
+  sent there unless you configure another server or turn the server providers off.
+- Snowstorm defaults to the branch `MAIN`, and `atc` is the WHO ATC (`http://www.whocc.no/atc`).
+- `showBadges`, `serverSearchDebounceMs`, `serverSearchMinLength` and `codePattern` do not exist.
+
+They do not contain the changes that this documentation marks with "0.12.0 and 1.0.0-rc.3".
+[`CHANGELOG.md`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/extension/CHANGELOG.md)
+lists all changes.
+:::
+
 With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
 `@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass
 `--legacy-peer-deps` or pin different versions in your host application. For a complete working
@@ -35,6 +58,17 @@ Vite setup, see the repository's demo application in
 [`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
 and
 [`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
+
+### Tagged versions that are not on npm
+
+A release tag without a row in the [version matrix](/version-matrix/) can be packed from its source.
+The package has no build step:
+
+```bash
+git clone --depth 1 --branch terminology-v1.0.0-rc.3 https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology.git
+npm pack ./bpmn-extension-medical-terminology/extension
+npm install ./forschungsgruppe-digital-health-bpmn-extension-medical-terminology-1.0.0-rc.3.tgz
+```
 
 ### Stable releases from GitHub Packages
 

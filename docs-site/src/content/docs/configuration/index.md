@@ -355,7 +355,7 @@ provider fail with HTTP 404. Do not pin with `system-version`: value sets that f
 version themselves, such as the BfArM value sets, ignore it, and the server silently answers
 from its current release. See [Pin a release](/configuration/terminology-server/#pin-a-release).
 
-:::caution[Changed: ATC is now ATC-GM]
+:::caution[Changed in 0.12.0 and 1.0.0-rc.3: ATC is ATC-GM]
 The built-in `atc` provider uses the German ATC-GM published by BfArM
 (`http://fhir.de/CodeSystem/bfarm/atc`, value set `http://fhir.de/ValueSet/bfarm/atc`), no longer
 the WHO ATC (`http://www.whocc.no/atc`). New codings therefore carry the ATC-GM system URI.
