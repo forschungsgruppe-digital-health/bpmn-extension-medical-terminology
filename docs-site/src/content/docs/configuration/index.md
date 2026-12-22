@@ -285,9 +285,9 @@ const TerminologyModule = createDefaultTerminologyModule({
 
 For additional installed FHIR packages, see [Terminology packages](/configuration/discovery/).
 
-### Server-only (no bundled packages)
+### Server-only (bundled packages switched off)
 
-Disable the bundled offline presets and automatic package discovery if your application should
+Switch off the bundled offline presets and automatic package discovery if your application should
 query only your configured terminology server:
 
 ```js
@@ -299,6 +299,64 @@ const TerminologyModule = createDefaultTerminologyModule({
   packageAutoDiscovery: false
 });
 ```
+
+:::caution[The bundled data still ships]
+`enablePackageDefaults: false` and `disabledProviderIds` take effect at runtime. The package imports
+the HL7, IHE XDS and KDL JSON statically, so your application bundle still contains all of it.
+:::
+
+### Keep IHE XDS and KDL out of the bundle
+
+To build an application without the content of the IHE XDS and KDL code systems, replace the three
+JSON files the package imports with an empty code system. Create the replacement next to your build
+configuration:
+
+```json title="empty-code-system.json"
+{ "resourceType": "CodeSystem" }
+```
+
+```js title="vite.config.js"
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+
+const emptyCodeSystem = fileURLToPath(new URL('./empty-code-system.json', import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      'dvmd.kdl.r4/CodeSystem-kdl-2026-0-0.json': emptyCodeSystem,
+      'de.ihe-d.terminology/CodeSystem-IHEXDSclassCode.json': emptyCodeSystem,
+      'de.ihe-d.terminology/CodeSystem-IHEXDStypeCode.json': emptyCodeSystem
+    }
+  }
+});
+```
+
+With webpack, use the same keys with a trailing `$` in `resolve.alias`. With esbuild, use the same
+keys in `alias` and `'./empty-code-system.json'` as the value.
+
+The application then starts without the providers `ihe-xds-class`, `ihe-xds-type` and `kdl`. The
+console reports for each file that the package "has no CodeSystem resources with embedded
+concepts". With `enablePackageDefaults: false` these messages do not appear.
+
+Check the result after every build configuration change and every upgrade of this package. The file
+names belong to the pinned dependency versions; if one changes, its alias stops matching without an
+error. These searches must find nothing in your build output (here `dist`):
+
+```bash
+grep -rl "AM050106" dist                             # a KDL code
+grep -rl "Videodaten mit und ohne Tonspuren" dist    # an IHE XDS class definition
+```
+
+What stays in place:
+
+- The names, versions and descriptions of both packages remain in the bundle, because the package
+  also imports their `package.json`.
+- The HL7 terminology remains in the bundle (about 14 MB of JSON).
+- npm still installs both packages into `node_modules`.
+- `terminologyVitePlugin()` and `fdh-terminology-discover` with automatic discovery add the IHE XDS
+  and KDL files again. Select your packages explicitly instead; see
+  [Terminology packages](/configuration/discovery/).
 
 ## Enable, disable, or override providers
 

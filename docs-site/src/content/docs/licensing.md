@@ -70,6 +70,11 @@ any later version, without any warranty. The GPL covers only the KDL content; th
 source code is MIT-licensed. Unmodified source:
 <https://packages.simplifier.net/dvmd.kdl.r4/2026.0.0>.
 
+**Building without IHE XDS and KDL.** Switching the providers off with `disabledProviderIds` or
+`enablePackageDefaults: false` leaves their content in the bundle. See
+[Keep IHE XDS and KDL out of the bundle](/configuration/#keep-ihe-xds-and-kdl-out-of-the-bundle)
+for the build configuration that removes it.
+
 ### Publisher copyright and trademark notices
 
 Applications that use these terminologies must show the publishers' notices. The package's
