@@ -256,6 +256,58 @@ describe('shared fetchFn', () => {
     ]));
   });
 
+  it('hands the auth of a provider to the shared fetchFn, which decides what is sent', async () => {
+    const server = createFetch();
+    const search = async fetchFn => {
+      await createDefaultTerminologyServices({
+        ...ISOLATED,
+        fhirProviders: [ createFhirConfig('own-auth', {
+          auth: { type: 'Bearer', token: 'synthetic-own' }
+        }) ],
+        fetchFn
+      }).terminologyRegistry.search('synthetic', 'own-auth');
+
+      return server.mock.lastCall[1].headers.Authorization;
+    };
+
+    // The documented wrapper: the token is a default below `init.headers`.
+    await expect(search((url, init = {}) => server(url, {
+      ...init,
+      headers: { Authorization: SHARED_HEADER, ...init.headers }
+    }))).resolves.toBe('Bearer synthetic-own');
+    await expect(search(createTokenFetch(server))).resolves.toBe(SHARED_HEADER);
+  });
+
+  it.each([ 'fhir', 'snowstorm' ])('accepts the plain browser fetch as fetchFn (%s)', async transport => {
+    const requests = [];
+    // Browsers throw "Illegal invocation" unless `this` is undefined or the window.
+    const browserFetch = async function(url) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError('Illegal invocation');
+      }
+
+      requests.push(new URL(url).hostname);
+      return createFhirResponse(url);
+    };
+    const { terminologyRegistry } = createDefaultTerminologyServices({
+      ...ISOLATED,
+      enableSnomed: true,
+      snomedConfig: {
+        transport,
+        baseUrl: 'https://snomed.example.test/api',
+        edition: '11000274103',
+        branch: 'MAIN/SNOMEDCT-DE'
+      },
+      fhirProviders: [ createFhirConfig('extra') ],
+      fetchFn: browserFetch
+    });
+
+    await terminologyRegistry.search('synthetic', 'snomed-ct');
+    await terminologyRegistry.search('synthetic', 'extra');
+
+    expect(requests).toEqual([ 'snomed.example.test', 'extra.example.test' ]);
+  });
+
   it('adds no fetchFn to any configuration when none is given', () => {
     const extra = createFhirConfig('extra');
     const packageConfig = createPackageConfig('hybrid');

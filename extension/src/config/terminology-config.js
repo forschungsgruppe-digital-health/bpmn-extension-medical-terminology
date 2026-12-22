@@ -132,8 +132,8 @@ function mergeById(defaultConfigs, overrides) {
 }
 
 /**
- * Give a FHIR provider configuration the shared `fetchFn` unless it brings its
- * own. Returns a copy: the configuration belongs to the caller. A provider
+ * Give a FHIR provider or loader configuration the shared `fetchFn` unless it
+ * brings its own. Returns a copy: the configuration belongs to the caller. A provider
  * instance is returned as is, because it was built with its own transport.
  */
 function withSharedFetchFn(providerOrConfig, fetchFn) {
