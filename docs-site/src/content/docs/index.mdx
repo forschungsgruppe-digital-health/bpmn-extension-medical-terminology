@@ -119,8 +119,9 @@ const modeler = new BpmnModeler({
 });
 ```
 
-`createDefaultTerminologyModule()` supplies the searchable providers and automatically enables
-`MT` badges and generated BPMN comments. Without further options it offers only the bundled
+`createDefaultTerminologyModule()` supplies the searchable providers, shows `MT` badges, and
+provides the [switch for generated BPMN comments](/properties-panel/#generated-comments), which
+is off at first. Without further options, the module offers only the bundled
 code systems; to add SNOMED CT, LOINC, ICD-10-GM, OPS, or ATC, follow
 [Connecting a terminology server](/configuration/terminology-server/). See
 [Properties panel](/properties-panel/) and [Configuration](/configuration/) for the other

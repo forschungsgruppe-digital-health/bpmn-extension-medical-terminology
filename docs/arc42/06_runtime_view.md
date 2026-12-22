@@ -74,7 +74,8 @@ user enables **Show terminology as BPMN comments**, the comment visibility
 service creates linked `bpmn:TextAnnotation` and `bpmn:Association` elements.
 The annotation carries `mt:GeneratedComment` so the service can recognize it;
 comment text is regenerated from the ordered `mt:` annotation data when it
-changes. The preview has no line-count limit and is capped at 350 diagram units
+changes. Space inserted for comments is recorded for the session and removed
+again when the switch is turned off. The preview has no line-count limit and is capped at 350 diagram units
 wide. The complete clinical data remains in `mt:`.
 
 ## Scenario 4 — Serialize and check a roundtrip
