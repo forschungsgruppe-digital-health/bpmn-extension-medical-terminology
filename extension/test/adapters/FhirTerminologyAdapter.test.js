@@ -449,6 +449,84 @@ describe('FhirTerminologyAdapter', () => {
       expect(result.items[0].version).toBe('2026');
     });
 
+    describe('value set with several code systems', () => {
+      const OTHER_URI = 'http://example.test/CodeSystem/other';
+      const VALUE_SET_URI = 'http://example.test/fhir/mixed';
+
+      async function searchMixed(contains, parameter) {
+        const adapter = new FhirTerminologyAdapter({
+          baseUrl: BASE_URL,
+          systemUri: SYSTEM_URI,
+          valueSetUri: VALUE_SET_URI,
+          fetchFn: createMockFetch({ expansion: { parameter, contains } })
+        });
+        const { items } = await adapter.search({ term: 'synthetic', limit: 10, offset: 0 });
+
+        return items.map(({ code, system, version }) => ({ code, system, version }));
+      }
+
+      it('gives each hit the release of its own code system only', async () => {
+        await expect(searchMixed([
+          { code: 'OWN', system: SYSTEM_URI },
+          { code: 'OTHER', system: OTHER_URI },
+          { code: 'UNNAMED', system: 'http://example.test/CodeSystem/unnamed' },
+          { code: 'STATED', system: OTHER_URI, version: '1.0' }
+        ], [
+          { name: 'version', valueUri: `${OTHER_URI}|9.9` },
+          { name: 'used-codesystem', valueUri: `${OTHER_URI}|9.9` },
+          { name: 'used-codesystem', valueUri: `${SYSTEM_URI}|2026` }
+        ])).resolves.toEqual([
+          { code: 'OWN', system: SYSTEM_URI, version: '2026' },
+          { code: 'OTHER', system: OTHER_URI, version: '9.9' },
+          { code: 'UNNAMED', system: 'http://example.test/CodeSystem/unnamed', version: undefined },
+          { code: 'STATED', system: OTHER_URI, version: '1.0' }
+        ]);
+      });
+
+      it('finds the release in version parameters that name the code system', async () => {
+        await expect(searchMixed([
+          { code: 'OWN', system: SYSTEM_URI },
+          { code: 'OTHER', system: OTHER_URI }
+        ], [
+          { name: 'version', valueUri: `${OTHER_URI}|9.9` },
+          { name: 'version', valueUri: `${SYSTEM_URI}|2026` }
+        ])).resolves.toEqual([
+          { code: 'OWN', system: SYSTEM_URI, version: '2026' },
+          { code: 'OTHER', system: OTHER_URI, version: '9.9' }
+        ]);
+      });
+
+      it('does not give a hit of its own code system the release of another one', async () => {
+        await expect(searchMixed(
+          [{ code: 'OWN', system: SYSTEM_URI }],
+          [{ name: 'used-codesystem', valueUri: `${OTHER_URI}|9.9` }]
+        )).resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: undefined }]);
+      });
+
+      it('applies a version without a code system to its own code system only', async () => {
+        await expect(searchMixed([
+          { code: 'OWN', system: SYSTEM_URI },
+          { code: 'OTHER', system: OTHER_URI }
+        ], [{ name: 'version', valueString: '2026' }])).resolves.toEqual([
+          { code: 'OWN', system: SYSTEM_URI, version: '2026' },
+          { code: 'OTHER', system: OTHER_URI, version: undefined }
+        ]);
+      });
+
+      it.each([
+        ['no system', undefined],
+        ['an empty system', ''],
+        ['the requested value set', VALUE_SET_URI],
+        ['a ValueSet URI', 'http://example.test/ValueSet/part'],
+        ['an implicit value set', `${OTHER_URI}?fhir_vs`]
+      ])('uses its own code system when the server sends %s', async (_label, system) => {
+        await expect(searchMixed(
+          [{ code: 'OWN', system }],
+          [{ name: 'used-codesystem', valueUri: `${SYSTEM_URI}|2026` }]
+        )).resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: '2026' }]);
+      });
+    });
+
     it('should strip trailing slash from baseUrl', async () => {
       const mockFetch = createMockFetch({ expansion: { contains: [] } });
       const adapter = new FhirTerminologyAdapter({

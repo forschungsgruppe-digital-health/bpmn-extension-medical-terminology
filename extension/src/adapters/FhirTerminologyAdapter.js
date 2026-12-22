@@ -142,6 +142,11 @@ export class FhirTerminologyAdapter {
    * {@link FhirValueSetExpansionContains} which we map to our internal
    * {@link Concept} type.
    *
+   * Each hit keeps the code system the server reports for it. The configured
+   * `systemUri` is used only when the server sends no system or names a value
+   * set instead. A hit gets a release from the expansion parameters only when
+   * they report it for its own code system.
+   *
    * @param {{ term: string, limit: number, offset: number, signal?: AbortSignal }} params
    * @returns {Promise<{ items: Concept[], total?: number }>}
    */
@@ -228,18 +233,16 @@ export class FhirTerminologyAdapter {
       throw createDataError(url);
     }
 
-    const expansionVersion = getExpansionVersion(data.expansion, this._systemUri);
-
     try {
       return {
         items: expansionContains.map(c => {
           const concept = this._mapExpandContainsToConcept(c, resolvedLanguage);
+          const version = concept.version || getExpansionVersion(data.expansion, concept.system, {
+            isProviderSystem: concept.system === this._systemUri,
+            isAssumedSystem: concept.system !== c.system
+          });
 
-          if (concept.version || !expansionVersion) {
-            return concept;
-          }
-
-          return { ...concept, version: expansionVersion };
+          return { ...concept, version };
         }),
         total
       };
@@ -340,7 +343,9 @@ export class FhirTerminologyAdapter {
     return {
       code: entry.code || '',
       display: entry.display || designation || entry.code || '',
-      system: entry.system || this._systemUri,
+      system: !entry.system || isValueSetUri(entry.system, this._valueSetUri)
+        ? this._systemUri
+        : entry.system,
       version: entry.version,
       active: !entry.inactive
     };
@@ -447,42 +452,55 @@ function getImplicitValueSetUri(systemUri) {
   return isValueSet ? systemUri : `${systemUri}?fhir_vs`;
 }
 
+/**
+ * Whether a server put a value set where the code system of a hit belongs.
+ *
+ * @param {string} uri
+ * @param {string | null} requestedValueSetUri
+ * @returns {boolean}
+ */
+function isValueSetUri(uri, requestedValueSetUri) {
+  return uri === requestedValueSetUri || uri.includes('/ValueSet/') || uri.includes('?fhir_vs');
+}
+
 function getParameterCanonical(parameter) {
   return parameter?.valueUri
     || parameter?.valueCanonical
     || parameter?.valueString;
 }
 
+const EXPANSION_VERSION_PARAMETERS = ['used-codesystem', 'version', 'system-version'];
+
 /**
- * Release of the code system the server used for an expansion.
+ * Release the server used for the code system of one hit.
  *
- * Prefers the `used-codesystem` parameter for the provider's own code system,
- * so a value set that draws on several code systems cannot attach another
- * system's release. Otherwise the first `version`, `system-version` or
- * `used-codesystem` parameter is used. A plain `version` value is the release
- * itself; a `used-codesystem` or `system-version` canonical without a
- * `|version` part reports no release, so it yields no version.
+ * Only a `used-codesystem`, `version` or `system-version` parameter that names
+ * the code system counts, `used-codesystem` first, so a value set that draws
+ * on several code systems cannot attach another system's release. A plain
+ * `version` value names no code system and counts for the provider's own one.
+ * When the server did not name the code system of the hit, the first parameter
+ * is used as a last resort. A canonical without a `|version` part reports no
+ * release, so it yields no version.
  *
  * @param {fhir4.ValueSetExpansion | undefined} expansion
- * @param {string} [systemUri]
+ * @param {string} systemUri - Code system of the hit.
+ * @param {{ isProviderSystem: boolean, isAssumedSystem: boolean }} options
  * @returns {string | undefined}
  */
-function getExpansionVersion(expansion, systemUri) {
-  const parameters = Array.isArray(expansion?.parameter) ? expansion.parameter : [];
-  const ownUsedCodeSystem = systemUri
-    ? parameters.find(parameter => {
-      const canonical = getParameterCanonical(parameter);
+function getExpansionVersion(expansion, systemUri, { isProviderSystem, isAssumedSystem }) {
+  const parameters = (Array.isArray(expansion?.parameter) ? expansion.parameter : [])
+    .filter(parameter => EXPANSION_VERSION_PARAMETERS.includes(parameter?.name));
+  const getCanonical = parameter => String(getParameterCanonical(parameter) ?? '');
+  const ownParameters = parameters
+    .filter(parameter => getCanonical(parameter).split('|')[0] === systemUri);
+  const versionParameter = ownParameters.find(parameter => parameter.name === 'used-codesystem')
+    || ownParameters[0]
+    || (isAssumedSystem ? parameters[0] : undefined)
+    || (isProviderSystem
+      ? parameters.find(parameter =>
+        parameter.name === 'version' && !getCanonical(parameter).includes('|'))
+      : undefined);
 
-      return parameter?.name === 'used-codesystem'
-        && typeof canonical === 'string'
-        && canonical.split('|')[0] === systemUri;
-    })
-    : undefined;
-  const versionParameter = ownUsedCodeSystem || parameters.find(parameter =>
-    parameter?.name === 'version'
-    || parameter?.name === 'system-version'
-    || parameter?.name === 'used-codesystem'
-  );
   const rawVersion = getParameterCanonical(versionParameter);
 
   if (!rawVersion || typeof rawVersion !== 'string') {

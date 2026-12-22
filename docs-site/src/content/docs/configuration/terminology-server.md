@@ -65,6 +65,11 @@ the server-reported release (`used-codesystem`) in the BPMN XML (never the serve
   display="Einfache Lobektomie und Bilobektomie der Lunge" />
 ```
 
+If your own `valueSetUri` names a value set with several code systems, each coding stores the code
+system the server reports for that concept, not the provider's `systemUri`. It stores a release only
+if the server reports one for that code system; the provider's `version` applies to its own
+`systemUri` only.
+
 ### Pin a release
 
 Default providers follow the server's current release. To pin a specific release (e.g. a billing

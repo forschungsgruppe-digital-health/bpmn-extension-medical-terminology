@@ -98,7 +98,8 @@ export class FhirProvider extends TerminologyProvider {
    * @param {Object} config
    * @param {string} config.id - Provider ID (e.g. 'loinc', 'icd-10-gm')
    * @param {string} config.displayName
-   * @param {string} config.systemUri
+   * @param {string} config.systemUri - CodeSystem URI of the results for which
+   *   the server reports no code system, and the system `lookup` queries
    * @param {string} [config.valueSetUri] - Override URI for $expand (useful for HL7 ValueSets)
    * @param {string} config.baseUrl - FHIR server base URL; a relative URL such as
    *   `/api/terminology` is resolved against the current page
@@ -110,7 +111,8 @@ export class FhirProvider extends TerminologyProvider {
    * @param {Record<string, string>} [config.lookupParameters]
    * @param {RegExp | string | null} [config.codePattern] - Show only search
    *   results whose code matches this pattern, for example `'^\\d{1,7}-\\d$'`
-   *   for LOINC term codes. The filter runs on each page the server returns,
+   *   for LOINC term codes. It applies to the results of every code system in
+   *   the value set. The filter runs on each page the server returns,
    *   so a page may hold fewer than `maxResults` items while `offset` and
    *   `total` stay the server's; `search` then reports in `filteredOut` how
    *   many items of the page it hid. `null` or `''` disables it; `lookup` and
@@ -176,6 +178,11 @@ export class FhirProvider extends TerminologyProvider {
   /**
    * Search matching concepts via FHIR `ValueSet/$expand`.
    *
+   * Each concept keeps the code system the server reports, so a value set with
+   * several code systems returns concepts whose `system` differs from
+   * `systemUri`. The configured `version` is added only to concepts of
+   * `systemUri` for which the server reports none.
+   *
    * @param {string} term - Free-text filter term.
    * @param {import('../core/types.js').SearchOptions} [options] - Pagination and cancellation options.
    * @returns {Promise<import('../core/types.js').SearchResult>}
@@ -207,10 +214,10 @@ export class FhirProvider extends TerminologyProvider {
       ? items.filter(concept => this._codePattern.test(concept.code))
       : items;
 
-    // Ensure the returned concepts use the correct CodeSystem URI (not the ValueSet URI)
+    // A value set can hold several code systems. The adapter keeps the one of
+    // each hit; the configured version says nothing about the other ones.
     concepts.forEach(c => {
-      c.system = this._systemUri;
-      if (!c.version && this._version) {
+      if (!c.version && this._version && c.system === this._systemUri) {
         c.version = this._version;
       }
     });

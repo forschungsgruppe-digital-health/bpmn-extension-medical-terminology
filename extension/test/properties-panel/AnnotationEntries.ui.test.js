@@ -7,6 +7,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { BpmnModdle } from 'bpmn-moddle';
 import { createAnnotationCommandStack } from '../helpers/annotation-command-stack.js';
 import { TerminologyRequestError } from '../../src/core/TerminologyRequestError.js';
+import { TerminologyRegistry } from '../../src/core/TerminologyRegistry.js';
+import { FhirProvider } from '../../src/providers/FhirProvider.js';
+import { StaticProvider } from '../../src/providers/StaticProvider.js';
 
 const serviceState = vi.hoisted(() => ({
   current: {}
@@ -1548,6 +1551,54 @@ describe('terminology properties panel UI', () => {
     const xml = await serializeXml(context.moddle, context.definitions);
 
     expect(xml).toContain('<mt:coding system="http://snomed.info/sct" version="2024-09" code="254292007" display="Tumor staging (tumor staging)"');
+  });
+
+  it('stores hits of a mixed value set with their own code system and version', async () => {
+    const context = await createTestContext({
+      id: 'Task_MixedValueSet',
+      type: 'bpmn:Task',
+      name: 'Mixed Value Set Task'
+    });
+    const terminologyRegistry = new TerminologyRegistry();
+    terminologyRegistry.register(new FhirProvider({
+      id: 'mixed',
+      displayName: 'Mixed value set',
+      systemUri: 'http://snomed.info/sct',
+      valueSetUri: 'https://example.org/fhir/ValueSet/mixed',
+      baseUrl: 'https://terminology.example.test/fhir',
+      version: '2026',
+      fetchFn: vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          resourceType: 'ValueSet',
+          expansion: {
+            contains: [
+              { system: 'http://snomed.info/sct', code: '100001', display: 'Synthetic finding' },
+              { system: 'http://loinc.org', code: '12345-6', display: 'Synthetic observation' }
+            ]
+          }
+        })
+      }))
+    }));
+    // Another provider knows a release of the foreign code system.
+    terminologyRegistry.register(new StaticProvider('loinc', 'LOINC', 'http://loinc.org', [], '2.83'));
+    setServices(context, { terminologyRegistry });
+
+    const annotationView = render(h(AnnotationListEntry, { element: context.element }));
+    await createAnnotation(annotationView.container, {
+      text: 'Synthetic mixed codings',
+      codings: [
+        { providerId: 'mixed', searchTerm: 'Synthetic', resultLabel: 'Synthetic finding' },
+        { providerId: 'mixed', searchTerm: 'Synthetic', resultLabel: 'Synthetic observation' }
+      ]
+    });
+
+    const xml = await serializeXml(context.moddle, context.definitions);
+
+    expect(xml).toContain('<mt:coding system="http://snomed.info/sct" version="2026" code="100001" display="Synthetic finding"');
+    expect(xml).toContain('<mt:coding system="http://loinc.org" code="12345-6" display="Synthetic observation"');
+    expect(annotationView.container.querySelector('.coding-version-warning')).toBeNull();
   });
 
   it('blocks duplicate terminology codes with the same system', async () => {

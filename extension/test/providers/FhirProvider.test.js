@@ -173,6 +173,55 @@ describe('FhirProvider', () => {
       expect(result.concepts[0].system).toBe('http://fhir.de/CodeSystem/bfarm/icd-10-gm');
     });
 
+    describe('value set with several code systems', () => {
+      const MIXED_EXPANSION = {
+        expansion: {
+          total: 3,
+          contains: [
+            { code: '100001', display: 'Synthetic finding', system: 'http://snomed.info/sct' },
+            { code: '12345-6', display: 'Synthetic observation', system: 'http://loinc.org' },
+            { code: '100002', display: 'Synthetic hit without system' }
+          ]
+        }
+      };
+      const createMixedProvider = overrides => createProvider({
+        systemUri: 'http://snomed.info/sct',
+        valueSetUri: 'https://example.org/fhir/ValueSet/mixed',
+        fetchFn: createMockFetch(MIXED_EXPANSION),
+        ...overrides
+      });
+
+      it('keeps the code system of each hit', async () => {
+        const { concepts } = await createMixedProvider().search('synthetic');
+
+        expect(concepts.map(({ code, system }) => [ code, system ])).toEqual([
+          [ '100001', 'http://snomed.info/sct' ],
+          [ '12345-6', 'http://loinc.org' ],
+          [ '100002', 'http://snomed.info/sct' ]
+        ]);
+      });
+
+      it('adds the configured version only to hits of its own code system', async () => {
+        const { concepts } = await createMixedProvider({ version: '2026' }).search('synthetic');
+
+        expect(concepts.map(({ code, version }) => [ code, version ])).toEqual([
+          [ '100001', '2026' ],
+          [ '12345-6', undefined ],
+          [ '100002', '2026' ]
+        ]);
+      });
+
+      it('applies codePattern to the hits of every code system', async () => {
+        const result = await createMixedProvider({ codePattern: '^\\d{1,7}-\\d$' }).search('synthetic');
+
+        expect(result).toMatchObject({
+          concepts: [{ code: '12345-6', system: 'http://loinc.org' }],
+          total: 3,
+          filteredOut: 2
+        });
+      });
+    });
+
     it('should add the configured version when the search response omits one', async () => {
       const fetchFn = createMockFetch({
         expansion: {
