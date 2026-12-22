@@ -40,6 +40,11 @@ source is connected, different licensing duties apply:
 | **KDL** (`dvmd.kdl.r4` 2026.0.0) | Imported from a dependency and searchable offline | [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html), as stated by DVMD e.V. in the KDL 2026 guide (the package manifest declares no licence). If you ship a bundle that contains it, include the GPL text, the DVMD copyright and no-warranty notice, and a pointer to the source |
 | **Custom packages or servers added by the host** | Configured by the integrating application | Access, redistribution, and bundling rights for every added source |
 
+**Older versions.** This page describes 0.12.0 and 1.0.0-rc.3. In older versions, including
+1.0.0-rc.1 and 1.0.0-rc.2, the HL7 bundle still contains SNODENT (166 concepts) and two code systems
+with ADA tooth codes (100 concepts), and the KDL is release 2025.0.1. See
+[Installation](/compatibility/#installation) for how to check your version.
+
 **Excerpts from other standards in HL7 Terminology.** These bundled code systems (all under
 `http://terminology.hl7.org/CodeSystem/`) excerpt or adapt other standards. Each keeps its
 copyright statement unchanged in `CodeSystem.copyright`:

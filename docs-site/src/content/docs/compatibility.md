@@ -43,6 +43,8 @@ than `0.12.0`** and differ from this documentation:
 
 - They preconfigure the public FHIR server `https://r4.ontoserver.csiro.au/fhir`, so searches are
   sent there unless you configure another server or turn the server providers off.
+- Their HL7 bundle still contains SNODENT and the ADA tooth codes, which later versions leave out (see
+  [Licensing and terminology rights](/licensing/)). Their KDL is release 2025.0.1, not 2026.0.0.
 - Snowstorm defaults to the branch `MAIN`, and `atc` is the WHO ATC (`http://www.whocc.no/atc`).
 - `showBadges`, `serverSearchDebounceMs`, `serverSearchMinLength` and `codePattern` do not exist.
 
