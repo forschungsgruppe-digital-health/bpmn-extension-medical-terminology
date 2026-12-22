@@ -8,7 +8,7 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | Area | Current support |
 | --- | --- |
 | Package format | Raw ESM |
-| Application build | Vite, Rollup, webpack, esbuild, or comparable bundler |
+| Application build | Vite, esbuild, Rollup (with plugins), or webpack 5 (needs [one extra rule](#bundlers)) |
 | Node for repository development | Node.js 24 or later |
 | bpmn-js | `>=15` |
 | bpmn-js-properties-panel | `>=5` |
@@ -112,6 +112,55 @@ contains dots (such as `/3.0.1`). If your host application uses Yarn 4, add URL-
 }
 ```
 :::
+
+## Bundlers
+
+The library ships source ESM, so the application's bundler resolves its imports.
+
+| Bundler | Extra configuration for this package |
+| --- | --- |
+| Vite | None |
+| esbuild | None |
+| Rollup | `@rollup/plugin-node-resolve` with `browser: true`, `@rollup/plugin-commonjs` and `@rollup/plugin-json` |
+| webpack 5 | The `fullySpecified` rule below |
+
+All of them also need their usual handling for the CSS files you import. For webpack that is
+`style-loader` and `css-loader`, for example.
+
+### webpack 5
+
+Without an extra rule the build stops with four errors like this one:
+
+```text
+Module not found: Error: Can't resolve '@bpmn-io/properties-panel/preact/hooks'
+BREAKING CHANGE: The request '@bpmn-io/properties-panel/preact/hooks' failed to resolve only
+because it was resolved as fully specified
+```
+
+This package declares `"type": "module"`. webpack 5 therefore requires complete file names in its
+imports, but `@bpmn-io/properties-panel` exposes its Preact hooks only as a directory. Relax the
+check for this package in `webpack.config.js`:
+
+```js title="webpack.config.js"
+module.exports = {
+  module: {
+    rules: [
+      {
+        test: /\.js$/,
+        include: /node_modules[\\/]@forschungsgruppe-digital-health[\\/]bpmn-extension-medical-terminology[\\/]/,
+        resolve: { fullySpecified: false }
+      },
+      {
+        test: /\.css$/,
+        use: [ 'style-loader', 'css-loader' ]
+      }
+    ]
+  }
+};
+```
+
+If your application's own `package.json` also sets `"type": "module"`, webpack applies the same
+check to your code. Write `bpmn-js/lib/Modeler.js` instead of `bpmn-js/lib/Modeler` there.
 
 ## JavaScript and bpmn-js
 
