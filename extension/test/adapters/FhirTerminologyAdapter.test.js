@@ -361,7 +361,7 @@ describe('FhirTerminologyAdapter', () => {
       expect(result.items[0].version).toBe('http://snomed.info/sct/11000274103/version/20260815');
     });
 
-    it('falls back to another system release when its own is not reported', async () => {
+    it('stores no version when only the release of another code system is reported', async () => {
       const mockFetch = createMockFetch({
         expansion: {
           parameter: [
@@ -379,7 +379,7 @@ describe('FhirTerminologyAdapter', () => {
 
       const result = await adapter.search({ term: 'discharge', limit: 10, offset: 0 });
 
-      expect(result.items[0].version).toBe('2.81');
+      expect(result.items[0].version).toBeUndefined();
     });
 
     it('stores no version when used-codesystem names its own system without a release', async () => {
@@ -453,11 +453,11 @@ describe('FhirTerminologyAdapter', () => {
       const OTHER_URI = 'http://example.test/CodeSystem/other';
       const VALUE_SET_URI = 'http://example.test/fhir/mixed';
 
-      async function searchMixed(contains, parameter) {
+      async function searchMixed(contains, parameter, valueSetUri = VALUE_SET_URI) {
         const adapter = new FhirTerminologyAdapter({
           baseUrl: BASE_URL,
           systemUri: SYSTEM_URI,
-          valueSetUri: VALUE_SET_URI,
+          valueSetUri,
           fetchFn: createMockFetch({ expansion: { parameter, contains } })
         });
         const { items } = await adapter.search({ term: 'synthetic', limit: 10, offset: 0 });
@@ -496,11 +496,22 @@ describe('FhirTerminologyAdapter', () => {
         ]);
       });
 
-      it('does not give a hit of its own code system the release of another one', async () => {
-        await expect(searchMixed(
-          [{ code: 'OWN', system: SYSTEM_URI }],
-          [{ name: 'used-codesystem', valueUri: `${OTHER_URI}|9.9` }]
-        )).resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: undefined }]);
+      it.each(['used-codesystem', 'version', 'system-version'])(
+        'reads %s only for the code system it names', async name => {
+          const contains = [{ code: 'OWN', system: SYSTEM_URI }, { code: 'NONE' }];
+          const versions = async valueUri =>
+            (await searchMixed(contains, [{ name, valueUri }])).map(({ version }) => version);
+
+          expect(await versions(`${OTHER_URI}|9.9`)).toEqual([undefined, undefined]);
+          expect(await versions(`${SYSTEM_URI}|2026`)).toEqual(['2026', '2026']);
+        }
+      );
+
+      it('prefers the release the server used over the requested one', async () => {
+        await expect(searchMixed([{ code: 'OWN', system: SYSTEM_URI }], [
+          { name: 'version', valueUri: `${SYSTEM_URI}|2025` },
+          { name: 'used-codesystem', valueUri: `${SYSTEM_URI}|2026` }
+        ])).resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: '2026' }]);
       });
 
       it('applies a version without a code system to its own code system only', async () => {
@@ -524,6 +535,11 @@ describe('FhirTerminologyAdapter', () => {
           [{ code: 'OWN', system }],
           [{ name: 'used-codesystem', valueUri: `${SYSTEM_URI}|2026` }]
         )).resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: '2026' }]);
+      });
+
+      it('recognises the requested value set when only the request names its version', async () => {
+        await expect(searchMixed([{ code: 'OWN', system: VALUE_SET_URI }], [], `${VALUE_SET_URI}|1.0`))
+          .resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: undefined }]);
       });
     });
 
@@ -883,7 +899,8 @@ describe('FhirTerminologyAdapter', () => {
         ['nothing', []],
         ['other properties only', [status]],
         ['an unusable value', [property({ valueCode: 'inactive' }, { valueString: 'unknown' })]],
-        ['a property without parts', [{ name: 'property' }]]
+        ['a property without parts', [{ name: 'property' }]],
+        ['the code in another parameter', [{ ...property({ valueCode: 'inactive' }, { valueBoolean: true }), name: 'designation' }]]
       ])('leaves active undefined when the server sends %s', async (_label, parameter) => {
         const { concept } = lookup({ resourceType: 'Parameters', parameter });
 

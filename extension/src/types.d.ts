@@ -21,7 +21,10 @@ export interface Concept {
   system: string;
   /** Version of the concrete CodeSystem; packageVersion is separate metadata. */
   version?: string;
-  /** `undefined` when the source does not report whether the concept is active. */
+  /**
+   * `undefined` when the source does not report whether the concept is active.
+   * A FHIR search result without an `inactive` flag counts as active.
+   */
   active?: boolean;
   properties?: Record<string, unknown>;
 }

@@ -54,6 +54,18 @@ describe('FhirProvider', () => {
     }).version).toBe('2025');
   });
 
+  it('derives no version label from a pin for another code system', () => {
+    expect(createProvider({
+      expandParameters: { 'system-version': 'http://loinc.org|2.78' }
+    }).version).toBeUndefined();
+    expect(createProvider({
+      expandParameters: {
+        'system-version': 'http://loinc.org|2.78',
+        'force-system-version': 'http://fhir.de/CodeSystem/bfarm/icd-10-gm|2026'
+      }
+    }).version).toBe('2026');
+  });
+
   it('does not treat a SNOMED CT edition URI as a release', () => {
     expect(createProvider({
       systemUri: 'http://snomed.info/sct',

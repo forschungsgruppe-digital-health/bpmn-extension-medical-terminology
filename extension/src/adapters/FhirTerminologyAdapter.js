@@ -237,10 +237,9 @@ export class FhirTerminologyAdapter {
       return {
         items: expansionContains.map(c => {
           const concept = this._mapExpandContainsToConcept(c, resolvedLanguage);
-          const version = concept.version || getExpansionVersion(data.expansion, concept.system, {
-            isProviderSystem: concept.system === this._systemUri,
-            isAssumedSystem: concept.system !== c.system
-          });
+          const version = concept.version || getExpansionVersion(
+            data.expansion, concept.system, concept.system === this._systemUri
+          );
 
           return { ...concept, version };
         }),
@@ -503,7 +502,9 @@ function getImplicitValueSetUri(systemUri) {
  * @returns {boolean}
  */
 function isValueSetUri(uri, requestedValueSetUri) {
-  return uri === requestedValueSetUri || uri.includes('/ValueSet/') || uri.includes('?fhir_vs');
+  return uri.split('|')[0] === requestedValueSetUri?.split('|')[0]
+    || uri.includes('/ValueSet/')
+    || uri.includes('?fhir_vs');
 }
 
 function getParameterCanonical(parameter) {
@@ -521,16 +522,15 @@ const EXPANSION_VERSION_PARAMETERS = ['used-codesystem', 'version', 'system-vers
  * the code system counts, `used-codesystem` first, so a value set that draws
  * on several code systems cannot attach another system's release. A plain
  * `version` value names no code system and counts for the provider's own one.
- * When the server did not name the code system of the hit, the first parameter
- * is used as a last resort. A canonical without a `|version` part reports no
- * release, so it yields no version.
+ * A canonical without a `|version` part reports no release, so it yields no
+ * version.
  *
  * @param {fhir4.ValueSetExpansion | undefined} expansion
  * @param {string} systemUri - Code system of the hit.
- * @param {{ isProviderSystem: boolean, isAssumedSystem: boolean }} options
+ * @param {boolean} isProviderSystem - Whether that is the provider's own one.
  * @returns {string | undefined}
  */
-function getExpansionVersion(expansion, systemUri, { isProviderSystem, isAssumedSystem }) {
+function getExpansionVersion(expansion, systemUri, isProviderSystem) {
   const parameters = (Array.isArray(expansion?.parameter) ? expansion.parameter : [])
     .filter(parameter => EXPANSION_VERSION_PARAMETERS.includes(parameter?.name));
   const getCanonical = parameter => String(getParameterCanonical(parameter) ?? '');
@@ -538,7 +538,6 @@ function getExpansionVersion(expansion, systemUri, { isProviderSystem, isAssumed
     .filter(parameter => getCanonical(parameter).split('|')[0] === systemUri);
   const versionParameter = ownParameters.find(parameter => parameter.name === 'used-codesystem')
     || ownParameters[0]
-    || (isAssumedSystem ? parameters[0] : undefined)
     || (isProviderSystem
       ? parameters.find(parameter =>
         parameter.name === 'version' && !getCanonical(parameter).includes('|'))

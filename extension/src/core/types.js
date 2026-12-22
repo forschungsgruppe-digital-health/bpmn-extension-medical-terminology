@@ -37,7 +37,8 @@
  * @property {string} system - CodeSystem URI (maps to fhir4.Coding.system)
  * @property {string} [version] - Code system version (maps to fhir4.Coding.version)
  * @property {boolean} [active] - Whether the concept is active; `undefined`
- *   when the source does not report it
+ *   when the source does not report it. A FHIR search result without an
+ *   `inactive` flag counts as active
  * @property {Record<string, unknown>} [properties] - Provider-specific extras
  * @category Core types
  */
@@ -156,7 +157,7 @@
  * @typedef {Object} FhirProviderConfig - Configuration options for a FHIR-backed terminology provider (`FhirProvider`).
  * @property {string} id - Unique provider identifier, for example `'loinc'` or `'icd-10-gm'`.
  * @property {string} displayName - Human-readable provider label.
- * @property {string} systemUri - Canonical CodeSystem URI written to `mt:coding/@system`.
+ * @property {string} systemUri - CodeSystem URI of the results for which the server reports no code system, and the system `lookup` queries.
  * @property {string} [valueSetUri] - Explicit ValueSet URI used for `$expand`.
  * @property {string} [baseUrl] - FHIR server base URL; relative paths resolve against the current page.
  * @property {string} [version] - Release label compared against stored coding versions.

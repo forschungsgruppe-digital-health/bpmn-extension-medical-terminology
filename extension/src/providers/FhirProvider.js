@@ -31,17 +31,19 @@ function getSourceLabel(baseUrl) {
 
 /**
  * Release part of a `system|version` canonical, as used by the FHIR
- * `system-version` and `force-system-version` expansion parameters.
+ * `system-version` and `force-system-version` expansion parameters. A pin for
+ * another code system of a mixed value set is not the provider's release.
  *
  * @param {Record<string, string> | undefined} expandParameters
+ * @param {string} systemUri - Code system of the provider.
  * @returns {string | undefined}
  */
-function getExpandSystemVersion(expandParameters) {
+function getExpandSystemVersion(expandParameters, systemUri) {
   for (const name of ['system-version', 'force-system-version']) {
     const value = expandParameters?.[name];
 
-    if (typeof value === 'string' && value.includes('|')) {
-      return value.slice(value.indexOf('|') + 1) || undefined;
+    if (typeof value === 'string' && value.startsWith(`${systemUri}|`)) {
+      return value.slice(systemUri.length + 1) || undefined;
     }
   }
 
@@ -56,7 +58,7 @@ function deriveVersionLabel(config) {
   const derivedVersion = config.lookupParameters?.version
     || config.expandParameters?.valueSetVersion
     || config.expandParameters?.version
-    || getExpandSystemVersion(config.expandParameters);
+    || getExpandSystemVersion(config.expandParameters, config.systemUri);
 
   return typeof derivedVersion === 'string' && SNOMED_EDITION_URI_PATTERN.test(derivedVersion)
     ? undefined
