@@ -167,9 +167,8 @@ links before bpmn-js commits the change through `modeling.updateModdleProperties
 removes standard BPMN text annotations and associations. It plans every change
 on a copy of the geometry (`diagram-layout`, `comment-placement`), applies it as
 a whole or not at all (`comment-changes`), and puts it on the command stack as
-one command. The terminology
-services module depends on this diagram module, so hosts do not register it
-separately. Generated comments carry the `mt:GeneratedComment` marker and are
+one command. The terminology services module depends on this diagram module, so
+hosts do not register it separately. Generated comments carry the `mt:GeneratedComment` marker and are
 refreshed from the `mt:` source data.
 
 ### Providers and defaults

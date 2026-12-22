@@ -158,8 +158,9 @@ CSS variables.
 The terminology services module also provides round `MT` badges and terminology
 comments; no separate diagram module is needed. Badges are shown from the
 start, comments only after the user or the host application switches them on.
-The module renders SVG alongside the standard bpmn-js shapes. The **Show MT badges** switch toggles `MT` badges
-globally (`showBadges: true` by default; pass `showBadges: false` to
+The module renders SVG alongside the standard bpmn-js shapes. The
+**Show MT badges** switch toggles `MT` badges globally (`showBadges: true` by
+default; pass `showBadges: false` to
 `createTerminologyPropertiesPanelModule` to start with badges hidden).
 Independently, the **Show terminology as BPMN comments** switch creates
 standard `bpmn:TextAnnotation` and `bpmn:Association` elements for annotated
