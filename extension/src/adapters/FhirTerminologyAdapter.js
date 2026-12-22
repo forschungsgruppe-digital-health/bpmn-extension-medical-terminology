@@ -260,8 +260,13 @@ export class FhirTerminologyAdapter {
    * input parameter, or the `Accept-Language` header with the `'header'`
    * strategy.
    *
+   * The `inactive` property is requested in addition to any `property` in
+   * `lookupParameters`. `active` is `undefined` when the server does not report
+   * it, for example because the code system does not define it.
+   *
    * @param {string} code
-   * @returns {Promise<Concept | null>}
+   * @returns {Promise<Concept | null>} `null` for every HTTP 404, which servers
+   *   send for an unknown code but also for a wrong base URL path.
    */
   async lookup(code) {
     const url = this._createRequestUrl('/CodeSystem/$lookup');
@@ -286,6 +291,10 @@ export class FhirTerminologyAdapter {
       }
     });
 
+    if (!url.searchParams.getAll('property').includes('inactive')) {
+      url.searchParams.append('property', 'inactive');
+    }
+
     const request = createRequestSignal(undefined, this._requestTimeoutMs);
     let res;
     try {
@@ -305,6 +314,11 @@ export class FhirTerminologyAdapter {
       /** @type {FhirParameters} */
       const data = await res.json();
 
+      if (data?.resourceType !== 'Parameters') {
+        throw createDataError(url);
+      }
+
+      const inactive = getInactive(data);
       const display = this._getParameterValue(data, 'display');
       const name = this._getParameterValue(data, 'name');
       const version = this._getParameterValue(data, 'version');
@@ -314,7 +328,7 @@ export class FhirTerminologyAdapter {
         display: display || name || code,
         system: this._systemUri,
         version,
-        active: true
+        active: inactive === undefined ? undefined : !inactive
       };
     } catch (error) {
       throw error instanceof TerminologyRequestError
@@ -437,6 +451,31 @@ export class FhirTerminologyAdapter {
 function normalizeLanguage(lang) {
   if (!lang) return undefined;
   return String(lang).split(',')[0].split(';')[0].split('-')[0];
+}
+
+/**
+ * Activity status in a `$lookup` response: the `inactive` property (parts
+ * `code` and `value`) or, from some servers, a top-level `inactive` parameter.
+ *
+ * @param {fhir4.Parameters} params
+ * @returns {boolean | undefined} `undefined` when the server does not report it.
+ */
+function getInactive(params) {
+  const values = (params.parameter || []).flatMap(parameter => {
+    if (parameter.name === 'inactive') {
+      return [parameter];
+    }
+
+    const getPart = name => parameter.part?.find(part => part.name === name);
+    const code = getPart('code');
+
+    return parameter.name === 'property' && (code?.valueCode ?? code?.valueString) === 'inactive'
+      ? [getPart('value')]
+      : [];
+  }).map(value => String(value?.valueBoolean ?? value?.valueCode ?? value?.valueString));
+
+  if (values.includes('true')) return true;
+  return values.includes('false') ? false : undefined;
 }
 
 /**

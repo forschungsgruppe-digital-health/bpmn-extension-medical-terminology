@@ -571,7 +571,7 @@ describe('FhirTerminologyAdapter', () => {
       });
 
       try {
-        const mockFetch = createMockFetch({ expansion: { contains: [] } });
+        const mockFetch = createMockFetch({ resourceType: 'Parameters', expansion: { contains: [] } });
         const adapter = new FhirTerminologyAdapter({
           baseUrl: '/api/terminology/',
           systemUri: SYSTEM_URI,
@@ -672,7 +672,7 @@ describe('FhirTerminologyAdapter', () => {
       });
 
       try {
-        const mockFetch = createMockFetch({ expansion: { contains: [] } });
+        const mockFetch = createMockFetch({ resourceType: 'Parameters', expansion: { contains: [] } });
         const adapter = new FhirTerminologyAdapter({
           baseUrl: '//tx.example/fhir',
           systemUri: SYSTEM_URI,
@@ -723,10 +723,15 @@ describe('FhirTerminologyAdapter', () => {
   describe('lookup()', () => {
     it('should call CodeSystem/$lookup and return concept', async () => {
       const mockFetch = createMockFetch({
+        resourceType: 'Parameters',
         parameter: [
           { name: 'display', valueString: 'Bösartige Neubildung des Bronchus' },
           { name: 'name', valueString: 'ICD-10-GM' },
-          { name: 'version', valueString: '2024' }
+          { name: 'version', valueString: '2024' },
+          {
+            name: 'property',
+            part: [{ name: 'code', valueCode: 'inactive' }, { name: 'value', valueBoolean: false }]
+          }
         ]
       });
 
@@ -754,6 +759,7 @@ describe('FhirTerminologyAdapter', () => {
 
     it('should use name as fallback if display not present', async () => {
       const mockFetch = createMockFetch({
+        resourceType: 'Parameters',
         parameter: [
           { name: 'name', valueString: 'ICD-10-GM Code' }
         ]
@@ -770,7 +776,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('should append configured lookup parameters', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
 
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
@@ -788,7 +794,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('requests the display language with the param strategy', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
 
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
@@ -806,7 +812,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('lets an explicit lookup parameter override the display language', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
 
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
@@ -824,7 +830,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('sends the display language as Accept-Language with the header strategy', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
 
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
@@ -839,6 +845,82 @@ describe('FhirTerminologyAdapter', () => {
       const calledUrl = new URL(mockFetch.mock.calls[0][0]);
       expect(calledUrl.searchParams.has('displayLanguage')).toBe(false);
       expect(mockFetch.mock.calls[0][1].headers['Accept-Language']).toBe('de');
+    });
+
+    describe('activity status', () => {
+      const lookup = (body, lookupParameters) => {
+        const fetchFn = createMockFetch(body);
+        const adapter = new FhirTerminologyAdapter({
+          baseUrl: BASE_URL,
+          systemUri: SYSTEM_URI,
+          lookupParameters,
+          fetchFn
+        });
+
+        return { fetchFn, concept: adapter.lookup('X1') };
+      };
+      const property = (code, value) => ({
+        name: 'property',
+        part: [{ name: 'code', ...code }, { name: 'value', ...value }]
+      });
+      const status = property({ valueCode: 'STATUS' }, { valueString: 'true' });
+
+      it.each([
+        ['a boolean property', property({ valueCode: 'inactive' }, { valueBoolean: true }), false],
+        ['a string property', property({ valueString: 'inactive' }, { valueString: 'true' }), false],
+        ['a code property', property({ valueCode: 'inactive' }, { valueCode: 'true' }), false],
+        ['a top-level parameter', { name: 'inactive', valueBoolean: true }, false],
+        ['a false boolean property', property({ valueCode: 'inactive' }, { valueBoolean: false }), true],
+        ['a false string property', property({ valueCode: 'inactive' }, { valueString: 'false' }), true],
+        ['a false top-level parameter', { name: 'inactive', valueBoolean: false }, true]
+      ])('reads inactive from %s', async (_label, parameter, active) => {
+        const { concept } = lookup({ resourceType: 'Parameters', parameter: [status, parameter] });
+
+        await expect(concept).resolves.toMatchObject({ code: 'X1', active });
+      });
+
+      it.each([
+        ['nothing', []],
+        ['other properties only', [status]],
+        ['an unusable value', [property({ valueCode: 'inactive' }, { valueString: 'unknown' })]],
+        ['a property without parts', [{ name: 'property' }]]
+      ])('leaves active undefined when the server sends %s', async (_label, parameter) => {
+        const { concept } = lookup({ resourceType: 'Parameters', parameter });
+
+        expect((await concept).active).toBeUndefined();
+      });
+
+      it('lets a report of inactive win over a contradicting one', async () => {
+        const { concept } = lookup({
+          resourceType: 'Parameters',
+          parameter: [
+            { name: 'inactive', valueBoolean: false },
+            property({ valueCode: 'inactive' }, { valueBoolean: true })
+          ]
+        });
+
+        await expect(concept).resolves.toMatchObject({ active: false });
+      });
+
+      it.each([
+        ['on its own by default', undefined, ['inactive']],
+        ['next to a configured property', { property: 'STATUS' }, ['STATUS', 'inactive']],
+        ['only once', { property: 'inactive' }, ['inactive']]
+      ])('requests the inactive property %s', async (_label, lookupParameters, expected) => {
+        const { fetchFn, concept } = lookup({ resourceType: 'Parameters' }, lookupParameters);
+        await concept;
+
+        expect(new URL(fetchFn.mock.calls[0][0]).searchParams.getAll('property')).toEqual(expected);
+      });
+
+      it.each([
+        [{ resourceType: 'OperationOutcome', issue: [] }],
+        [{ parameter: [{ name: 'display', valueString: 'Synthetic' }] }],
+        [{ resourceType: 'Parameters', parameter: 'invalid' }],
+        [null]
+      ])('rejects %j with a data error although the status is 200', async body => {
+        await expect(lookup(body).concept).rejects.toMatchObject({ kind: 'data' });
+      });
     });
 
     it('should return null only when the code is not found', async () => {
@@ -873,7 +955,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('should set Accept: application/fhir+json header', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
         systemUri: SYSTEM_URI,
@@ -888,7 +970,7 @@ describe('FhirTerminologyAdapter', () => {
 
   describe('authentication', () => {
     it('should add Bearer auth header', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
         systemUri: SYSTEM_URI,
@@ -901,7 +983,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('should add Basic auth header', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
         systemUri: SYSTEM_URI,

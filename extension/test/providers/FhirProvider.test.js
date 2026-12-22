@@ -410,7 +410,7 @@ describe('FhirProvider', () => {
       it('does not filter lookups', async () => {
         const provider = createProvider({
           codePattern: '^\\d{1,7}-\\d$',
-          fetchFn: createMockFetch({ parameter: [{ name: 'display', valueString: 'Synthetic part' }] })
+          fetchFn: createMockFetch({ resourceType: 'Parameters', parameter: [{ name: 'display', valueString: 'Synthetic part' }] })
         });
 
         await expect(provider.lookup('LP00001-1')).resolves.toMatchObject({ code: 'LP00001-1' });
@@ -483,6 +483,7 @@ describe('FhirProvider', () => {
   describe('lookup()', () => {
     it('should delegate to FhirTerminologyAdapter', async () => {
       const fetchFn = createMockFetch({
+        resourceType: 'Parameters',
         parameter: [
           { name: 'display', valueString: 'Bösartige Neubildung' }
         ]
@@ -496,6 +497,7 @@ describe('FhirProvider', () => {
 
     it('stores the release reported by $lookup when no release is pinned', async () => {
       const fetchFn = createMockFetch({
+        resourceType: 'Parameters',
         parameter: [
           { name: 'display', valueString: 'Bösartige Neubildung' },
           { name: 'version', valueString: '2026' }
@@ -511,6 +513,7 @@ describe('FhirProvider', () => {
 
     it('should add the configured version when lookup omits one', async () => {
       const fetchFn = createMockFetch({
+        resourceType: 'Parameters',
         parameter: [
           { name: 'display', valueString: 'Bösartige Neubildung' }
         ]
@@ -527,7 +530,7 @@ describe('FhirProvider', () => {
     });
 
     it('should forward lookupParameters to the adapter lookup request', async () => {
-      const fetchFn = createMockFetch({ parameter: [] });
+      const fetchFn = createMockFetch({ resourceType: 'Parameters', parameter: [] });
       const provider = createProvider({
         lookupParameters: {
           version: '2026'
@@ -538,6 +541,30 @@ describe('FhirProvider', () => {
       await provider.lookup('C34.1');
       const calledUrl = new URL(fetchFn.mock.calls[0][0]);
       expect(calledUrl.searchParams.get('version')).toBe('2026');
+    });
+  });
+
+  describe('validate()', () => {
+    const validate = (...parameter) => createProvider({
+      fetchFn: createMockFetch({ resourceType: 'Parameters', parameter })
+    }).validate('X1');
+
+    it('reports an inactive code as invalid and says why', async () => {
+      await expect(validate({
+        name: 'property',
+        part: [{ name: 'code', valueCode: 'inactive' }, { name: 'value', valueBoolean: true }]
+      })).resolves.toEqual({ valid: false, message: 'Code X1 is inactive in icd-10-gm' });
+    });
+
+    it('accepts a code whose status the server does not report', async () => {
+      await expect(validate()).resolves.toEqual({ valid: true, message: undefined });
+    });
+
+    it('reports a code the server does not know', async () => {
+      const provider = createProvider({ fetchFn: vi.fn(async () => ({ ok: false, status: 404 })) });
+
+      await expect(provider.validate('X1'))
+        .resolves.toEqual({ valid: false, message: 'Code X1 not found in icd-10-gm' });
     });
   });
 });

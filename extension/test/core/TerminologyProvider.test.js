@@ -61,7 +61,7 @@ describe('TerminologyProvider (interface)', () => {
     provider.lookup = async () => ({ code: '123', display: 'Test', system: 'test', active: false });
     Object.defineProperty(provider, 'id', { get: () => 'test-provider' });
     const result = await provider.validate('123');
-    expect(result.valid).toBe(false);
+    expect(result).toEqual({ valid: false, message: 'Code 123 is inactive in test-provider' });
   });
 
   it('getHierarchy() should return empty parents and children by default', async () => {

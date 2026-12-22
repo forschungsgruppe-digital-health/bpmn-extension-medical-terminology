@@ -21,6 +21,7 @@ export interface Concept {
   system: string;
   /** Version of the concrete CodeSystem; packageVersion is separate metadata. */
   version?: string;
+  /** `undefined` when the source does not report whether the concept is active. */
   active?: boolean;
   properties?: Record<string, unknown>;
 }
@@ -189,6 +190,11 @@ export declare class TerminologyProvider {
   get capabilities(): TerminologyCapabilities;
   search(term: string, options?: SearchOptions): Promise<SearchResult>;
   lookup(code: string): Promise<Concept | null>;
+  /**
+   * Whether the code exists and is not reported as inactive. A code whose
+   * status the source does not report counts as valid; `message` says why a
+   * code is not valid.
+   */
   validate(code: string): Promise<{ valid: boolean; message?: string }>;
   getHierarchy(code: string): Promise<{ parents: Concept[]; children: Concept[] }>;
   /** Locally known versions for the requested CodeSystem URI, when available. */

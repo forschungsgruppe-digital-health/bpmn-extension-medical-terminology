@@ -36,7 +36,8 @@
  * @property {string} display - Display text (maps to fhir4.Coding.display)
  * @property {string} system - CodeSystem URI (maps to fhir4.Coding.system)
  * @property {string} [version] - Code system version (maps to fhir4.Coding.version)
- * @property {boolean} [active] - Whether the concept is active
+ * @property {boolean} [active] - Whether the concept is active; `undefined`
+ *   when the source does not report it
  * @property {Record<string, unknown>} [properties] - Provider-specific extras
  * @category Core types
  */
