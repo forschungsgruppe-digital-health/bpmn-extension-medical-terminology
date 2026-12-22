@@ -17,7 +17,11 @@ import {
   filterDefaultPackageRegistry
 } from '../services/PackageDiscoveryDefaults.js';
 import { loadCodeSystemFromFhir } from '../services/FhirCodeSystemLoader.js';
-import { createTerminologyModule, createTerminologyServices } from '../services/TerminologyServices.js';
+import {
+  createTerminologyModule,
+  createTerminologyServices,
+  isProviderInstance
+} from '../services/TerminologyServices.js';
 
 // No terminology server is preconfigured. SNOMED CT, LOINC, ICD-10-GM, OPS and
 // ATC are licensed content; the integrator chooses a server they are licensed
@@ -125,6 +129,43 @@ function mergeById(defaultConfigs, overrides) {
   }
 
   return [...configMap.values()];
+}
+
+/**
+ * Give a FHIR provider configuration the shared `fetchFn` unless it brings its
+ * own. Returns a copy: the configuration belongs to the caller. A provider
+ * instance is returned as is, because it was built with its own transport.
+ */
+function withSharedFetchFn(providerOrConfig, fetchFn) {
+  if (
+    !fetchFn
+    || !providerOrConfig
+    || providerOrConfig.fetchFn
+    || isProviderInstance(providerOrConfig)
+  ) {
+    return providerOrConfig;
+  }
+
+  return { ...providerOrConfig, fetchFn };
+}
+
+/**
+ * The same for a package provider configuration, whose only requests are those
+ * of the FHIR fallback built from `fallbackFhirConfig`.
+ */
+function withSharedFallbackFetchFn(providerOrConfig, fetchFn) {
+  if (
+    !fetchFn
+    || !providerOrConfig?.fallbackFhirConfig
+    || isProviderInstance(providerOrConfig)
+  ) {
+    return providerOrConfig;
+  }
+
+  return {
+    ...providerOrConfig,
+    fallbackFhirConfig: withSharedFetchFn(providerOrConfig.fallbackFhirConfig, fetchFn)
+  };
 }
 
 function toDisabledSet(disabledProviderIds = []) {
@@ -453,6 +494,8 @@ export function createDefaultServerConfig(serverConfig = {}) {
  * Assemble the built-in FHIR terminology provider configurations (LOINC,
  * ICD-10-GM, OPS, ATC-GM) merged with caller overrides and additional providers.
  * Built-in providers without a `baseUrl` stay disabled and warn once.
+ * `fetchFn` applies to every configuration without its own `fetchFn`; provider
+ * instances in `additionalFhirProviders` are passed through unchanged.
  *
  * @param {{
  *   fhirBaseUrl?: string,
@@ -474,11 +517,10 @@ export function createDefaultFhirProviderConfigs(config = {}) {
 
   const disabledProviderIdSet = toDisabledSet(disabledProviderIds);
   const mergedDefaults = filterDisabled(
-    mergeById(DEFAULT_FHIR_PROVIDER_CONFIGS, fhirProviderOverrides).map(provider => ({
+    mergeById(DEFAULT_FHIR_PROVIDER_CONFIGS, fhirProviderOverrides).map(provider => withSharedFetchFn({
       ...provider,
-      baseUrl: provider.baseUrl || fhirBaseUrl,
-      ...(fetchFn ? { fetchFn: provider.fetchFn || fetchFn } : {})
-    })),
+      baseUrl: provider.baseUrl || fhirBaseUrl
+    }, fetchFn)),
     disabledProviderIdSet
   );
   const serverlessDefaults = mergedDefaults.filter(provider => !provider.baseUrl);
@@ -493,7 +535,7 @@ export function createDefaultFhirProviderConfigs(config = {}) {
 
   const providers = [
     ...mergedDefaults.filter(provider => provider.baseUrl),
-    ...additionalFhirProviders
+    ...additionalFhirProviders.map(provider => withSharedFetchFn(provider, fetchFn))
   ];
 
   return filterDisabled(providers, disabledProviderIdSet);
@@ -551,7 +593,9 @@ function findPackageCodeSystemsForPreset(
 /**
  * Assemble the bundled offline package preset providers (`hl7.terminology.r4`,
  * IHE XDS class/type, KDL) together with any explicitly supplied or discovered
- * FHIR terminology package providers.
+ * FHIR terminology package providers. Package data is local; `fetchFn` only
+ * reaches the FHIR fallback of an `additionalPackageProviders` configuration
+ * whose `fallbackFhirConfig` has no `fetchFn` of its own.
  *
  * @param {import('../core/types.js').DefaultTerminologyConfig} [config]
  * @returns {import('../core/TerminologyProvider.js').TerminologyProvider[]}
@@ -569,7 +613,8 @@ export function createDefaultPackageProviders(config = {}) {
     packageAutoDiscovery = true,
     packageMetadata: configuredPackageMetadata = {},
     disabledProviderIds = [],
-    hl7CodeSystems
+    hl7CodeSystems,
+    fetchFn
   } = config;
 
   validatePackageProviderOptions(packageProviderOptions);
@@ -697,7 +742,7 @@ export function createDefaultPackageProviders(config = {}) {
 
   const providers = [
     ...presetProviders,
-    ...additionalPackageProviders,
+    ...additionalPackageProviders.map(provider => withSharedFallbackFetchFn(provider, fetchFn)),
     ...discoveredPackageProviders
   ];
 
@@ -744,10 +789,14 @@ export function createDefaultTerminologyConfig(config = {}) {
     enablePackageDefaults,
     disabledProviderIds
   });
+  const extraPackageProviders = packageProviders
+    .map(provider => withSharedFallbackFetchFn(provider, fetchFn));
+  const extraFhirProviders = filterDisabled(fhirProviders, disabledProviderIdSet)
+    .map(provider => withSharedFetchFn(provider, fetchFn));
 
   return {
     providers: filterDisabled([...defaultProviders, ...providers], disabledProviderIdSet),
-    packageProviders: filterDisabled([...defaultPackageProviders, ...packageProviders], disabledProviderIdSet),
+    packageProviders: filterDisabled([...defaultPackageProviders, ...extraPackageProviders], disabledProviderIdSet),
     fhirProviders: enableFhirDefaults
       ? [
         ...createDefaultFhirProviderConfigs({
@@ -756,16 +805,15 @@ export function createDefaultTerminologyConfig(config = {}) {
           fetchFn,
           disabledProviderIds
         }),
-        ...filterDisabled(fhirProviders, disabledProviderIdSet)
+        ...extraFhirProviders
       ]
-      : filterDisabled(fhirProviders, disabledProviderIdSet),
+      : extraFhirProviders,
     loaderConfig: loaderConfig === false
       || (!resolvedServerConfig.fhirBaseUrl && !loaderConfig?.fhirBaseUrl)
       ? false
       : {
         fhirBaseUrl: resolvedServerConfig.fhirBaseUrl,
-        ...(fetchFn ? { fetchFn } : {}),
-        ...loaderConfig,
+        ...withSharedFetchFn(loaderConfig || {}, fetchFn),
         // The edition gate of the default SNOMED CT provider also holds for
         // the loader; a host's own `loadProvider` wins.
         loadProvider: loaderConfig?.loadProvider || loadDefaultProvider
