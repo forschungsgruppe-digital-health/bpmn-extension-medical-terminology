@@ -584,7 +584,8 @@ npm run check:packages        # npm/bpmn.io publishing conventions
 npm run check:versions        # coupled release metadata & lockfile versions
 npm run generate:hl7:check    # generated HL7 CodeSystems match dependency
 npm test                      # Vitest workspaces
-npm run verify                # packages + versions + HL7 + conformance + tests
+npm run test:coverage         # Vitest with coverage floors
+npm run verify                # packages + versions + HL7 + conformance + tests with coverage
 ```
 
 ### bpmnlint — BPMN structure and terminology rules
