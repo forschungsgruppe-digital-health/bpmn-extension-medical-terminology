@@ -103,7 +103,7 @@ in undo and redo.
 - `Enter`, `Tab`, or a click accepts the active result.
 - The panel requests at most 15 results and has no paging control.
 - Network, authentication, server, timeout, and invalid-data failures are displayed in the
-  panel without writing incomplete data to the model.
+  panel without writing incomplete data to the model. See [Findings](#findings).
 
 The result's `system`, `version`, `code`, and `display` values are copied into an
 `mt:coding` element. The panel does not derive or rewrite those values later.
@@ -154,11 +154,62 @@ The default values are exported as
 [`DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG`](/api/variables/default_terminology_properties_config/)
 and listed on [Default configuration](/configuration/defaults/#properties-panel).
 
+## Findings
+
+The extension reports its problems as findings to
+[`@forschungsgruppe-digital-health/bpm-plus-diagnostics`](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics),
+which is installed as a dependency. `TerminologyPropertiesPanelModule` brings the service
+`bpmPlusDiagnostics` and the panel adapter along, so a host registers nothing else.
+
+| Problem | Finding | Withdrawn |
+| --- | --- | --- |
+| Invalid or duplicate annotation ID, missing content, duplicate coding, failed search | `error` at the element, shown at the field and at the group | when it is solved or the form closes |
+| Terminology server not reachable, no answer in time, HTTP 500 or above | `warning` for the application, one per server | when this server answers again, or with **Dismiss** |
+| Terminology server denies access, redirects, or returns invalid data | `error` for the application, one per server and kind of problem | when a search with the same terminology works again, or with **Dismiss** |
+
+A server finding also goes away when the providers that had the problem are unregistered. Concepts
+that an offline package with server fallback finds locally leave the finding as it is. An own
+provider ends the outage of a server for other terminologies too if it reports `sourceType: 'api'`
+and the host of the server as `sourceLabel`. The source name of all findings is `medical-terminology`.
+
+```js
+modeler.get('eventBus').on('bpmPlusDiagnostics.changed', ({ findings }) => {
+  console.log(findings.map(({ source, severity, message }) => ({ source, severity, message })));
+});
+```
+
+Diagrams that share one findings store (`bpmPlusDiagnostics: { store }`) need different element IDs.
+Otherwise a form problem of one diagram also shows in the panel of the other.
+
+Markers in the diagram and a findings list are optional modules of the library. Install it in the
+host with the version that this package depends on, and follow its
+[integration guide](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/blob/main/docs/integration-guide.md).
+The demo shows both in
+[`demo/src/diagnostics.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/diagnostics.js).
+
+:::caution[What changes for the host]
+- The panel adapter takes over `propertiesPanel.setErrors` and `propertiesPanel.setDiagnostics` of
+  every sender in the editor and sends one merged map. If the host and this extension name the same
+  entry, the panel shows the message of the host.
+- A message that the host sends with these events belongs to the element that is selected at that
+  moment. It is dropped when another element is selected. Without the adapter the panel kept it until
+  the next event. Send it again on `selection.changed`, or report it to `bpmPlusDiagnostics` as a
+  finding of an own source, which stays.
+- A host that must stay the only sender sets
+  `bpmPlusDiagnostics: { propertiesPanel: { mode: 'consumer' } }` in the modeler options. The
+  fields of the annotation form still show their own messages.
+- Remove an own module that turns `TERMINOLOGY_ERROR_EVENT` into findings. It would report the
+  same failure a second time.
+- The library declares Node.js 24 or later. npm warns on older versions, and an installation with
+  `engine-strict` fails there. In the browser this has no effect.
+- The library is a release candidate and calls itself experimental.
+:::
+
 ### Listening for search errors (`TERMINOLOGY_ERROR_EVENT`)
 
-When a provider search fails, the properties panel displays the error inline and fires
-`TERMINOLOGY_ERROR_EVENT` on the bpmn-js `eventBus` so the host application can log or react
-to it:
+When a provider search fails, the extension also fires `TERMINOLOGY_ERROR_EVENT` on the bpmn-js
+`eventBus` with the original error, for example for a log. No event follows when a later search
+works; use the findings for that.
 
 ```js
 import {

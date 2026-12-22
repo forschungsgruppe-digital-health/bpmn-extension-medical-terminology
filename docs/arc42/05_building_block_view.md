@@ -160,6 +160,12 @@ supports add, edit, and remove operations through bpmn-js modeling commands.
 links before bpmn-js commits the change through `modeling.updateModdleProperties`.
 `AnnotationHelper` reads the current annotations.
 
+`TerminologyDiagnostics` (service `terminologyDiagnostics`) reports form problems
+and failing terminology servers as findings to the service `bpmPlusDiagnostics` of
+`@forschungsgruppe-digital-health/bpm-plus-diagnostics`. The module depends on the
+panel adapter of that library, which is the only sender of panel errors. See
+[ADR-0006](../adr/0006-findings-through-bpm-plus-diagnostics.md) (proposed).
+
 ### Diagram indicators and comments
 
 `TerminologyBadgeRenderer` displays a badge on annotated elements. The

@@ -1,6 +1,7 @@
 /**
- * Trial of bpm-plus-diagnostics (issue #129): findings as markers in the
- * diagram, as messages in the properties panel and as a list below the canvas.
+ * Displays of bpm-plus-diagnostics: findings as markers in the diagram, as
+ * messages in the properties panel and as a list below the canvas. The
+ * terminology extension reports its findings itself.
  *
  * app.js loads this file only while `DEMO_FEATURES.showDiagnostics` is on. The
  * stylesheets come with it: the one for the panel also adds an icon to the
@@ -15,8 +16,6 @@ import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagno
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css';
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel/properties-panel.css';
-
-import TerminologyFindingsModule from './terminology-findings.js';
 
 // The recommended set of the library's integration guide. The banner and the
 // toast would also need code of their own here.
@@ -39,8 +38,7 @@ export const diagnosticsModules = [
   CanvasModule,
   FindingsListModule,
   ImportModule,
-  PanelAdapterModule,
-  TerminologyFindingsModule
+  PanelAdapterModule
 ];
 
 /**

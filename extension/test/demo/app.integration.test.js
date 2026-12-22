@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LICENSE_NOTICE_ACK_KEY } from '../../../demo/src/license-notice.js';
 import { LIVE_SEARCH_CONSENT_KEY } from '../../../demo/src/live-search.js';
 import { SNOMED_DECLARATION_KEY } from '../../../demo/src/snomed-unlock.js';
-import { TERMINOLOGY_ERROR_EVENT } from '../../src/index.js';
 
 const activeRegistryRef = vi.hoisted(() => ({ current: null }));
 const activeInjectorRef = vi.hoisted(() => ({ current: null }));
@@ -303,7 +302,7 @@ describe('demo/src/app.js runtime integration', () => {
     expect(document.querySelector('.demo-notice__text[data-server-mode="configured"]').hidden).toBe(false);
   });
 
-  it('shows panel errors and terminology failures as findings below the canvas', async () => {
+  it('shows form errors and terminology failures as findings below the canvas', async () => {
     await bootDemoApp();
     expect(console.error).not.toHaveBeenCalled();
 
@@ -313,25 +312,25 @@ describe('demo/src/app.js runtime integration', () => {
     expect(findings.closest('[lang]').getAttribute('lang')).toBe('en');
     expect(rows()).toEqual([]);
 
-    const eventBus = activeInjectorRef.current.get('eventBus');
-    const task = activeInjectorRef.current.get('elementRegistry').get('Task_Staging');
-    activeInjectorRef.current.get('selection').select(task);
+    const reporter = activeInjectorRef.current.get('terminologyDiagnostics');
 
-    // An error the extension reports to the panel: marker at the element and row.
-    eventBus.fire('propertiesPanel.setErrors', { errors: { 'annotation-id': 'Synthetic ID error' } });
+    // An error of the annotation form: marker at the element and row.
+    reporter.setFormErrors('Task_Staging', { 'annotation-id': 'Synthetic ID error' });
     expect(rows()).toEqual([ expect.stringMatching(/Synthetic ID error.*Perform TNM Staging/) ]);
     expect(document.querySelectorAll('#canvas .bpd-marker--error')).toHaveLength(1);
-    eventBus.fire('propertiesPanel.setErrors', { errors: {} });
+    reporter.withdrawFormErrors();
     expect(rows()).toEqual([]);
     expect(document.querySelectorAll('#canvas .bpd-marker')).toHaveLength(0);
 
-    // A failed terminology request: a row for the application, dismissible.
-    eventBus.fire(TERMINOLOGY_ERROR_EVENT, {
-      element: task,
-      error: Object.assign(new Error('Synthetic failure'), { kind: 'network', host: 'tx.example.test' }),
-      operation: 'search',
-      providerId: 'loinc'
-    });
+    // A terminology server that fails: a row for the application until a search works.
+    const failure = Object.assign(new Error('Synthetic failure'), { kind: 'network', host: 'tx.example.test' });
+    reporter.reportSearchFailure(failure, 'loinc');
+    expect(rows()).toHaveLength(1);
+    reporter.reportSearchSuccess({ id: 'loinc' });
+    expect(rows()).toEqual([]);
+
+    // Dismissible as well.
+    reporter.reportSearchFailure(failure, 'loinc');
     expect(rows()).toEqual([ expect.stringMatching(/tx\.example\.test could not be reached.*Application.*checked at/) ]);
     fireEvent.click(findings.querySelector('.bpd-list__action'));
     expect(rows()).toEqual([]);
@@ -354,6 +353,6 @@ describe('demo/src/app.js runtime integration', () => {
     expect(console.error).not.toHaveBeenCalled();
     expect(document.getElementById('findings').hidden).toBe(true);
     expect(document.getElementById('findings').childElementCount).toBe(0);
-    expect(activeInjectorRef.current.get('bpmPlusDiagnostics', false)).toBeFalsy();
+    expect(activeInjectorRef.current.get('bpmPlusDiagnosticsMarkers', false)).toBeFalsy();
   });
 });

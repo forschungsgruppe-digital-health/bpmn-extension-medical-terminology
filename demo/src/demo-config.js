@@ -5,6 +5,6 @@ export const DEMO_FEATURES = Object.freeze({
   showXmlDownload: true,
   showXmlPreview: true,
   showFooter: true,
-  // Trial of bpm-plus-diagnostics (issue #129); see diagnostics.js.
+  // Markers and findings list of bpm-plus-diagnostics; see diagnostics.js.
   showDiagnostics: true
 });

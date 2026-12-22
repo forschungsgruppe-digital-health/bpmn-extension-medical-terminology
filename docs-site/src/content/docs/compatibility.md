@@ -10,9 +10,10 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | Package format | Raw ESM |
 | Application build | Vite, Rollup, webpack, esbuild, or comparable bundler |
 | Node for repository development | Node.js 24 or later |
-| bpmn-js | `>=15` |
-| bpmn-js-properties-panel | `>=5` |
-| @bpmn-io/properties-panel | `>=3` |
+| Node for the installation in a host | Node.js 24 or later with `engine-strict`, otherwise a warning on older versions ([reason](/properties-panel/#findings)) |
+| bpmn-js | `>=18.9.1` |
+| bpmn-js-properties-panel | `>=5.45.0` |
+| @bpmn-io/properties-panel | `>=3.35.1` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
 | Package manager | npm (recommended); Yarn 4 works with URL-encoded Simplifier `resolutions` (see below) |
 | Registry | npm (public release candidates; see [version matrix](/version-matrix/)) |
@@ -28,7 +29,9 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@
 
 With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
 `@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass
-`--legacy-peer-deps` or pin different versions in your host application. For a complete working
+`--legacy-peer-deps` or pin different versions in your host application. The dependency
+`@forschungsgruppe-digital-health/bpm-plus-diagnostics` has the same scope, so npm loads it from the
+same registry as this package; see [Findings](/properties-panel/#findings). For a complete working
 Vite setup, see the repository's demo application in
 [`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
 and

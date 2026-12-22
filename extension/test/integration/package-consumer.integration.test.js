@@ -18,6 +18,7 @@ const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 const ROOT_NODE_MODULES = join(REPO_ROOT, 'node_modules');
 const VITE_BIN = join(REPO_ROOT, 'demo/node_modules/vite/bin/vite.js');
 const PACKAGE_NAME = '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
+const DIAGNOSTICS_NAME = '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
 
 const tempDirs = [];
 
@@ -41,6 +42,14 @@ function symlinkPeerAndRuntimeDeps(consumerNodeModules) {
       'dir'
     );
   }
+
+  // The extension's own scope is left out above; its dependency is not.
+  mkdirSync(join(consumerNodeModules, '@forschungsgruppe-digital-health'));
+  symlinkSync(
+    join(ROOT_NODE_MODULES, DIAGNOSTICS_NAME),
+    join(consumerNodeModules, DIAGNOSTICS_NAME),
+    'dir'
+  );
 }
 
 function packAndExtractExtension(targetDir) {
@@ -258,5 +267,6 @@ export default {
     expect(bundledJs.includes('http://dvmd.de/fhir/CodeSystem/kdl')).toBe(true);
     expect(bundledJs.includes('http://ihe-d.de/CodeSystems/AerztlicheFachrichtungen')).toBe(true);
     expect(bundledJs.includes('FHIR R4 package : Core')).toBe(false);
+    expect(bundledJs.includes('bpmPlusDiagnosticsPanelAdapter')).toBe(true);
   }, 30000);
 });

@@ -85,6 +85,9 @@ namespace under BPMN `extensionElements`.
 - Stable annotation IDs and optional coded entries.
 - Offline static providers for small terminology systems.
 - Interactive bpmn-js properties-panel integration.
+- Form problems and failing terminology servers reported as findings of
+  [`bpm-plus-diagnostics`](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics)
+  (release candidate, experimental).
 - Terminology registry with search, lookup, and validation operations.
 - Package-backed terminology providers with automatic or explicit discovery.
 - Vite resource filtering by exact canonical `CodeSystem.url`.
@@ -117,8 +120,9 @@ for npm release candidates, bundler requirements, and Yarn 4 caveats.
 ### Prerequisites
 
 - Node.js 24 or later for development
-- An application using bpmn-js 15 or later
-- `bpmn-js-properties-panel` 5 or later when using the properties panel
+- An application using bpmn-js 18.9.1 or later
+- `bpmn-js-properties-panel` 5.45.0 or later and `@bpmn-io/properties-panel`
+  3.35.1 or later when using the properties panel
 
 ### Integrate into a bpmn-js modeler
 
@@ -196,7 +200,7 @@ Full integration guides and code-generated reference tables live on the document
 - **[Configuration overview](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/):**
   composition roots (`createDefaultTerminologyModule`, `createDefaultTerminologyServices`), provider overrides, mTLS/auth, offline/server-only modes, and language options.
 - **[Properties panel](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/properties-panel/):**
-  panel options (`createTerminologyPropertiesPanelModule`), supported element types, `MT` badges, generated comments, and error events (`TERMINOLOGY_ERROR_EVENT`).
+  panel options (`createTerminologyPropertiesPanelModule`), supported element types, `MT` badges, generated comments, findings, and error events (`TERMINOLOGY_ERROR_EVENT`).
 - **[Connecting a terminology server](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/terminology-server/):**
   worked FHIR & Snowstorm examples, SNOMED CT editions, CORS/proxy routing, and troubleshooting.
 - **[Bundled defaults](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/defaults/):**

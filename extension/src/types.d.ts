@@ -49,6 +49,12 @@ export interface SearchResult {
    * through a FHIR provider's `codePattern`. `total` still counts them.
    */
   filteredOut?: number;
+  /**
+   * For a provider with more than one source: host of the terminology server
+   * that answered, or `false` when the concepts were found locally and no
+   * server was asked.
+   */
+  answeredByServer?: string | false;
 }
 
 export interface TerminologyCapabilities {
@@ -483,7 +489,10 @@ export interface TerminologyModuleDefinition {
 }
 
 export interface TerminologyPropertiesPanelModuleDefinition {
+  /** Panel adapter of `@forschungsgruppe-digital-health/bpm-plus-diagnostics`. */
+  __depends__: object[];
   __init__: string[];
+  terminologyDiagnostics: [string, unknown];
   terminologyPropertiesProvider: [string, unknown];
   terminologyPropertiesConfig: ['value', Required<TerminologyPropertiesPanelConfig>];
 }

@@ -1,6 +1,6 @@
 import { html } from 'htm/preact';
 import { useEffect, useRef, useState } from '@bpmn-io/properties-panel/preact/hooks';
-import { TextAreaEntry, TextFieldEntry } from '@bpmn-io/properties-panel';
+import { TextAreaEntry, TextFieldEntry, useShowEntryEvent } from '@bpmn-io/properties-panel';
 import { useService } from 'bpmn-js-properties-panel';
 import {
   getAnnotations,
@@ -23,7 +23,7 @@ import {
   MEDICAL_TERMINOLOGY_ENTRY_ID,
   TERMINOLOGY_ERROR_EVENT
 } from '../error-contract.js';
-import { usePropertiesPanelErrors } from '../usePropertiesPanelError.js';
+import { getSearchErrorMessage, translateOrFallback } from '../search-errors.js';
 import { PropertiesPanelErrorEntry } from './PropertiesPanelErrorEntry.js';
 import { DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG } from '../config.js';
 
@@ -50,10 +50,13 @@ export function AnnotationListEntry(props) {
   } = props;
   const moddle = useService('moddle');
   const modeling = useService('modeling');
-  const translate = useService('translate');
+  const hostTranslate = useService('translate');
+  // An error without a text would count as no error.
+  const translate = (text, replacements) => translateOrFallback(hostTranslate, text, replacements);
   const eventBus = useService('eventBus', false);
   const elementRegistry = useService('elementRegistry', false);
   const terminologyRegistry = useService('terminologyRegistry', false);
+  const terminologyDiagnostics = useService('terminologyDiagnostics');
   const propertiesConfig = useService('terminologyPropertiesConfig', false);
   const serverSearchDebounceMs = propertiesConfig?.serverSearchDebounceMs
     ?? DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG.serverSearchDebounceMs;
@@ -84,6 +87,7 @@ export function AnnotationListEntry(props) {
   const searchInputRef = useRef(null);
   const entryContainerRef = useRef(null);
   const addButtonRef = useRef(null);
+  const formBusinessObject = useRef(null);
   const pendingFocusRestore = useRef(false);
 
   const bo = element.businessObject;
@@ -159,59 +163,6 @@ export function AnnotationListEntry(props) {
     }
 
     return groups;
-  }
-
-  function getSearchErrorMessage(error, provider) {
-    const providerName = provider?.displayName || 'The selected terminology';
-
-    if (error?.kind === 'authorization') {
-      return translate(
-        '{providerName} denied access. Check the server credentials and permissions.',
-        { providerName }
-      );
-    }
-
-    // HTTP 400 and 404 point to the configuration (a value set or release the
-    // server does not hold), not to an outage, so retrying would not help.
-    if (error?.kind === 'server' && (error.status === 400 || error.status === 404)) {
-      return translate(
-        '{providerName} could not answer this request (HTTP {status}). The configured value set or version may not exist on this server.',
-        { providerName, status: error.status }
-      );
-    }
-
-    if (error?.kind === 'server') {
-      return translate(
-        '{providerName} is currently unavailable (HTTP {status}). Please try again later.',
-        { providerName, status: error.status }
-      );
-    }
-
-    if (error?.kind === 'data') {
-      return translate(
-        '{providerName} returned invalid terminology data. Check the server compatibility and try again.',
-        { providerName }
-      );
-    }
-
-    if (error?.kind === 'redirect') {
-      return translate(
-        '{providerName} redirected the search request. Use a redirect-free endpoint or a host-owned same-origin endpoint.',
-        { providerName }
-      );
-    }
-
-    if (error?.kind === 'timeout') {
-      return translate(
-        '{providerName} did not respond in time. Please try again.',
-        { providerName }
-      );
-    }
-
-    return translate(
-      '{providerName} could not be reached. Check your network connection and server URL.',
-      { providerName }
-    );
   }
 
   function getSelectedProvider() {
@@ -320,17 +271,21 @@ export function AnnotationListEntry(props) {
         Number.isSafeInteger(result?.filteredOut) ? Math.max(result.filteredOut, 0) : undefined
       );
       setActiveSearchResultIndex(concepts.length > 0 ? 0 : -1);
+      const provider = getSearchableProviders().find(candidate => candidate.id === providerId);
+      terminologyDiagnostics.reportSearchSuccess({ ...provider, id: providerId }, result);
     } catch (error) {
       if (requestId !== searchRequestSequence.current) {
         return;
       }
+      // Before the event: a listener of the host that throws ends this block.
+      setSearchError(getSearchErrorMessage(error, getSelectedProvider(), translate));
+      terminologyDiagnostics.reportSearchFailure(error, providerId);
       eventBus?.fire(TERMINOLOGY_ERROR_EVENT, {
         element,
         error,
         operation: 'search',
         providerId
       });
-      setSearchError(getSearchErrorMessage(error, getSelectedProvider()));
     } finally {
       if (requestId === searchRequestSequence.current) {
         setSearchBusy(false);
@@ -712,6 +667,7 @@ export function AnnotationListEntry(props) {
       ...current,
       codings: current.codings.filter((_, codingIndex) => codingIndex !== index)
     }));
+    setFormError('');
   }
 
   function updateField(field, value) {
@@ -821,17 +777,27 @@ export function AnnotationListEntry(props) {
     searchMayHaveMoreMatches;
   const resolvedId = getResolvedId(formData);
   const idError = showForm ? validateId(resolvedId) : undefined;
-  const localEntryError = searchError || formError || idError;
-  const panelErrors = usePropertiesPanelErrors({
-    [id]: localEntryError,
-    [ANNOTATION_ID_ENTRY_ID]: idError,
-    [ANNOTATION_SEARCH_ENTRY_ID]: searchError,
-    [ANNOTATION_FORM_ENTRY_ID]: formError
-  }, eventBus);
-  const entryError = panelErrors[id];
-  const displayedEntryError = localEntryError && entryError === localEntryError
-    ? undefined
-    : entryError;
+  // The panel keeps this component when the selection changes. Until the form
+  // is reset, its errors belong to the element before.
+  const isFormOfElement = formBusinessObject.current === bo;
+  const formErrors = {
+    [ANNOTATION_SEARCH_ENTRY_ID]: isFormOfElement ? searchError : '',
+    [ANNOTATION_FORM_ENTRY_ID]: isFormOfElement ? formError : '',
+    [ANNOTATION_ID_ENTRY_ID]: isFormOfElement ? idError : ''
+  };
+
+  useEffect(() => {
+    formBusinessObject.current = bo;
+  }, [bo]);
+
+  useEffect(() => {
+    terminologyDiagnostics.setFormErrors(element.id, formErrors);
+  }, [terminologyDiagnostics, element.id, ...Object.values(formErrors)]);
+
+  // The errors live in this form and are withdrawn together with it.
+  useEffect(() => () => {
+    terminologyDiagnostics.withdrawFormErrors();
+  }, [terminologyDiagnostics]);
 
   useEffect(() => {
     if (!showSearchSuggestions || activeSearchResultIndex < 0) {
@@ -1040,8 +1006,8 @@ export function AnnotationListEntry(props) {
                     <div class="search-input-ghost" aria-hidden="true">
                       <span class="search-input-ghost__typed">${searchTerm}</span><span class="search-input-ghost__completion">${searchCompletion}</span>
                     </div>
-                    <input
-                      ref=${searchInputRef}
+                    <${SearchInput}
+                      inputRef=${searchInputRef}
                       class="search-input-field"
                       type="text"
                       placeholder="Enter term"
@@ -1121,8 +1087,7 @@ export function AnnotationListEntry(props) {
           />
           <${PropertiesPanelErrorEntry}
             id=${id}
-            localError=${displayedEntryError}
-            suppressError=${localEntryError}
+            suppressErrors=${Object.values(formErrors)}
           />
 
           <div class="form-row">
@@ -1140,6 +1105,24 @@ export function AnnotationListEntry(props) {
         </div>
       `}
     </div>
+  `;
+}
+
+/**
+ * The search field. It is not a standard panel entry, so it reacts to
+ * `propertiesPanel.showEntry` itself, only while it is shown.
+ */
+function SearchInput({ inputRef, ...props }) {
+  const showEntryRef = useShowEntryEvent(ANNOTATION_SEARCH_ENTRY_ID);
+
+  return html`
+    <input
+      ...${props}
+      ref=${(node) => {
+        inputRef.current = node;
+        showEntryRef.current = node;
+      }}
+    />
   `;
 }
 

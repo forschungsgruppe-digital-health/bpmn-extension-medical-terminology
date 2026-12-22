@@ -235,6 +235,10 @@ once.
 - Registry lookup of an unknown provider reports the available IDs.
 - Adapter failures are propagated to the caller; production retry,
   authentication, and availability policy belong to the host application.
+- A failed search in the panel becomes a finding at the search field. If the
+  server itself failed, a finding for the application is added. An outage is
+  withdrawn when the server answers again, a configuration problem when the
+  same terminology works again.
 - A missing package CodeSystem can cause a preset to be skipped or discovery
   to report a configuration error.
 - The demo catches import/bootstrap failures and logs them; it does not define
