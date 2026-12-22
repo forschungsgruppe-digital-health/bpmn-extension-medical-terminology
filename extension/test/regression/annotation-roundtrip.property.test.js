@@ -55,9 +55,10 @@ describe('mt: annotations in BPMN XML (property-based)', () => {
     }));
   });
 
-  // Another tool reads the file with a strict XML parser. Characters that XML
-  // 1.0 forbids are left out: they are exported unchecked today, and such a
-  // file is not well-formed.
+  // Another tool reads the file with a strict XML parser. `xmlText` leaves out
+  // what does not survive that today: characters that XML 1.0 forbids (they are
+  // exported unchecked, and such a file is not well-formed), tab and carriage
+  // return (they turn into a space).
   it('are read unchanged by a strict XML parser', async () => {
     await fc.assert(fc.asyncProperty(annotations(xmlText), async inputs => {
       const { xml } = await moddle.toXML(createTask(inputs));

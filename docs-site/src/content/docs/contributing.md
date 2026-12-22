@@ -151,7 +151,7 @@ report is attached there as the `coverage-report` artifact.
 
 | Test | Protects | On an intended change |
 |---|---|---|
-| `public-api.test.js` | Exports of every `exports` subpath, declared types and moddle types | Removing or renaming something is a breaking change and needs sign-off. |
+| `public-api.test.js` | Exports of every `exports` subpath, declared types and moddle types | An addition, also of a type, only needs the updated file. Removing or renaming something is a breaking change and needs sign-off. |
 | `annotation-xml.golden.test.js` | Exported BPMN XML after adding, editing and removing an annotation | Diagrams saved by users change. Explain why in the pull request. |
 | `*.property.test.js` | Round trip and URL building for arbitrary text, with fast-check | Fix the code or narrow the property with a reason. |
 

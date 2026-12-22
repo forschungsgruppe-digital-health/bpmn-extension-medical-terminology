@@ -20,7 +20,11 @@ export const anyText = fc.oneof(
 // Not allowed in XML 1.0, even as a character reference.
 const XML_ILLEGAL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/;
 
-/** Text that an XML 1.0 attribute can carry unchanged through any parser. */
+/**
+ * Text that comes back unchanged from any XML parser. Tab and carriage return
+ * are left out as well: bpmn-moddle writes them unescaped, and a conforming
+ * parser reads an unescaped one in an attribute as a space.
+ */
 export const xmlText = anyText.filter(text => !XML_ILLEGAL.test(text) && !/[\t\r]/.test(text));
 
 export { fc };

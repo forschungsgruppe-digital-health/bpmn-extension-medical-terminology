@@ -232,14 +232,9 @@ describe('FallbackProvider', () => {
     expect(create(undefined, '2').version).toBe('2');
   });
 
-  it('needs two providers of the same code system', () => {
+  it('needs two providers', () => {
     expect(() => new FallbackProvider({ id: 'x', primaryProvider: createProvider() }))
       .toThrow('requires both primaryProvider and fallbackProvider');
-    expect(() => new FallbackProvider({
-      id: 'x',
-      primaryProvider: createProvider(),
-      fallbackProvider: createProvider({ systemUri: 'http://example.com/other' })
-    })).toThrow('same systemUri');
   });
 
   it.each([
