@@ -95,6 +95,7 @@ describe('discoverPackageProviders()', () => {
     ['everything by default', {}, ['example.colors', 'example.shapes', '@other/colors']],
     ['an exact name', { include: ['example.colors'] }, ['example.colors']],
     ['a wildcard, with the dot taken literally', { include: ['example.*'] }, ['example.colors', 'example.shapes']],
+    ['a wildcard only for the whole name', { include: ['other/*', '*.color'] }, []],
     ['a wildcard in the scope', { include: ['@*/colors'] }, ['@other/colors']],
     ['exclude before include', { include: ['*'], exclude: ['example.*'] }, ['@other/colors']],
     ['nothing from an empty whitelist', { mode: 'whitelist', include: [] }, []],
