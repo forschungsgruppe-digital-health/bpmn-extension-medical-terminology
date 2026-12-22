@@ -101,6 +101,8 @@ describe('AnnotationHelper', () => {
       expect(isValidId('mt-ann_1')).toBe(true);
       expect(isValidId('-mt-ann-')).toBe(true);
       expect(isValidId('mt-ann 1')).toBe(false);
+      expect(isValidId('"mt-ann-1')).toBe(false);
+      expect(isValidId('mt-ann-1<')).toBe(false);
     });
   });
 
