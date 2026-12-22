@@ -20,7 +20,7 @@ function recordingFetch(body) {
 
 describe('terminology requests (property-based)', () => {
   it('sends any search term and code to FHIR as data, never as part of the URL structure', async () => {
-    const { calls, fetchFn } = recordingFetch({ resourceType: 'ValueSet', expansion: { contains: [] } });
+    const { calls, fetchFn } = recordingFetch({ resourceType: 'Parameters', expansion: { contains: [] } });
     const adapter = new FhirTerminologyAdapter({ baseUrl: 'https://fhir.example.invalid/r4', systemUri: SYSTEM, fetchFn });
 
     await fc.assert(fc.asyncProperty(anyText, async text => {
