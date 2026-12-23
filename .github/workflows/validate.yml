@@ -5,11 +5,25 @@ on:
     branches: [dev, main]
   pull_request:
     branches: [dev, main]
+  # Lets another workflow run these checks on its own commit. Called this way,
+  # the checks are named after the calling job, e.g. "verify / validate".
+  workflow_call:
 
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels the older, now outdated run.
+# Every other run gets a group of its own (the run id): pushes to dev and main
+# never cancel each other, and a call from another workflow never waits for,
+# or cancels, a run of that workflow.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # The names "build-and-test (24)" and "BPMN conformance & conventions" are
+  # required status checks on main: do not rename these two jobs or change the
+  # matrix without changing the ruleset.
   build-and-test:
     runs-on: ubuntu-latest
     strategy:
@@ -163,3 +177,26 @@ jobs:
               process.exit(1);
             }
           '
+
+  # One result for all jobs above, for callers and as a single required check.
+  # needs must list every job of this workflow.
+  # always(): without it this job is skipped when a needed job fails, and a
+  # skipped job counts as a passed check.
+  validate:
+    needs: [build-and-test, conformance]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # Checks out nothing and calls no API: it only reads the results.
+    permissions: {}
+    steps:
+      - name: Require every job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: ${RESULTS:?no job results}"
+          for result in $RESULTS; do
+            if [ "$result" != 'success' ]; then
+              echo "::error title=Validation did not pass::A job of this run did not succeed (results: $RESULTS)."
+              exit 1
+            fi
+          done

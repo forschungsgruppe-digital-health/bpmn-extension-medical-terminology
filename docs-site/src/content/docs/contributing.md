@@ -249,7 +249,7 @@ Continuous integration (`.github/workflows/validate.yml`) runs on pushes and pul
 both branches, in two jobs: one installs, lints the BPMN fixtures, asserts that the *invalid*
 fixtures still fail, runs the tests and builds the workspaces; the other runs the full conformance
 and package-convention gates plus an audit of production dependencies that fails on any high or
-critical advisory.
+critical advisory. A last job, `validate`, passes only if both of them did.
 
 A pull request that is easy to merge tends to look like this:
 
