@@ -28,6 +28,8 @@
     "check:versions": "node tools/check-versions.mjs",
     "check:namespace": "node tools/check-namespace-consistency.mjs",
     "check:demo-gates": "node tools/check-demo-gates.mjs",
+    "template:status": "node tools/template-status.mjs",
+    "template:update": "node tools/template-update.mjs",
     "docs:defaults": "node tools/generate-config-defaults.mjs",
     "docs:defaults:check": "node tools/generate-config-defaults.mjs --check",
     "docs:namespace": "node tools/generate-namespace-docs.mjs",
