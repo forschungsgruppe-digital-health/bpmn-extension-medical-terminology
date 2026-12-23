@@ -131,6 +131,12 @@ jobs:
           node -e '
             const fs = require("fs");
             const audit = JSON.parse(fs.readFileSync("audit.json", "utf8"));
+            // When npm audit itself fails (registry not reachable, unreadable
+            // lockfile), its output has no list of vulnerabilities.
+            if (audit.error || typeof audit.vulnerabilities !== "object" || audit.vulnerabilities === null) {
+              console.error("npm audit returned no report:", JSON.stringify(audit, null, 2));
+              process.exit(1);
+            }
             const allowed = "GHSA-qg8x-2hq5-hwf3";
             const core = audit.vulnerabilities?.["hl7.fhir.r4.core"];
             const lockfile = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
