@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 //
-// Validate every example diagram against BPMN core (BPMN20.xsd) AND the
-// extension's own XSD, in a single pass.
+// Validate every example diagram, or the files and directories given as
+// arguments, against BPMN core (BPMN20.xsd) AND the extension's own XSD, in a
+// single pass.
+//
+// Usage: node tools/validate-xsd-ext.mjs [file or directory ...]
 //
 // HOW: the BPMN20.xsd declares <extensionElements> with an <xsd:any
 // processContents="lax"> wildcard — a validator checks foreign-namespace
@@ -22,9 +25,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { generateXsd, extensionTags } from './moddle-to-xsd.mjs';
-import { resolveBpmnFiles } from './bpmn-files.mjs';
+import { bpmnFilesOrExit } from './bpmn-files.mjs';
 
 const BPMN_NS = 'http://www.omg.org/spec/BPMN/20100524/MODEL';
+const files = bpmnFilesOrExit('xsd:ext', process.argv.slice(2));
 
 const bpmnXsd = fileURLToPath(
   new URL('../node_modules/bpmn-moddle/resources/bpmn/xsd/BPMN20.xsd', import.meta.url)
@@ -108,28 +112,22 @@ try {
   }
 
   if (exitCode === 0) {
-    const files = resolveBpmnFiles();
-    if (!files.length) {
-      console.error('No example diagrams found under examples/.');
-      exitCode = 1;
-    } else {
-      for (const file of files) {
-        try {
-          execFileSync('xmllint', ['--noout', '--schema', wrapperPath, file], { stdio: 'pipe' });
-          console.log(`OK   ${file} (BPMN core + ${descriptor.prefix} extension)`);
-        } catch (err) {
-          failed++;
-          console.error(`FAIL ${file}`);
-          const msg = (err.stderr || err.stdout || Buffer.from(String(err.message))).toString().trim();
-          msg.split('\n').forEach((l) => console.error(`     ${l}`));
-        }
+    for (const file of files) {
+      try {
+        execFileSync('xmllint', ['--noout', '--schema', wrapperPath, file], { stdio: 'pipe' });
+        console.log(`OK   ${file} (BPMN core + ${descriptor.prefix} extension)`);
+      } catch (err) {
+        failed++;
+        console.error(`FAIL ${file}`);
+        const msg = (err.stderr || err.stdout || Buffer.from(String(err.message))).toString().trim();
+        msg.split('\n').forEach((l) => console.error(`     ${l}`));
       }
-
-      if (!failed) {
-        console.log(`All examples are valid against BPMN core + the ${descriptor.prefix} extension XSD.`);
-      }
-      exitCode = failed ? 1 : 0;
     }
+
+    if (!failed) {
+      console.log(`All ${files.length} file(s) are valid against BPMN core + the ${descriptor.prefix} extension XSD.`);
+    }
+    exitCode = failed ? 1 : 0;
   }
 } finally {
   rmSync(dir, { recursive: true, force: true });
