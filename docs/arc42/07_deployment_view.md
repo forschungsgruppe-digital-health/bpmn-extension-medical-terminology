@@ -48,11 +48,13 @@ and coupled `package-lock.json` entries. The `include-component-in-tag` setting
 produces a component-qualified release tag.
 
 `publish.yml` runs on `release: published` for non-RC releases (skipping `-rc.`
-tags), authenticates with the workflow token, installs with
-`npm ci --legacy-peer-deps`, and publishes the `extension` workspace to GitHub
-Packages. It does not build the library first and skips an already-published
-version on rerun. Release candidates (`-rc.`) are staged to npm (and mirrored to
-GitHub Packages) through `npm-stage.yml` with manual approval.
+tags). Its job `pack` installs with `npm ci --legacy-peer-deps`, verifies the
+release and packs the `extension` workspace; its job `publish` authenticates with
+the workflow token and publishes that archive to GitHub Packages without running
+code of the repository. It does not build the library first and skips an
+already-published version on rerun. Release candidates (`-rc.`) are staged to npm
+(and mirrored to GitHub Packages) through `npm-stage.yml` with manual approval,
+in separate jobs of the same kind.
 
 ## Documentation and demo deployment
 

@@ -150,6 +150,11 @@ Please then tags the merge commit of the release PR, not the commit with the fix
 Publishing checks out that tag and runs `npm run verify` on it. If that fails too,
 the release is not published: release the fix as the next version.
 
+The jobs that publish (`npm-stage.yml`, `publish.yml`) check out nothing and run
+no code of the repository. They publish the archive that the job `pack` has
+verified and packed (see [npm staging automation](docs/NPM-STAGING.md)). A test in
+`extension/test/tools/` keeps this layout.
+
 After every release:
 
 1. Check the release tag and successful publish workflow on `main`.

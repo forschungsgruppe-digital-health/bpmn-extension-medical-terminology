@@ -3,12 +3,21 @@
 `release-please.yml` runs all checks of `validate.yml` on the pushed commit
 first and lets Release Please create a tag and release only after they have
 passed. It calls `npm-stage.yml` only after creating an RC release.
-The staging workflow checks out the exact release tag, checks coupled versions,
-and runs `npm run verify`. It prepares one registry-neutral archive in a
-temporary directory. RCs are first staged on npm and then the identical archive
-is published to GitHub Packages under `rc`. The source `publishConfig` remains
-unchanged. Stable GitHub publishing stays in `publish.yml`; RC release events
-are excluded there to avoid duplicate uploads.
+
+The staging workflow has three jobs:
+
+1. `pack` checks out the exact release tag, checks coupled versions, runs
+   `npm run verify` and prepares one registry-neutral archive. It can only read
+   the repository. The source `publishConfig` remains unchanged.
+2. `stage` stages that archive on npm.
+3. `publish-github-packages` then publishes the identical archive to GitHub
+   Packages under `rc`.
+
+The jobs that can write to a registry check out nothing, install nothing and run
+no code of the repository. They compare the archive with the SHA-256 digest that
+`pack` reported and publish only that file. Stable GitHub publishing stays in
+`publish.yml`, which is split into `pack` and `publish` in the same way; RC
+release events are excluded there to avoid duplicate uploads.
 
 Stable releases are not staged on npm. They are published to GitHub Packages by
 `publish.yml`. If the release was created by Release Please and the release
@@ -18,8 +27,10 @@ the exact stable release tag.
 GitHub publishing uses `GH_PACKAGES_TOKEN` if configured, otherwise the job's
 `GITHUB_TOKEN` with package write access. If GitHub publishing fails after npm
 staging succeeded, the npm stage remains; the run is failed, not rolled back.
-Use the existing manual GitHub publishing workflow with the exact release tag
-to recover. Do not rerun npm staging for a version that still has a stage.
+To recover, use *Re-run failed jobs* on that run: it repeats only the GitHub
+publishing, with the same archive, for up to 30 days. Or use the existing manual
+GitHub publishing workflow with the exact release tag. Do not rerun npm staging
+for a version that still has a stage, so do not use *Re-run all jobs*.
 
 Prereleases are staged with the `rc` tag; stable versions use `latest`. Staging
 never approves or rejects a version automatically. The receipt and stage ID
@@ -35,7 +46,8 @@ and npm rejection does not automatically remove the GitHub copy.
 
 The workflow uses npm Trusted Publishing via OIDC; no npm token secret is used.
 The staging step explicitly clears `NODE_AUTH_TOKEN` so any runner-level token
-cannot override OIDC authentication.
+cannot override OIDC authentication. It uses the npm version that comes with
+Node.js 24 and stops if that is older than 11.15.0.
 Configure two stage-only GitHub Trusted Publishers on npm:
 
 - Owner: `forschungsgruppe-digital-health`.
