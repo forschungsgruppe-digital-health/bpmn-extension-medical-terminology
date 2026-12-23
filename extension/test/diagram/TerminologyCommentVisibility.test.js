@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import '../helpers/jsdom-canvas-text.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isGeneratedComment } from '../../src/diagram/generated-comment.js';
 import { TERMINOLOGY_ERROR_EVENT } from '../../src/properties-panel/error-contract.js';

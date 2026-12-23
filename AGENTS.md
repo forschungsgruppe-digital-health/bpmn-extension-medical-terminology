@@ -15,7 +15,8 @@ Run `npm run verify` before release work. It combines:
   informational BPMN-core XSD validation, and the demo build gates
   (`check:demo-gates`: no workflow or committed env file sets a demo
   terminology variable outside the release gate in `CONTRIBUTING.md`)
-- `npm test` — Vitest suite
+- `npm run test:coverage` — Vitest suite with the coverage floors of
+  `extension/vitest.config.js` (`npm test` runs it without coverage)
 
 Install dependencies with `npm install --legacy-peer-deps`.
 
@@ -51,3 +52,7 @@ Repository skills live in [`skills/`](skills/README.md) (symlinked into `.agents
 
 Changes land through pull requests into `dev`; releases are promoted with a
 separate `dev` to `main` pull request.
+
+`CONTRIBUTING.md` has the rules for `.github/workflows/` (*GitHub workflows*) and
+for taking over changes of the template (*Changes of the template*). Never edit
+`.template.json` by hand.

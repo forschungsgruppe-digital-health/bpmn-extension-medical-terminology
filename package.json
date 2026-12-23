@@ -15,6 +15,7 @@
     "dev": "npm run --workspace=demo dev",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
     "lint:bpmn": "node tools/lint-bpmn.mjs",
     "lint:invalid": "bpmnlint \"examples/invalid/**/*.bpmn\"",
     "check:roundtrip": "node tools/moddle-roundtrip.mjs",
@@ -28,6 +29,8 @@
     "check:versions": "node tools/check-versions.mjs",
     "check:namespace": "node tools/check-namespace-consistency.mjs",
     "check:demo-gates": "node tools/check-demo-gates.mjs",
+    "template:status": "node tools/template-status.mjs",
+    "template:update": "node tools/template-update.mjs",
     "docs:defaults": "node tools/generate-config-defaults.mjs",
     "docs:defaults:check": "node tools/generate-config-defaults.mjs --check",
     "docs:namespace": "node tools/generate-namespace-docs.mjs",
@@ -44,7 +47,7 @@
     "docs:build": "npm run docs:api && npm run xsd:gen:check && npm run docs:namespace:check && npm run docs:namespace:stage && npm run docs:versions && npm --prefix docs-site run build",
     "docs:preview": "npm --prefix docs-site run preview",
     "docs:links": "node tools/check-site-links.mjs",
-    "verify": "npm run check:packages && npm run check:versions && npm run generate:hl7:check && npm run check:conformance && npm test",
+    "verify": "npm run check:packages && npm run check:versions && npm run generate:hl7:check && npm run check:conformance && npm run test:coverage",
     "hooks:install": "node tools/setup-hooks.mjs",
     "prepare": "node tools/setup-hooks.mjs"
   },
@@ -55,16 +58,19 @@
   ],
   "devDependencies": {
     "@testing-library/preact": "^3.2.4",
-    "@types/fhir": "^0.0.41",
+    "@types/fhir": "^0.0.44",
     "@types/node": "^24.13.5",
+    "@vitest/coverage-istanbul": "4.1.12",
     "bpmn-moddle": "^10.0.0",
     "bpmnlint": "^11.12.1",
+    "fast-check": "^4.11.0",
     "jsdom": "^26.1.0",
     "typedoc": "^0.28.20",
     "typedoc-plugin-coverage": "^4.0.3",
     "typedoc-plugin-markdown": "^4.13.0",
     "typescript": "~5.9",
-    "vitest": "^3.1.1"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
   },
   "license": "MIT",
   "engines": {
