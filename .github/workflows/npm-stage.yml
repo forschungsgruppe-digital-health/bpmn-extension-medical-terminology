@@ -34,8 +34,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  packages: write
 
 concurrency:
   group: npm-stage-${{ inputs.tag }}
@@ -44,6 +42,10 @@ concurrency:
 jobs:
   stage:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
+      packages: write # release candidates on GitHub Packages
     defaults:
       run:
         shell: bash
@@ -69,12 +71,12 @@ jobs:
             }
           '
 
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.smoke_commit || format('refs/tags/{0}', inputs.tag) }}
           persist-credentials: false
 
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -164,7 +166,7 @@ jobs:
 
       - name: Configure GitHub Packages authentication for RCs
         if: steps.package.outputs.tag == 'rc' && inputs.test_version == ''
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           registry-url: https://npm.pkg.github.com
