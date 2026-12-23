@@ -28,6 +28,8 @@
     "check:versions": "node tools/check-versions.mjs",
     "check:namespace": "node tools/check-namespace-consistency.mjs",
     "check:demo-gates": "node tools/check-demo-gates.mjs",
+    "template:status": "node tools/template-status.mjs",
+    "template:update": "node tools/template-update.mjs",
     "docs:defaults": "node tools/generate-config-defaults.mjs",
     "docs:defaults:check": "node tools/generate-config-defaults.mjs --check",
     "docs:namespace": "node tools/generate-namespace-docs.mjs",
@@ -55,7 +57,7 @@
   ],
   "devDependencies": {
     "@testing-library/preact": "^3.2.4",
-    "@types/fhir": "^0.0.41",
+    "@types/fhir": "^0.0.44",
     "@types/node": "^24.13.5",
     "bpmn-moddle": "^10.0.0",
     "bpmnlint": "^11.12.1",

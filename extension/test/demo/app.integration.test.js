@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fireEvent, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../helpers/jsdom-canvas-text.js';
 import { LICENSE_NOTICE_ACK_KEY } from '../../../demo/src/license-notice.js';
 import { LIVE_SEARCH_CONSENT_KEY } from '../../../demo/src/live-search.js';
 import { SNOMED_DECLARATION_KEY } from '../../../demo/src/snomed-unlock.js';
