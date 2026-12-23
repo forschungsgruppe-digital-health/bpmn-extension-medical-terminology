@@ -7,10 +7,14 @@
  * package.json or a committed env file (.env*, demo/.env*) assigns a demo
  * terminology variable that no shared build may set:
  *
- * - VITE_FHIR_BASE_URL, VITE_SNOMED_*, VITE_SNOWSTORM_* and VITE_OPT_IN_SNOMED_*
- *   (VITE_OPT_IN_SNOMED_EDITION and its _VERSION), with any value;
- * - VITE_OPT_IN_FHIR_BASE_URL, with any value other than the repository
- *   variable expression ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}.
+ * - VITE_FHIR_BASE_URL, VITE_SNOMED_*, VITE_SNOWSTORM_* and
+ *   VITE_OPT_IN_SNOMED_EDITION_VERSION, with any value;
+ * - VITE_OPT_IN_FHIR_BASE_URL, with any value other than
+ *   ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }} or
+ *   ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || (vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && 'https://tx.fhir.de/fhir' || '') }};
+ * - VITE_OPT_IN_SNOMED_EDITION, with any value other than the repository
+ *   variable expression
+ *   ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '' }}.
  *
  * Only assignments count: YAML keys (block and flow mappings, quoted keys also
  * without a space after the colon); in run scripts and npm scripts
@@ -40,10 +44,31 @@ import { withoutGitLocalEnv } from './git-env.mjs';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const RELEASE_GATE = 'CONTRIBUTING.md, section "Demo release gates"';
-const OPT_IN_VARIABLE = 'VITE_OPT_IN_FHIR_BASE_URL';
-const OPT_IN_EXPRESSION = '${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}';
-
-const OPT_IN_EXPRESSION_PATTERN = /^\$\{\{\s*vars\.DEMO_OPT_IN_FHIR_BASE_URL\s*\}\}$/;
+const OPT_IN_RULES = new Map([
+  [
+    'VITE_OPT_IN_FHIR_BASE_URL',
+    {
+      expression:
+        "${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || (vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && 'https://tx.fhir.de/fhir' || '') }} " +
+        '(or ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }})',
+      pattern:
+        /^\$\{\{\s*vars\.DEMO_OPT_IN_FHIR_BASE_URL(?:\s*\|\|\s*\(\s*vars\.ALLOW_GH_PAGES_SCT_PREVIEW\s*==\s*'true'\s*&&\s*'https:\/\/tx\.fhir\.de\/fhir'\s*\|\|\s*''\s*\))?\s*\}\}$/,
+      purpose:
+        'so that the maintainers switch the live search on through DEMO_OPT_IN_FHIR_BASE_URL or ' +
+        'ALLOW_GH_PAGES_SCT_PREVIEW (falling back to disabled when unset)'
+    }
+  ],
+  [
+    'VITE_OPT_IN_SNOMED_EDITION',
+    {
+      expression: "${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '' }}",
+      pattern: /^\$\{\{\s*vars\.ALLOW_GH_PAGES_SCT_PREVIEW\s*==\s*'true'\s*&&\s*'11000274103'\s*\|\|\s*''\s*\}\}$/,
+      purpose:
+        'so that the maintainers switch the SNOMED CT self-declaration unlock on through the ' +
+        'repository variable ALLOW_GH_PAGES_SCT_PREVIEW (falling back to disabled when unset or not true)'
+    }
+  ]
+]);
 const NAME = '[A-Za-z_][A-Za-z0-9_]*';
 const ENV_FILE_PATTERN = /^(?:demo\/)?\.env[^/]*$/;
 const PACKAGE_FILE_PATTERN = /^(?:[^/]+\/)*package\.json$/;
@@ -60,7 +85,7 @@ const JAVASCRIPT_KEYS = new Set(['script']);
  * @returns {'forbidden' | 'opt-in' | null}
  */
 function classifyVariable(name) {
-  if (name === OPT_IN_VARIABLE) return 'opt-in';
+  if (OPT_IN_RULES.has(name)) return 'opt-in';
   if (name === 'VITE_FHIR_BASE_URL' || /^VITE_(?:SNOMED|SNOWSTORM|OPT_IN_SNOMED)_/.test(name)) {
     return 'forbidden';
   }
@@ -578,26 +603,28 @@ function packageScriptAssignments(text) {
     });
 }
 
-function describeViolation({ name, value, form }) {
+function describeViolation({ name, value, form }, { allowOptIn = true } = {}) {
   const shown = value === null
     ? 'a value that continues past this line (multi-line YAML, an open quote, a trailing ' +
       'backslash or GITHUB_ENV KEY<<DELIMITER)'
     : value === '' ? 'an empty value' : JSON.stringify(value);
   const how = form ? `set by ${form}` : `set to ${shown}`;
-  if (classifyVariable(name) === 'opt-in') {
-    return `${name} is ${how}; only ${OPT_IN_EXPRESSION}, alone and on one line, is ` +
-      'allowed, so that the maintainers switch the live search on through the repository variable';
+  const optInRule = allowOptIn ? OPT_IN_RULES.get(name) : null;
+  if (optInRule) {
+    return `${name} is ${how}; only ${optInRule.expression}, alone and on one line, is ` +
+      `allowed, ${optInRule.purpose}`;
   }
   return `${name} is ${how}; GitHub workflows, actions, npm scripts and committed env files must ` +
     'not set it at all, only a local build (demo/.env.local or the command line)';
 }
 
-function report(errors, location, assignment) {
+function report(errors, location, assignment, { allowOptIn = true } = {}) {
   const rule = classifyVariable(assignment.name);
   if (!rule) return;
-  if (rule === 'opt-in' && !assignment.form && assignment.value !== null &&
-    OPT_IN_EXPRESSION_PATTERN.test(assignment.value)) return;
-  errors.push(`${location}: ${describeViolation(assignment)}. Release gate: ${RELEASE_GATE}.`);
+  const optInRule = allowOptIn ? OPT_IN_RULES.get(assignment.name) : null;
+  if (optInRule && !assignment.form && assignment.value !== null &&
+    optInRule.pattern.test(assignment.value)) return;
+  errors.push(`${location}: ${describeViolation(assignment, { allowOptIn })}. Release gate: ${RELEASE_GATE}.`);
 }
 
 /**
@@ -630,7 +657,7 @@ export function checkDemoGates(root = repoRoot) {
           continuesBelow(lines, index, assignment.column)) {
           assignment.value = null;
         }
-        report(errors, `${path}:${index + 1}`, assignment);
+        report(errors, `${path}:${index + 1}`, assignment, { allowOptIn: true });
       }
     });
   }
@@ -638,7 +665,7 @@ export function checkDemoGates(root = repoRoot) {
   for (const path of packageFiles(root)) {
     files.push(path);
     for (const { line, assignments } of packageScriptAssignments(readFileSync(join(root, path), 'utf8'))) {
-      for (const assignment of assignments) report(errors, `${path}:${line}`, assignment);
+      for (const assignment of assignments) report(errors, `${path}:${line}`, assignment, { allowOptIn: false });
     }
   }
 
@@ -646,7 +673,9 @@ export function checkDemoGates(root = repoRoot) {
     files.push(path);
     const lines = readFileSync(join(root, path), 'utf8').split(/\r?\n/).map(stripComment);
     lines.forEach((line, index) => {
-      for (const assignment of envFileAssignments(line)) report(errors, `${path}:${index + 1}`, assignment);
+      for (const assignment of envFileAssignments(line)) {
+        report(errors, `${path}:${index + 1}`, assignment, { allowOptIn: false });
+      }
     });
   }
 

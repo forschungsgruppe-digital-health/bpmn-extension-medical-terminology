@@ -63,8 +63,11 @@ and it is the reference for how a host application integrates the package; the
 Without configuration the demo contacts no terminology server and offers only the bundled code
 systems. It also offers no live search: `VITE_OPT_IN_FHIR_BASE_URL` gives visitors an optional,
 consent-based live search on `tx.fhir.de`. The Pages workflow takes it from the repository
-variable `DEMO_OPT_IN_FHIR_BASE_URL` (unset or empty means no live search), and the
-`docs-preview` workflow uses the same variable. To try the consent-based live search locally, set
+variable `DEMO_OPT_IN_FHIR_BASE_URL` (or defaults to `https://tx.fhir.de/fhir` when
+`ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'`; unset or empty means no live search), and passes
+`VITE_OPT_IN_SNOMED_EDITION=11000274103` only when the repository variable
+`ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'` (unset or any other value falls back to disabled); the
+`docs-preview` workflow uses the same variables. To try the consent-based live search locally, set
 only this variable in `demo/.env.local`. To connect a server from the start instead, copy
 `demo/.env.example` to `demo/.env.local` and set `VITE_FHIR_BASE_URL`, for example to
 `https://tx.fhir.de/fhir` (development and non-commercial research only). Set the SNOMED CT
@@ -147,7 +150,7 @@ continuous integration all call the *same* npm scripts.
 | `npm run docs:defaults:check` | yes | That the generated [default configuration](/configuration/defaults/) page still matches the configuration the code assembles. The values it documents — which terminology server is contacted, which code systems and value sets the built-in providers use — are module-private constants, so the page is generated from the assembled configuration itself and this check fails when the two drift. Regenerate with `npm run docs:defaults`. |
 | `npm run docs:namespace:check` | yes | That the generated namespace reference still matches the moddle descriptor and XSD. |
 | `npm run check:namespace` | yes | That descriptor, XSD, examples, documentation, and package metadata consistently use the versioned `mt:` namespace URI. |
-| `npm run check:demo-gates` | yes | That no GitHub workflow, local action (`.github/actions/`), npm script of a committed `package.json` or committed env file sets a demo terminology variable that a shared build may not set: `VITE_FHIR_BASE_URL`, `VITE_SNOMED_*`, `VITE_SNOWSTORM_*` and `VITE_OPT_IN_SNOMED_*` with any value, and `VITE_OPT_IN_FHIR_BASE_URL` with anything but `${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}`. It backs the release gate in `CONTRIBUTING.md`, section "Demo release gates", as a tripwire: it recognises the usual assignment forms (YAML keys, `NAME=…`, `export`, writes to `$GITHUB_ENV`, `core.exportVariable`), not other step shells, script files a workflow runs or files copied to `demo/.env*`, which need the same sign-off in review. The `docs-preview` workflow also runs it as its own step before it builds; a pull request that also edits `docs-preview.yml` can drop that step, so only the failing PR validation and review catch it. |
+| `npm run check:demo-gates` | yes | That no GitHub workflow, local action (`.github/actions/`), npm script of a committed `package.json` or committed env file sets a demo terminology variable that a shared build may not set: `VITE_FHIR_BASE_URL`, `VITE_SNOMED_*`, `VITE_SNOWSTORM_*` and `VITE_OPT_IN_SNOMED_EDITION_VERSION` with any value, `VITE_OPT_IN_FHIR_BASE_URL` with anything other than `${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}` (or with the gated `ALLOW_GH_PAGES_SCT_PREVIEW == 'true'` `tx.fhir.de` fallback), and `VITE_OPT_IN_SNOMED_EDITION` with anything but `${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '' }}`. It backs the release gate in `CONTRIBUTING.md`, section "Demo release gates", as a tripwire: it recognises the usual assignment forms (YAML keys, `NAME=…`, `export`, writes to `$GITHUB_ENV`, `core.exportVariable`), not other step shells, script files a workflow runs or files copied to `demo/.env*`, which need the same sign-off in review. The `docs-preview` workflow also runs it as its own step before it builds; a pull request that also edits `docs-preview.yml` can drop that step, so only the failing PR validation and review catch it. |
 | `npm test` | yes | The Vitest suite. |
 
 `npm run check:conformance` runs the BPMN lint, moddle round-trip, generated-XSD,
@@ -249,7 +252,7 @@ Continuous integration (`.github/workflows/validate.yml`) runs on pushes and pul
 both branches, in two jobs: one installs, lints the BPMN fixtures, asserts that the *invalid*
 fixtures still fail, runs the tests and builds the workspaces; the other runs the full conformance
 and package-convention gates plus an audit of production dependencies that fails on any high or
-critical advisory.
+critical advisory. A last job, `validate`, passes only if both of them did.
 
 A pull request that is easy to merge tends to look like this:
 
@@ -280,9 +283,9 @@ Some changes need more than a review:
 
 Releases are automated, and the automation is split in two on purpose.
 
-1. **release-please** runs on every push to `main`. It reads the Conventional Commits since the
-   last release and maintains a release pull request that bumps the version and writes the
-   changelog.
+1. **release-please** runs on every push to `main`, after all checks of `validate.yml` have passed
+   on the pushed commit. It reads the Conventional Commits since the last release and maintains a
+   release pull request that bumps the version and writes the changelog.
 2. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
    component name — for example `terminology-v0.11.0`.
 3. **A published release triggers the publish workflow**, which pushes the package to the

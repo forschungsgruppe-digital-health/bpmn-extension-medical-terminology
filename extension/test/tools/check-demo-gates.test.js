@@ -13,6 +13,9 @@ const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const workflowsDir = '.github/workflows';
 const gate = 'CONTRIBUTING.md';
 const optInExpression = '${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}';
+const optInSctFallbackUrlExpression =
+  "${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || (vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && 'https://tx.fhir.de/fhir' || '') }}";
+const snomedOptInExpression = "${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '' }}";
 const hasGit = spawnSync('git', ['--version']).status === 0;
 
 const workflow = env => [
@@ -53,7 +56,10 @@ describe('demo build gates', () => {
     root = mkdtempSync(join(tmpdir(), 'terminology-demo-gates-'));
   });
 
-  afterEach(() => rmSync(root, { recursive: true, force: true }));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  });
 
   it('accepts the workflows and committed env files of this checkout', () => {
     for (const file of readdirSync(join(repoRoot, workflowsDir))) {
@@ -105,6 +111,49 @@ describe('demo build gates', () => {
     ]));
 
     expect(checkDemoGates(root).errors).toEqual([]);
+  });
+
+  it('accepts the SNOMED CT opt-in edition gated by ALLOW_GH_PAGES_SCT_PREVIEW with empty fallback', () => {
+    write(`${workflowsDir}/a.yml`, workflow([
+      `VITE_OPT_IN_FHIR_BASE_URL: ${optInSctFallbackUrlExpression}`,
+      `VITE_OPT_IN_SNOMED_EDITION: ${snomedOptInExpression}`
+    ]));
+    write(`${workflowsDir}/b.yaml`, workflow([`"VITE_OPT_IN_SNOMED_EDITION": "${snomedOptInExpression}"`]));
+    write(`${workflowsDir}/c.yml`, `env: { BASE_PATH: /demo/, VITE_OPT_IN_FHIR_BASE_URL: ${optInSctFallbackUrlExpression}, VITE_OPT_IN_SNOMED_EDITION: ${snomedOptInExpression}, CI: true }\n`);
+    write(`${workflowsDir}/d.yml`, runStep([
+      `VITE_OPT_IN_FHIR_BASE_URL="${optInSctFallbackUrlExpression}" npm run build`,
+      `VITE_OPT_IN_SNOMED_EDITION="${snomedOptInExpression}" npm run build`,
+      `echo "VITE_OPT_IN_SNOMED_EDITION=${snomedOptInExpression}" >> "$GITHUB_ENV"`
+    ]));
+
+    expect(checkDemoGates(root).errors).toEqual([]);
+  });
+
+  it.each([
+    ['the raw boolean variable without mapping', 'VITE_OPT_IN_SNOMED_EDITION: ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW }}'],
+    ['a non-empty fallback', "VITE_OPT_IN_SNOMED_EDITION: ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || 'false' }}"],
+    ['an enabled fallback', "VITE_OPT_IN_SNOMED_EDITION: ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '11000274103' }}"],
+    ['another SNOMED edition', "VITE_OPT_IN_SNOMED_EDITION: ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '900000000000207008' || '' }}"],
+    ['another repository variable', "VITE_OPT_IN_SNOMED_EDITION: ${{ vars.OTHER_FLAG == 'true' && '11000274103' || '' }}"],
+    ['an empty value', "VITE_OPT_IN_SNOMED_EDITION: ''"]
+  ])('rejects VITE_OPT_IN_SNOMED_EDITION with %s', (_, line) => {
+    write(`${workflowsDir}/pages.yml`, workflow([line]));
+    const { errors } = checkDemoGates(root);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('ALLOW_GH_PAGES_SCT_PREVIEW');
+  });
+
+  it('rejects opt-in GitHub expressions inside committed env files or package scripts', () => {
+    write('demo/.env.example', `VITE_OPT_IN_SNOMED_EDITION=${snomedOptInExpression}\n`);
+    write('demo/package.json', JSON.stringify({
+      name: 'demo',
+      scripts: { build: `VITE_OPT_IN_FHIR_BASE_URL="${optInExpression}" vite build` }
+    }, null, 2));
+
+    expect(checkDemoGates(root).errors.map(error => error.split(': ')[0])).toEqual([
+      'demo/package.json:4',
+      'demo/.env.example:1'
+    ]);
   });
 
   it.each([
@@ -191,6 +240,8 @@ describe('demo build gates', () => {
 
   it.each([
     ['a fallback in the expression', `VITE_OPT_IN_FHIR_BASE_URL: \${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || 'https://tx.fhir.de/fhir' }}`],
+    ['a non-tx.fhir.de SCT preview fallback', "VITE_OPT_IN_FHIR_BASE_URL: ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || (vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && 'https://terminology.example.org/fhir' || '') }}"],
+    ['an SCT preview fallback without empty default', "VITE_OPT_IN_FHIR_BASE_URL: ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || (vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && 'https://tx.fhir.de/fhir' || 'https://tx.fhir.de/fhir') }}"],
     ['another variable', 'VITE_OPT_IN_FHIR_BASE_URL: ${{ vars.SOME_OTHER_URL }}'],
     ['an empty value', "VITE_OPT_IN_FHIR_BASE_URL: ''"]
   ])('rejects the opt-in URL with %s', (_, line) => {

@@ -11,10 +11,12 @@
 # Default mode is INFORMATIONAL: it prints per-file PASS/FAIL and a summary, then
 # exits 0 even on failures (so it never blocks on the standard XSD's known
 # limitations w.r.t. extensions). Pass --strict to make a schema-invalid core
-# fail the run (exit 1).
+# fail the run (exit 1), and also a run that cannot validate because xmllint or
+# the XSD is missing. In both modes a given path that does not exist and a run
+# without any diagram fail.
 #
 # Requires: node (to locate the XSD + file list) and xmllint (libxml2).
-# Usage: tools/validate-xsd.sh [--strict] [file.bpmn ...]
+# Usage: tools/validate-xsd.sh [--strict] [file or directory ...]
 
 set -uo pipefail
 
@@ -28,43 +30,46 @@ for arg in "$@"; do
   fi
 done
 
-if ! command -v node >/dev/null 2>&1; then
-  echo "validate-xsd: node not found on PATH — skipping XSD validation (informational)."
+# Something this check needs is missing: skipped by default, a failure in strict mode.
+unavailable() {
+  if [ "$STRICT" -eq 1 ]; then
+    echo "validate-xsd: $1 — cannot validate (--strict)." >&2
+    exit 1
+  fi
+  echo "validate-xsd: $1 — skipping XSD validation (informational)."
   exit 0
-fi
+}
 
-if ! command -v xmllint >/dev/null 2>&1; then
-  echo "validate-xsd: xmllint (libxml2) not found — skipping XSD validation (informational)."
-  echo "             install it via: apt-get install libxml2-utils  /  brew install libxml2"
-  exit 0
+if ! command -v node >/dev/null 2>&1; then
+  unavailable "node not found on PATH"
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-# Locate the BPMN20.xsd shipped with bpmn-moddle.
-MODDLE_PKG="$(node -e "process.stdout.write(require.resolve('bpmn-moddle/package.json'))" 2>/dev/null)"
-if [ -z "$MODDLE_PKG" ]; then
-  echo "validate-xsd: bpmn-moddle not installed — skipping (run npm install --legacy-peer-deps)."
-  exit 0
-fi
-XSD="$(dirname "$MODDLE_PKG")/resources/bpmn/xsd/BPMN20.xsd"
-if [ ! -f "$XSD" ]; then
-  echo "validate-xsd: BPMN20.xsd not found at $XSD — skipping."
-  exit 0
-fi
-
 # Resolve the file list (explicit args, else discovery) via the shared helper.
+# The list goes through a variable, not a process substitution, so that a failing
+# helper stops this script; it has already printed why.
 # (Plain `while read` loop — portable to bash 3.2 on macOS, which lacks `mapfile`.)
+LIST="$(node "$SCRIPT_DIR/bpmn-files.mjs" "${FILE_ARGS[@]+"${FILE_ARGS[@]}"}")" || exit 1
 FILES=()
 while IFS= read -r line; do
   [ -n "$line" ] && FILES+=("$line")
-done < <(node "$SCRIPT_DIR/bpmn-files.mjs" "${FILE_ARGS[@]+"${FILE_ARGS[@]}"}")
+done <<< "$LIST"
 
-if [ "${#FILES[@]}" -eq 0 ]; then
-  echo "validate-xsd: no .bpmn files found — nothing to validate."
-  exit 0
+if ! command -v xmllint >/dev/null 2>&1; then
+  unavailable "xmllint (libxml2) not found (apt-get install libxml2-utils / brew install libxml2)"
+fi
+
+# Locate the BPMN20.xsd shipped with bpmn-moddle.
+MODDLE_PKG="$(node -e "process.stdout.write(require.resolve('bpmn-moddle/package.json'))" 2>/dev/null)"
+if [ -z "$MODDLE_PKG" ]; then
+  unavailable "bpmn-moddle not installed (run npm install --legacy-peer-deps)"
+fi
+XSD="$(dirname "$MODDLE_PKG")/resources/bpmn/xsd/BPMN20.xsd"
+if [ ! -f "$XSD" ]; then
+  unavailable "BPMN20.xsd not found at $XSD"
 fi
 
 echo "validate-xsd: validating ${#FILES[@]} file(s) against BPMN20.xsd (core only)…"
