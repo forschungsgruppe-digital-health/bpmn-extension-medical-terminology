@@ -199,9 +199,10 @@ visitor can switch on an optional live search on `tx.fhir.de`; until then the de
 there (see [Optional live search](#optional-live-search)).
 
 - By default, searches cover only the bundled code systems (HL7 Terminology, IHE XDS, KDL).
-  SNOMED CT is not searchable in the public demo (the Pages workflows set no
-  `VITE_OPT_IN_SNOMED_EDITION`); LOINC, ICD-10-GM, OPS, and ATC only with the optional live
-  search below.
+  LOINC, ICD-10-GM, OPS, and ATC are searchable only with the optional live search below, and
+  SNOMED CT only when the build also enables `VITE_OPT_IN_SNOMED_EDITION` (gated in the Pages
+  workflows by the repository variable `ALLOW_GH_PAGES_SCT_PREVIEW=true`, off otherwise) and the
+  visitor completes the separate licence self-declaration.
 - The example diagrams contain a few SNOMED CT, LOINC, OPS, ATC-GM, KDL and IHE XDS codes,
   stored as annotations, for illustration. The SNOMED CT codes refer to the German National
   Edition, release `http://snomed.info/sct/11000274103/version/20260815`. Which International
@@ -234,9 +235,10 @@ there (see [Optional live search](#optional-live-search)).
 The live search is **off by default**. A build offers it only for a server named in
 `VITE_OPT_IN_FHIR_BASE_URL` whose operator the consent dialog identifies. The dialog names an
 operator only for `tx.fhir.de`; for any other host the demo offers no live search. The Pages
-workflow takes the server from the repository variable `DEMO_OPT_IN_FHIR_BASE_URL`, and the
-`docs-preview` workflow builds its review artifact from the same variable; while that variable
-is unset or empty, neither offers a live search.
+workflow takes the server from the repository variable `DEMO_OPT_IN_FHIR_BASE_URL` (or falls back
+to `https://tx.fhir.de/fhir` when `ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'`), and the
+`docs-preview` workflow builds its review artifact from the same variables; while both variables
+are unset or empty (or `false`), neither offers a live search.
 
 The demo's banner and dialogs are German when the browser prefers German over English, otherwise
 English, with a DE | EN switch in the banner and in each dialog. The labels below are the English
@@ -284,8 +286,9 @@ search is on. It opens a dialog with three statements, none of them pre-ticked:
 verified and grants no licence. It is kept in the tab's session storage, bound to the server
 host and the edition, and ends with *Lock SNOMED CT* (*SNOMED CT sperren*) or *Turn off live
 search*, and usually when
-the tab is closed (a reopened or duplicated tab may keep it). The Pages workflows set no
-`VITE_OPT_IN_SNOMED_EDITION`, so the public demo does not offer this unlock.
+the tab is closed (a reopened or duplicated tab may keep it). The Pages and preview workflows pass
+`VITE_OPT_IN_SNOMED_EDITION=11000274103` only when the repository variable
+`ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'` (falling back to disabled when unset or any other value).
 
 ## bpmn.io watermark
 

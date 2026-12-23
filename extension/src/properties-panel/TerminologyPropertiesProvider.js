@@ -7,6 +7,34 @@ import { MEDICAL_TERMINOLOGY_ENTRY_ID } from './error-contract.js';
 
 const LOW_PRIORITY = 500;
 
+function getTypePrefix(type) {
+  const separatorIndex = typeof type === 'string' ? type.indexOf(':') : -1;
+  return separatorIndex > 0 ? type.slice(0, separatorIndex) : '';
+}
+
+/**
+ * Match an element against a configured Moddle type name.
+ *
+ * Exact `$type` matches apply across all namespaces (e.g. `cp:QualityIndicator`).
+ * Inherited matches via `ModelUtil.is()` stay within the same namespace (e.g.
+ * `bpmn:UserTask` matches `bpmn:Task`), so foreign extension subclasses that
+ * inherit from a BPMN base type are not enabled implicitly by BPMN defaults.
+ */
+function matchesConfiguredType(element, configuredType) {
+  const actualType = element?.businessObject?.$type;
+
+  if (!actualType) {
+    return false;
+  }
+
+  if (actualType === configuredType) {
+    return true;
+  }
+
+  return getTypePrefix(actualType) === getTypePrefix(configuredType)
+    && is(element, configuredType);
+}
+
 export default function TerminologyPropertiesProvider(propertiesPanel, translate, terminologyPropertiesConfig) {
   propertiesPanel.registerProvider(LOW_PRIORITY, this);
   this._translate = translate;
@@ -21,8 +49,8 @@ TerminologyPropertiesProvider.prototype.getGroups = function (element) {
 
   return function (groups) {
     const isTargetType = [...config.targetTypes, ...config.includeTypes]
-      .some(type => is(element, type));
-    const isExcludedType = config.excludeTypes.some(type => is(element, type));
+      .some(type => matchesConfiguredType(element, type));
+    const isExcludedType = config.excludeTypes.some(type => matchesConfiguredType(element, type));
     const entries = [
       { id: SHOW_BADGES_ENTRY_ID, component: ShowBadgesEntry },
       { id: SHOW_AS_COMMENT_ENTRY_ID, component: ShowAsCommentEntry }

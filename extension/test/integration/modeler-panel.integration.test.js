@@ -623,4 +623,81 @@ describe('lib integration: BpmnModeler + BpmnPropertiesPanelModule + terminology
       expect(container.textContent).not.toContain('HTTP 404');
     });
   });
+
+  it('keeps focus inside the properties panel container after save and delete so Ctrl+Z/Ctrl+Y work immediately', async () => {
+    const { modeler } = await mountModeler();
+    const commandStack = modeler.get('commandStack');
+    const task = modeler.get('elementRegistry').get('Task_1');
+    const groups = modeler.get('terminologyPropertiesProvider').getGroups(task)([]);
+    const entry = groups
+      .find(group => group.id === 'medical-terminology')
+      .entries.find(item => item.id === MEDICAL_TERMINOLOGY_ENTRY_ID);
+
+    // Mirror bpmn-js-properties-panel's setupKeyboard container binding.
+    const panelContainer = document.createElement('div');
+    document.body.append(panelContainer);
+    panelContainer.addEventListener('keydown', (event) => {
+      if (event.ctrlKey && event.key.toLowerCase() === 'z') {
+        commandStack.undo();
+        event.preventDefault();
+      }
+      if (event.ctrlKey && event.key.toLowerCase() === 'y') {
+        commandStack.redo();
+        event.preventDefault();
+      }
+    });
+
+    const { container, getByText } = render(
+      h(entry.component, { element: task, id: entry.id }),
+      { container: panelContainer }
+    );
+
+    fireEvent.click(getByText('+ Add annotation'));
+    const textArea = container.querySelector('#bio-properties-panel-annotation-text');
+    fireEvent.input(textArea, { target: { value: 'Undoable note' } });
+
+    const saveButton = getByText('Save annotation');
+    saveButton.focus();
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(getAnnotations(task.businessObject)).toHaveLength(1);
+      expect(panelContainer.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).toBe(container.querySelector('.annotation-add-btn'));
+    });
+
+    // Trigger Ctrl+Z directly on the currently focused element without switching selection.
+    fireEvent.keyDown(document.activeElement, { key: 'z', ctrlKey: true });
+
+    await waitFor(() => {
+      expect(getAnnotations(task.businessObject)).toHaveLength(0);
+      expect(container.textContent).toContain('No annotations yet.');
+    });
+
+    // Trigger Ctrl+Y directly afterwards to restore the annotation.
+    fireEvent.keyDown(document.activeElement, { key: 'y', ctrlKey: true });
+
+    await waitFor(() => {
+      expect(getAnnotations(task.businessObject)).toHaveLength(1);
+      expect(container.textContent).toContain('Undoable note');
+    });
+
+    // Removing the annotation must also keep focus inside the panel container for immediate undo.
+    const removeButton = container.querySelector('.annotation-item__remove');
+    removeButton.focus();
+    fireEvent.click(removeButton);
+
+    await waitFor(() => {
+      expect(getAnnotations(task.businessObject)).toHaveLength(0);
+      expect(panelContainer.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).toBe(container.querySelector('.annotation-add-btn'));
+    });
+
+    fireEvent.keyDown(document.activeElement, { key: 'z', ctrlKey: true });
+
+    await waitFor(() => {
+      expect(getAnnotations(task.businessObject)).toHaveLength(1);
+      expect(container.textContent).toContain('Undoable note');
+    });
+  });
 });

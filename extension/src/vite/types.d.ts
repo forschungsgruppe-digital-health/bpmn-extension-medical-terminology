@@ -1,3 +1,5 @@
+/// <reference path="./virtual.d.ts" />
+
 /**
  * Build-time configuration options accepted by `terminologyVitePlugin(options)`
  * from `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite`.
@@ -36,21 +38,23 @@ export interface TerminologyVitePluginOptions {
   metadataGlobalKey?: string;
 }
 
+/**
+ * Structural Vite plugin shape returned by `terminologyVitePlugin(options)`.
+ * Compatible with Vite's `PluginOption` without requiring `vite` as a dependency.
+ */
+export interface TerminologyVitePlugin {
+  name: string;
+  configResolved(config: { root: string }): void;
+  resolveId(id: string): string | undefined;
+  load(id: string): string | undefined;
+  transformIndexHtml: {
+    order: 'pre';
+    handler(html: string): string;
+  };
+}
+
 export function terminologyVitePlugin(
   options?: TerminologyVitePluginOptions
-): unknown;
+): TerminologyVitePlugin;
 
 export default terminologyVitePlugin;
-
-declare module 'virtual:fdh-terminology-packages' {
-  const packages: Record<string, import('fhir/r4').CodeSystem[]>;
-  export const packageMetadata: Record<string, {
-    packageName?: string;
-    title?: string;
-    version?: string;
-    directDependency?: boolean;
-    transitiveDependency?: boolean;
-    deduplicated?: boolean;
-  }>;
-  export default packages;
-}

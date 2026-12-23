@@ -29,6 +29,8 @@ function resolveInteger(config, name, minimum) {
   return value;
 }
 
+const MODDLE_QNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z][A-Za-z0-9]*$/;
+
 export function resolveTerminologyPropertiesConfig(config = {}) {
   const targetTypes = config?.targetTypes
     ?? DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG.targetTypes;
@@ -37,9 +39,9 @@ export function resolveTerminologyPropertiesConfig(config = {}) {
 
   for (const [name, types] of Object.entries({ targetTypes, includeTypes, excludeTypes })) {
     if (!Array.isArray(types) || types.some(type =>
-      typeof type !== 'string' || !/^bpmn:[A-Za-z][A-Za-z0-9]*$/.test(type)
+      typeof type !== 'string' || !MODDLE_QNAME_PATTERN.test(type)
     )) {
-      throw new TypeError(`${name} must be an array of BPMN type names (for example bpmn:Task).`);
+      throw new TypeError(`${name} must be an array of qualified Moddle type names (for example bpmn:Task or custom:Element).`);
     }
   }
 

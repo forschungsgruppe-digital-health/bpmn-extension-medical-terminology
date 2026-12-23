@@ -203,4 +203,47 @@ describe('StaticProvider', () => {
       version: '2.0.0'
     });
   });
+
+  it('fills systemUri into concepts that omit system across search, lookup, and getAll', async () => {
+    const provider = new StaticProvider(
+      'custom-demo',
+      'Eigener Katalog',
+      'https://example.org/cs/demo',
+      [
+        { code: 'DEMO-1', display: 'Beispielbegriff' },
+        { code: 'DEMO-2', display: 'Explicit system', system: 'https://example.org/cs/other' }
+      ],
+      '1.0.0'
+    );
+
+    const searchResult = await provider.search('DEMO');
+    expect(searchResult.concepts).toEqual([
+      {
+        code: 'DEMO-1',
+        display: 'Beispielbegriff',
+        system: 'https://example.org/cs/demo',
+        version: '1.0.0'
+      },
+      {
+        code: 'DEMO-2',
+        display: 'Explicit system',
+        system: 'https://example.org/cs/other',
+        version: '1.0.0'
+      }
+    ]);
+
+    await expect(provider.lookup('DEMO-1')).resolves.toEqual({
+      code: 'DEMO-1',
+      display: 'Beispielbegriff',
+      system: 'https://example.org/cs/demo',
+      version: '1.0.0'
+    });
+
+    expect(provider.getAll()[0]).toEqual({
+      code: 'DEMO-1',
+      display: 'Beispielbegriff',
+      system: 'https://example.org/cs/demo',
+      version: '1.0.0'
+    });
+  });
 });

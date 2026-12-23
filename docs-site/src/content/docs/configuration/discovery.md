@@ -29,6 +29,14 @@ from `node_modules` into code a browser can load.
 
 ## Vite: discover at build time
 
+:::tip[Avoid bundling the default packages twice]
+`createDefaultTerminologyModule()` already bundles HL7 terminology, IHE XDS, and KDL. Adding
+`terminologyVitePlugin()` with its default `autoDiscover: true` embeds the same four packages a
+second time via `transformIndexHtml` (adding ~14.6 MB uncompressed to your entry chunk). Use the
+plugin only when you want to add **additional** installed FHIR packages, and pass
+`autoDiscover: false` together with an explicit `packages` selection.
+:::
+
 Add the plugin to the host application's Vite configuration:
 
 ```js title="vite.config.js"
