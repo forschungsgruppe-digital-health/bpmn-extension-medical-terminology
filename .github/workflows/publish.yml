@@ -17,7 +17,6 @@ on:
 
 permissions:
   contents: read
-  packages: write # publish to GitHub Packages
 
 jobs:
   publish:
@@ -26,10 +25,15 @@ jobs:
     # Manual runs remain available on main for targeted recovery.
     if: (github.event_name == 'release' && !contains(github.event.release.tag_name, '-rc.')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # publish to GitHub Packages
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          # No step pushes with git, so the token does not stay on disk.
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

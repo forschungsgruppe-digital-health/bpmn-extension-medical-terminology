@@ -34,8 +34,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  packages: write
 
 concurrency:
   group: npm-stage-${{ inputs.tag }}
@@ -44,6 +42,10 @@ concurrency:
 jobs:
   stage:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
+      packages: write # release candidates on GitHub Packages
     defaults:
       run:
         shell: bash
