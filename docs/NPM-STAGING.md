@@ -1,6 +1,8 @@
 # npm staging automation
 
-`release-please.yml` calls `npm-stage.yml` only after creating an RC release.
+`release-please.yml` runs all checks of `validate.yml` on the pushed commit
+first and lets Release Please create a tag and release only after they have
+passed. It calls `npm-stage.yml` only after creating an RC release.
 The staging workflow checks out the exact release tag, checks coupled versions,
 and runs `npm run verify`. It prepares one registry-neutral archive in a
 temporary directory. RCs are first staged on npm and then the identical archive

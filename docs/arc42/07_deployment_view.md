@@ -40,7 +40,8 @@ The consumer supplies bpmn-js and properties-panel peer dependencies.
 
 ## Release and publication
 
-`release-please.yml` runs on pushes to `main` and maintains the release PR.
+`release-please.yml` runs on pushes to `main`. It first runs all checks of
+`validate.yml` on the pushed commit, then maintains the release PR.
 `release-please-config.json` tracks the `extension` component and updates the
 lint plugin version, descriptor version, XSD, `CITATION.cff`, `codemeta.json`,
 and coupled `package-lock.json` entries. The `include-component-in-tag` setting

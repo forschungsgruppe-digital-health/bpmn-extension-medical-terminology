@@ -280,9 +280,9 @@ Some changes need more than a review:
 
 Releases are automated, and the automation is split in two on purpose.
 
-1. **release-please** runs on every push to `main`. It reads the Conventional Commits since the
-   last release and maintains a release pull request that bumps the version and writes the
-   changelog.
+1. **release-please** runs on every push to `main`, after all checks of `validate.yml` have passed
+   on the pushed commit. It reads the Conventional Commits since the last release and maintains a
+   release pull request that bumps the version and writes the changelog.
 2. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
    component name — for example `terminology-v0.11.0`.
 3. **A published release triggers the publish workflow**, which pushes the package to the
