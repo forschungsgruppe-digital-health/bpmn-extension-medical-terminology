@@ -1,10 +1,13 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkDemoGates } from '../../../tools/check-demo-gates.mjs';
+import { withoutGitLocalEnv } from '../../../tools/git-env.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const workflowsDir = '.github/workflows';
@@ -570,24 +573,44 @@ describe('demo build gates', () => {
     expect(errors.every(error => error.includes(gate))).toBe(true);
   });
 
-  it.skipIf(!hasGit)('reads only env files that git tracks in a git checkout', () => {
-    // Git hooks export GIT_DIR and GIT_WORK_TREE; from a linked worktree they are
-    // absolute, and both git here and the git call in checkDemoGates() would act
-    // on this repository instead of the temporary checkout.
-    for (const name of Object.keys(process.env).filter(name => name.startsWith('GIT_'))) {
-      vi.stubEnv(name, undefined);
-    }
-    const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  /** A git checkout in `root` that tracks demo/.env.example but not demo/.env.local. */
+  const trackExampleOnly = () => {
+    const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', env: withoutGitLocalEnv() });
     expect(git('init', '-q').status).toBe(0);
     write('demo/.env.example', 'VITE_SNOMED_EDITION=11000274103\n');
     write('demo/.env.local', 'VITE_FHIR_BASE_URL=https://terminology.example.org/fhir\n');
     expect(git('add', '-f', 'demo/.env.example').status).toBe(0);
+  };
+
+  it.skipIf(!hasGit)('reads only env files that git tracks in a git checkout', () => {
+    trackExampleOnly();
 
     const { files, errors } = checkDemoGates(root);
 
     expect(files).toEqual(['demo/.env.example']);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('demo/.env.example:1:');
+  });
+
+  it.skipIf(!hasGit)('keeps to the checkout in root when a git hook passes on GIT_DIR', () => {
+    // In a linked worktree, git hands its hooks an absolute GIT_DIR, and pre-commit also
+    // GIT_INDEX_FILE. Here they name a decoy repository, which nothing may change or read.
+    const decoy = mkdtempSync(join(tmpdir(), 'terminology-demo-gates-decoy-'));
+    try {
+      expect(spawnSync('git', ['init', '-q'], { cwd: decoy, env: withoutGitLocalEnv() }).status).toBe(0);
+      const decoyConfig = readFileSync(join(decoy, '.git', 'config'), 'utf8');
+      vi.stubEnv('GIT_DIR', join(decoy, '.git'));
+      vi.stubEnv('GIT_INDEX_FILE', join(decoy, '.git', 'index'));
+
+      trackExampleOnly();
+
+      expect(checkDemoGates(root).files).toEqual(['demo/.env.example']);
+      expect(readFileSync(join(decoy, '.git', 'config'), 'utf8')).toBe(decoyConfig);
+      expect(existsSync(join(decoy, '.git', 'index'))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(decoy, { recursive: true, force: true });
+    }
   });
 
   it('returns failure from the command line when started through a symlinked path', () => {
