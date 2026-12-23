@@ -25,6 +25,10 @@ export default defineConfig({
       // demo/, tools/ and the private lint plugin are not shipped and lie
       // outside this package or its `src`, so they do not raise or lower it.
       include: ['src/**/*.js'],
+      // The pattern above also matches the start of "….json". Without this
+      // line, Istanbul instruments the generated terminology data in every
+      // test file, which takes about 4 seconds each.
+      exclude: ['src/**/*.json'],
       reportsDirectory: './coverage',
       reporter: ['text-summary', 'html', 'lcovonly', 'json-summary'],
 

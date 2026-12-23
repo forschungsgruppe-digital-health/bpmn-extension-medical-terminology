@@ -4,6 +4,7 @@ import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../helpers/jsdom-canvas-text.js';
 import BpmnModeler from 'bpmn-js/lib/Modeler.js';
 
 const activeModelerRef = vi.hoisted(() => ({ current: null }));

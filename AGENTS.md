@@ -52,3 +52,7 @@ Repository skills live in [`skills/`](skills/README.md) (symlinked into `.agents
 
 Changes land through pull requests into `dev`; releases are promoted with a
 separate `dev` to `main` pull request.
+
+`CONTRIBUTING.md` has the rules for `.github/workflows/` (*GitHub workflows*) and
+for taking over changes of the template (*Changes of the template*). Never edit
+`.template.json` by hand.

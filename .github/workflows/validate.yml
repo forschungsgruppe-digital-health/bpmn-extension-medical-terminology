@@ -5,11 +5,25 @@ on:
     branches: [dev, main]
   pull_request:
     branches: [dev, main]
+  # Lets another workflow run these checks on its own commit. Called this way,
+  # the checks are named after the calling job, e.g. "verify / validate".
+  workflow_call:
 
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels the older, now outdated run.
+# Every other run gets a group of its own (the run id): pushes to dev and main
+# never cancel each other, and a call from another workflow never waits for,
+# or cancels, a run of that workflow.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # The names "build-and-test (24)" and "BPMN conformance & conventions" are
+  # required status checks on main: do not rename these two jobs or change the
+  # matrix without changing the ruleset.
   build-and-test:
     runs-on: ubuntu-latest
     strategy:
@@ -18,16 +32,35 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step pushes with git, so the token does not stay on disk.
+          persist-credentials: false
 
       - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
+
+      - name: Ensure xmllint is available (for the tests of the XSD checks)
+        run: |
+          if command -v xmllint >/dev/null 2>&1; then
+            xmllint --version
+            exit 0
+          fi
+
+          # GitHub-hosted images can contain third-party APT repositories with
+          # stale indexes. Refresh only Ubuntu sources so an unrelated mirror
+          # cannot prevent installing the XSD validator.
+          sudo apt-get update \
+            -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources \
+            -o Dir::Etc::sourceparts=/dev/null \
+            -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends libxml2-utils
 
       - name: Lint BPMN and terminology rules
         run: npm run lint:bpmn
@@ -51,7 +84,7 @@ jobs:
 
       - name: Upload coverage report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
           path: extension/coverage
@@ -66,10 +99,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step pushes with git, so the token does not stay on disk.
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -125,6 +161,12 @@ jobs:
           node -e '
             const fs = require("fs");
             const audit = JSON.parse(fs.readFileSync("audit.json", "utf8"));
+            // When npm audit itself fails (registry not reachable, unreadable
+            // lockfile), its output has no list of vulnerabilities.
+            if (audit.error || typeof audit.vulnerabilities !== "object" || audit.vulnerabilities === null) {
+              console.error("npm audit returned no report:", JSON.stringify(audit, null, 2));
+              process.exit(1);
+            }
             const allowed = "GHSA-qg8x-2hq5-hwf3";
             const core = audit.vulnerabilities?.["hl7.fhir.r4.core"];
             const lockfile = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
@@ -151,3 +193,26 @@ jobs:
               process.exit(1);
             }
           '
+
+  # One result for all jobs above, for callers and as a single required check.
+  # needs must list every job of this workflow.
+  # always(): without it this job is skipped when a needed job fails, and a
+  # skipped job counts as a passed check.
+  validate:
+    needs: [build-and-test, conformance]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # Checks out nothing and calls no API: it only reads the results.
+    permissions: {}
+    steps:
+      - name: Require every job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: ${RESULTS:?no job results}"
+          for result in $RESULTS; do
+            if [ "$result" != 'success' ]; then
+              echo "::error title=Validation did not pass::A job of this run did not succeed (results: $RESULTS)."
+              exit 1
+            fi
+          done
