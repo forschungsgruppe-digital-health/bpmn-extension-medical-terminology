@@ -526,6 +526,21 @@ describe('terminologyVitePlugin', () => {
     expect(transformed).toContain('__FDH_TERMINOLOGY_PACKAGE_METADATA__');
   });
 
+  it.each([
+    ['before </head>', '<head><title>x</title></head><body></body>', /<\/title><script type="module">.*<\/script><\/head>/],
+    ['before </body> without a head', '<body><p>x</p></body>', /<\/p><script type="module">.*<\/script><\/body>/],
+    ['at the end of a fragment', '<div id="app"></div>', /<\/div><script type="module">.*<\/script>$/]
+  ])('injects the registry script %s', (_label, html, expected) => {
+    expect(terminologyVitePlugin().transformIndexHtml.handler(html)).toMatch(expected);
+  });
+
+  it('leaves the page alone when it imports the registry itself or the global is switched off', () => {
+    const own = "<head><script type=\"module\">import 'virtual:fdh-terminology-packages';</script></head>";
+
+    expect(terminologyVitePlugin().transformIndexHtml.handler(own)).toBe(own);
+    expect(terminologyVitePlugin({ exposeGlobal: false }).transformIndexHtml.handler('<head></head>')).toBe('<head></head>');
+  });
+
   it('resolves the injected package registry through Vite in development and production', async () => {
     const root = createTestRoot();
     tmpRoots.push(root);

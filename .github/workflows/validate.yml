@@ -72,8 +72,24 @@ jobs:
             exit 1
           fi
 
-      - name: Run tests
-        run: npm test
+      # The only test run of this job. Fails on a failing test and when the
+      # coverage falls below the floors in extension/vitest.config.js.
+      - name: Run tests with coverage
+        run: npm run test:coverage
+
+      # Also after a missed floor, when the report is needed most.
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: node tools/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: extension/coverage
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build demo app
         run: npm run build

@@ -417,4 +417,62 @@ describe('SnowstormAdapter', () => {
       expect(headers['X-Custom']).toBe('value');
     });
   });
+
+  describe('language', () => {
+    const requestedLanguage = async (navigator, options) => {
+      vi.stubGlobal('navigator', navigator);
+      const fetchFn = vi.fn(async () => ({ ok: true, json: async () => ({ items: [], total: 0 }) }));
+
+      try {
+        await new SnowstormAdapter({ baseUrl: 'https://snowstorm.example.invalid', branch: 'MAIN', fetchFn, ...options })
+          .search({ term: 'synthetic', limit: 10, offset: 0 });
+        return new URL(fetchFn.mock.calls[0][0]).searchParams.get('language');
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+
+    it('uses the configured language, narrowed to its primary subtag, or German by default', async () => {
+      expect(await requestedLanguage({ languages: ['fr-CH'] }, { language: 'it-IT' })).toBe('it');
+      expect(await requestedLanguage({ languages: ['fr-CH'] })).toBe('de');
+    });
+
+    it('follows the browser, then English, only when the language is set to an empty string', async () => {
+      expect(await requestedLanguage({ languages: ['fr-CH', 'de'] }, { language: '' })).toBe('fr');
+      expect(await requestedLanguage({ language: 'it-IT' }, { language: '' })).toBe('it');
+      expect(await requestedLanguage({}, { language: '' })).toBe('en');
+    });
+  });
+
+  describe('single concept and hierarchy responses', () => {
+    const adapterFor = response => new SnowstormAdapter({
+      baseUrl: 'https://snowstorm.example.invalid', branch: 'MAIN', fetchFn: vi.fn(async () => response)
+    });
+    const ok = body => ({ ok: true, status: 200, json: async () => body });
+
+    it('reports no parents and no children for an unknown code', async () => {
+      const adapter = adapterFor({ ok: false, status: 404 });
+
+      await expect(adapter.getParents('1')).resolves.toEqual([]);
+      await expect(adapter.getChildren('1')).resolves.toEqual([]);
+    });
+
+    it('accepts children as a plain list as well as wrapped in items', async () => {
+      const child = { conceptId: '2', fsn: { term: 'Synthetic child (finding)' } };
+
+      for (const body of [[child], { items: [child] }]) {
+        expect(await adapterFor(ok(body)).getChildren('1')).toMatchObject([{ code: '2', properties: { semanticTag: 'finding' } }]);
+      }
+    });
+
+    it.each([
+      ['lookup', { fsn: { term: 'Synthetic without code' } }],
+      ['lookup', null],
+      ['getParents', { items: [] }],
+      ['getParents', [{ conceptId: ' ' }]],
+      ['getChildren', { items: 'none' }]
+    ])('rejects an unusable %s response with a data error: %j', async (method, body) => {
+      await expect(adapterFor(ok(body))[method]('1')).rejects.toMatchObject({ kind: 'data' });
+    });
+  });
 });

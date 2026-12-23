@@ -119,7 +119,7 @@ terminal / VS Code / git hooks / CI
         │   ├── xsd:gen:check, xsd:ext, check:xsd
         │   ├── docs:defaults:check, docs:namespace:check, check:namespace
         │   └── check:demo-gates
-        └── npm test
+        └── npm run test:coverage
 ```
 
 Vitest tests cover the extension package. JavaScript remains raw ESM and uses
