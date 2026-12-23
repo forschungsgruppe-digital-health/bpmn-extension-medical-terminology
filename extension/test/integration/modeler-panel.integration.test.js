@@ -659,6 +659,34 @@ describe('lib integration: BpmnModeler + BpmnPropertiesPanelModule + terminology
     await waitFor(() => expect(panelErrors).toEqual({ name: 'Synthetic host error.' }));
   });
 
+  it('shows the error of the host when both name the same entry, and keeps it when the form closes', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { modeler } = await mountModeler();
+    const eventBus = modeler.get('eventBus');
+    const task = modeler.get('elementRegistry').get('Task_1');
+    modeler.get('selection').select(task);
+    let panelErrors = {};
+    eventBus.on('propertiesPanel.setErrors', ({ errors }) => {
+      panelErrors = errors;
+    });
+
+    const { container, getByText, unmount } = renderAnnotationEntry(modeler, task);
+    fireEvent.click(getByText('+ Add annotation'));
+    fireEvent.input(container.querySelector('#bio-properties-panel-annotation-id'), {
+      target: { value: 'invalid id' }
+    });
+    await waitFor(() => expect(panelErrors).toHaveProperty('annotation-id'));
+
+    eventBus.fire('propertiesPanel.setErrors', { errors: { 'annotation-id': 'Synthetic host error.' } });
+    await waitFor(() => expect(panelErrors).toEqual({
+      'annotation-id': 'Synthetic host error.',
+      'medical-terminology': 'ID may only contain letters, numbers, dots, underscores, and hyphens.'
+    }));
+
+    unmount();
+    await waitFor(() => expect(panelErrors).toEqual({ 'annotation-id': 'Synthetic host error.' }));
+  });
+
   it('reports findings also when the host turns the panel display off', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { modeler } = await mountModeler({

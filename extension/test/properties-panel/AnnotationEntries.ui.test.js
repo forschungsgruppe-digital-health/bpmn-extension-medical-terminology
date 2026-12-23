@@ -2271,6 +2271,67 @@ describe('terminology properties panel UI', () => {
       expect(search).toHaveBeenLastCalledWith('Stage group.clinical Cancer', 'loinc', expect.anything());
     });
 
+    describe('keyboard selection', () => {
+      const CONCEPTS = ['A', 'B', 'C'].map(code => ({
+        system: 'https://example.invalid/CodeSystem/keyboard', code, display: `Synthetic ${code}`
+      }));
+
+      async function openResults() {
+        const opened = await openSearch({ search: vi.fn(async () => ({ items: CONCEPTS })) });
+        opened.type('synthetic');
+        await advance(300);
+
+        return {
+          ...opened,
+          press: (key, init) => fireEvent.keyDown(opened.input, { key, ...init }),
+          active: () => opened.view.container.querySelector('.search-suggestion--active .coding-code')?.textContent,
+          selected: () => [...opened.view.container.querySelectorAll('.selected-coding .coding-code')].map(node => node.textContent)
+        };
+      }
+
+      it('moves through the results without leaving the list and adds the active one with Enter', async () => {
+        const { press, active, selected } = await openResults();
+        expect(active()).toBe('A');
+
+        const seen = ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown']
+          .map(key => { press(key); return active(); });
+        expect(seen).toEqual(['B', 'C', 'C', 'B', 'A', 'A', 'B']);
+
+        press('Enter');
+        expect(selected()).toEqual(['B']);
+      });
+
+      it('adds the first result with Enter right after the search', async () => {
+        const { press, selected } = await openResults();
+
+        press('Enter');
+        expect(selected()).toEqual(['A']);
+      });
+
+      it('closes only the result list with Escape and keeps the form', async () => {
+        const { press, view, input, selected } = await openResults();
+
+        press('Escape');
+        expect(view.container.querySelectorAll('.search-suggestion')).toHaveLength(0);
+        expect(view.container.contains(input)).toBe(true);
+        expect(selected()).toEqual([]);
+      });
+
+      it('hides the results shortly after the field loses focus, but not when focus returns', async () => {
+        const { view, input } = await openResults();
+        const shown = () => view.container.querySelectorAll('.search-suggestion').length;
+
+        fireEvent.blur(input);
+        fireEvent.focus(input);
+        await advance(200);
+        expect(shown()).toBe(3);
+
+        fireEvent.blur(input);
+        await advance(200);
+        expect(shown()).toBe(0);
+      });
+    });
+
     it('cancels a scheduled search when the terminology changes or the panel closes', async () => {
       const { view, search, type } = await openSearch();
 

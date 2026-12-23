@@ -4,7 +4,8 @@
   "description": "Extensible medical terminology for BPMN process models",
   "type": "module",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "bin": {
     "fdh-terminology-discover": "./src/cli/generate-terminology-packages.js"

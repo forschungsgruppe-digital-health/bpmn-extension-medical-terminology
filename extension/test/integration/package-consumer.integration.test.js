@@ -114,7 +114,7 @@ describe('packaged extension consumer integration (npm pack + Vite host build)',
     // 1. Verify tarball contents match package.json exports and omit test files.
     expect(packedPkg.name).toBe(PACKAGE_NAME);
     const packedFilePaths = packInfo.files.map(file => file.path);
-    expect(packedFilePaths.some(path => path.startsWith('test/'))).toBe(false);
+    expect(packedFilePaths.filter(path => /^(test|coverage|vitest\.)/.test(path))).toEqual([]);
 
     for (const target of collectExportTargets(packedPkg.exports)) {
       expect(existsSync(join(packageDir, target))).toBe(true);

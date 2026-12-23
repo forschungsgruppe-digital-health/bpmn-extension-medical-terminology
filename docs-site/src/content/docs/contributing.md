@@ -122,6 +122,48 @@ Run a single file while you work:
 npx vitest run extension/test/core/TerminologyRegistry.test.js
 ```
 
+### Test coverage
+
+```bash
+npm run test:coverage   # then open extension/coverage/index.html
+```
+
+This runs the same suite with Istanbul coverage and fails when a floor in
+`extension/vitest.config.js` is missed. `npm run verify`, the pre-push hook and continuous
+integration use it. A pull request shows the table in the summary of the `validate` run; the HTML
+report is attached there as the `coverage-report` artifact.
+
+- **What counts:** every JavaScript file under `extension/src/`, also one that no test loads.
+  The demo, `tools/` and the private bpmnlint plugin are not shipped and do not count, although
+  they have tests.
+- **What is not measured:** code that a test starts in a child process. The CLI in `src/cli/`
+  therefore shows 0 %, although its tests run it.
+- **Floors** are about one point below the measured value, stricter for `src/core/` and the
+  annotation services. Add tests rather than lower a floor. After a clear improvement, raise it by
+  hand.
+- **A covered line is not a tested line.** Assert the behaviour; do not write a test only to
+  execute code.
+- `@vitest/coverage-istanbul` must have exactly the version of `vitest`. Update both together.
+
+### Regression tests
+
+`extension/test/regression/` holds tests that compare with reviewed files or with generated input:
+
+| Test | Protects | On an intended change |
+|---|---|---|
+| `public-api.test.js` | Exports of every `exports` subpath, declared types and moddle types | An addition, also of a type, only needs the updated file. Removing or renaming something is a breaking change and needs sign-off. |
+| `annotation-xml.golden.test.js` | Exported BPMN XML after adding, editing and removing an annotation | Diagrams saved by users change. Explain why in the pull request. |
+| `*.property.test.js` | Round trip and URL building for arbitrary text, with fast-check | Fix the code or narrow the property with a reason. |
+
+Update the reviewed files from the `extension/` directory and check the diff before you commit it:
+
+```bash
+npx vitest run test/regression -u
+```
+
+The property tests use a fixed seed, so they cannot fail at random. Try other input with
+`FC_SEED=42 FC_RUNS=5000 npx vitest run test/regression`.
+
 ## Quality gates
 
 The repository has one command that runs everything:
@@ -151,7 +193,7 @@ continuous integration all call the *same* npm scripts.
 | `npm run docs:namespace:check` | yes | That the generated namespace reference still matches the moddle descriptor and XSD. |
 | `npm run check:namespace` | yes | That descriptor, XSD, examples, documentation, and package metadata consistently use the versioned `mt:` namespace URI. |
 | `npm run check:demo-gates` | yes | That no GitHub workflow, local action (`.github/actions/`), npm script of a committed `package.json` or committed env file sets a demo terminology variable that a shared build may not set: `VITE_FHIR_BASE_URL`, `VITE_SNOMED_*`, `VITE_SNOWSTORM_*` and `VITE_OPT_IN_SNOMED_EDITION_VERSION` with any value, `VITE_OPT_IN_FHIR_BASE_URL` with anything other than `${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}` (or with the gated `ALLOW_GH_PAGES_SCT_PREVIEW == 'true'` `tx.fhir.de` fallback), and `VITE_OPT_IN_SNOMED_EDITION` with anything but `${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '' }}`. It backs the release gate in `CONTRIBUTING.md`, section "Demo release gates", as a tripwire: it recognises the usual assignment forms (YAML keys, `NAME=…`, `export`, writes to `$GITHUB_ENV`, `core.exportVariable`), not other step shells, script files a workflow runs or files copied to `demo/.env*`, which need the same sign-off in review. The `docs-preview` workflow also runs it as its own step before it builds; a pull request that also edits `docs-preview.yml` can drop that step, so only the failing PR validation and review catch it. |
-| `npm test` | yes | The Vitest suite. |
+| `npm run test:coverage` | yes | The Vitest suite, and that the coverage of `extension/src/` stays above the floors in `extension/vitest.config.js`. `npm test` runs the suite without coverage. |
 
 `npm run check:conformance` runs the BPMN lint, moddle round-trip, generated-XSD,
 combined extension-XSD, informational BPMN-core XSD, generated-defaults, namespace, and demo
@@ -172,7 +214,10 @@ Both hooks live in `.githooks/` and are enabled by the install.
   moddle descriptor is staged, and the package-convention check only when a `package.json` is
   staged. If node cannot be found it prints a notice and lets the commit through rather than
   blocking you.
-- **pre-push** runs the full `npm run verify`.
+- **pre-push** runs the full `npm run verify`. It first clears the repository variables that git
+  passes to hooks (`git rev-parse --local-env-vars`). From a linked worktree these include an
+  absolute `GIT_DIR`, and tests that create throwaway repositories would otherwise change your
+  checkout.
 
 Bypass either once with `git commit --no-verify` or `git push --no-verify`. Use it for a
 work-in-progress push to your own branch, not to get a red change past review.

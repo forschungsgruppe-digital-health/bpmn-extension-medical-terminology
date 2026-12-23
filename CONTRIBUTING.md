@@ -24,6 +24,7 @@ Use Node.js 24 or later.
 
 ```bash
 npm test
+npm run test:coverage
 npm run build --workspace=demo
 npm run check:conformance
 npm run check:packages
@@ -40,6 +41,19 @@ when a GitHub workflow or a committed env file sets a demo terminology variable
 that shared demo builds may not set (see [Demo release gates](#demo-release-gates)).
 When the `hl7.terminology.r4` dependency changes, regenerate the checked-in
 HL7 CodeSystem resource with `npm run generate:hl7`.
+
+### Test coverage and regression tests
+
+`npm run test:coverage` runs the tests, writes `extension/coverage/index.html`
+and fails below the floors in `extension/vitest.config.js`. `npm run verify` and
+CI use it. The number covers the shipped code in `extension/src/`; never lower a
+floor to merge a change, add the missing test instead.
+
+`extension/test/regression/` compares the public API and exported BPMN XML with
+committed files. A difference there is a change for users: review it, and update
+the files with `npx vitest run test/regression -u` in `extension/` only when it
+is intended. See the
+[contributing guide](docs-site/src/content/docs/contributing.md#test-coverage).
 
 ### Demo release gates
 
