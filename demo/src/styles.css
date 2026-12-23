@@ -626,6 +626,54 @@ body {
   border-left: 1px solid var(--c-border);
 }
 
+/* Narrow viewports: next to a 360px panel almost nothing is left of the canvas,
+ * so the panel moves below it and the page scrolls on a low screen. The palette
+ * moves to the lower edge of the canvas: on the left it would cover the first
+ * elements, and a finger cannot pan the diagram to get at them. */
+@media (max-width: 760px) {
+  body {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .app-main {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .app-canvas {
+    flex: 1 0 380px;
+  }
+
+  .app-canvas .djs-palette,
+  .app-canvas .djs-palette.two-column.open {
+    top: auto;
+    bottom: 10px;
+    left: 10px;
+    width: auto;
+    max-width: calc(100% - 90px); /* leaves the bpmn.io logo free */
+  }
+
+  .app-canvas .djs-palette .separator {
+    display: none;
+  }
+
+  .app-properties {
+    width: auto;
+    flex: 1 0 320px;
+    border-left: 0;
+    border-top: 1px solid var(--c-border);
+  }
+}
+
+/* The "Change element" menu opens to the left of its button and would start
+ * outside a phone screen. */
+@media (max-width: 600px) {
+  .app-canvas .djs-popup {
+    left: 10px !important; /* diagram-js sets the position inline */
+  }
+}
+
 .app-footer {
   display: flex;
   align-items: center;
