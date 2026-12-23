@@ -1,5 +1,5 @@
 ---
-title: Compatibility
+title: Installation & compatibility
 description: Supported package, runtime, bpmn-js, and framework-independent XML usage.
 ---
 
@@ -14,42 +14,46 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | bpmn-js-properties-panel | `>=5` |
 | @bpmn-io/properties-panel | `>=3` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
-| Package manager | npm (Yarn 4 cannot resolve Simplifier tarball URLs) |
-| Registry | GitHub Packages for stable releases; npm staging for release candidates |
+| Package manager | npm (recommended); Yarn 4 works with URL-encoded Simplifier `resolutions` (see below) |
+| Registry | npm (public release candidates; see [version matrix](/version-matrix/)) |
 
 ## Installation
 
-### Release candidates (npm)
-
-Release candidates are staged publicly on npm for evaluation. Check the
-[version matrix](/version-matrix/) for available release-candidate versions, then install with
-npm:
+Public release candidates are available on npm. Check the [version matrix](/version-matrix/) for
+currently published versions, then install with npm:
 
 ```bash
 npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
 
-### Stable releases (GitHub Packages)
-
-Stable releases are published under the GitHub organisation scope. Configure the scope in the
-consumer's `.npmrc` and authenticate with a GitHub token that has `read:packages`:
-
-```ini
-@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
-
-```bash
-npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
-```
-
-Do not commit a token to the repository.
+With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
+`@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass
+`--legacy-peer-deps` or pin different versions in your host application. For a complete working
+Vite setup, see the repository's demo application in
+[`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
+and
+[`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
 
 :::note[Package manager and Simplifier dependencies]
-Use **npm** to install this package. Yarn 4 cannot resolve the package's Simplifier-hosted FHIR
-terminology dependencies (`https://packages.simplifier.net/...`). With npm, no extra registry
-configuration is required for those dependencies, though corporate or hospital firewalls must
-allow outbound access to `packages.simplifier.net` during install (or mirror the tarballs).
+Use **npm** where possible. With npm, no extra registry configuration is required for the
+package's Simplifier-hosted FHIR terminology dependencies (`https://packages.simplifier.net/...`),
+though corporate or hospital firewalls must allow outbound access to `packages.simplifier.net`
+during install (or mirror the tarballs).
+
+**Yarn 4 (Berry):** Yarn's `HttpResolver` rejects extensionless Simplifier URLs whose version
+contains dots (such as `/3.0.1`). If your host application uses Yarn 4, add URL-encoded
+`resolutions` (`%2E` instead of `.` in the version segment) in your project's `package.json`:
+
+```json
+{
+  "resolutions": {
+    "de.ihe-d.terminology": "https://packages.simplifier.net/de.ihe-d.terminology/3%2E0%2E1",
+    "dvmd.kdl.r4": "https://packages.simplifier.net/dvmd.kdl.r4/2026%2E0%2E0",
+    "hl7.fhir.r4.core": "https://packages.simplifier.net/hl7.fhir.r4.core/4%2E0%2E1",
+    "hl7.terminology.r4": "https://packages.simplifier.net/hl7.terminology.r4/7%2E5%2E0"
+  }
+}
+```
 :::
 
 ## JavaScript and bpmn-js
@@ -75,6 +79,27 @@ moddleExtensions: {
 
 Without it, bpmn-js cannot create typed terminology objects and may report or discard
 unrecognized `mt:` content during serialization.
+
+## Subpath exports and TypeScript
+
+In addition to the main runtime barrel, the package exposes focused subpath entry points in
+`package.json`:
+
+| Subpath | Purpose |
+| --- | --- |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | Main runtime barrel (composition roots, providers, adapters, annotation helpers, moddle descriptor, properties-panel & badge modules) |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite` | `terminologyVitePlugin(options)` for build-time FHIR package discovery in Vite |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/moddle` | Raw JSON moddle descriptor (`medical-terminology.json`) |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel` | Properties-panel module only |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/diagram` | Diagram `MT` badge and generated-comment module only |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/properties-panel.css` | Scoped stylesheet for the properties panel |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/types` | Standalone TypeScript declarations for the main entry point |
+| `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/vite/types` | Standalone TypeScript declarations for the Vite plugin |
+
+TypeScript declarations ship inside the package: both the main entry point and `/vite` expose
+their `.d.ts` files via `package.json` `exports`, so TypeScript picks them up automatically when
+`moduleResolution` is set to `"bundler"`, `"node16"`, or `"nodenext"`. No separate `@types/*`
+package is needed.
 
 ## Other BPMN tools
 

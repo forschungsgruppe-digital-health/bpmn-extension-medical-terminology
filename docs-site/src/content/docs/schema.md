@@ -47,7 +47,7 @@ Container for all terminology annotations on one BPMN element. It has no attribu
 
 | Attribute | Required | Meaning |
 | --- | --- | --- |
-| `id` | Required by the repository lint rule | Stable identifier, unique in the diagram |
+| `id` | Required by the repository lint rule | Non-empty identifier (`[A-Za-z0-9._-]+`), unique across the diagram (checked by the lint rule and properties panel; typed as `xsd:string` in XSD) |
 | `text` | No | Human-readable statement or explanation |
 
 An annotation may contain any number of `mt:coding` children. It must contain free text,
@@ -63,7 +63,10 @@ at least one coding, or both when created through the properties panel.
 | `display` | No | Human-readable display captured when selected |
 
 The stored values intentionally follow the shape of a FHIR `Coding`, but the BPMN file
-does not contain or require a FHIR resource.
+does not contain or require a FHIR resource. In the interactive properties panel, a
+given `system` + `code` combination can only be assigned once per BPMN element (it may be
+reused across different elements in the same diagram); the XML schema itself does not
+constrain duplicate codings.
 
 ## Complete example
 

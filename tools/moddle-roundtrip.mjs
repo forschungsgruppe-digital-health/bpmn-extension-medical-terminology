@@ -18,15 +18,16 @@
  * Severity:
  *   FAIL (exit 1) always : serialization is not stable (A !== B)
  *   FAIL (exit 1) always : a registered extension element was dropped on parse
+ *   FAIL (exit 1) always : a given path does not exist, or there is no diagram to check
  *   WARN (exit 0) default : bpmn-moddle parse warnings  ->  with `--strict`, these FAIL
  *
- * Usage: node tools/moddle-roundtrip.mjs [--strict] [file.bpmn ...]
+ * Usage: node tools/moddle-roundtrip.mjs [--strict] [file or directory ...]
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BpmnModdle } from 'bpmn-moddle';
-import { resolveBpmnFiles } from './bpmn-files.mjs';
+import { bpmnFilesOrExit } from './bpmn-files.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -36,12 +37,7 @@ const mt = JSON.parse(readFileSync(join(here, '../extension/src/moddle/medical-t
 
 const args = process.argv.slice(2);
 const strict = args.includes('--strict');
-const files = resolveBpmnFiles(args.filter((a) => !a.startsWith('--')));
-
-if (!files.length) {
-  console.log('roundtrip: no .bpmn files found — nothing to check.');
-  process.exit(0);
-}
+const files = bpmnFilesOrExit('roundtrip', args.filter((a) => !a.startsWith('--')));
 
 /** Count `<mt:*>` element openings in a serialized document. */
 const extCount = (xml) => (xml.match(/<mt:[A-Za-z]/g) || []).length;
@@ -74,8 +70,8 @@ for (const file of files) {
   const outCount = extCount(a);
   const droppedKnown = inCount > outCount; // an extension element vanished on parse
 
-  const hardFail = !stable;
-  const lossy = warnings.length > 0 || droppedKnown;
+  const hardFail = !stable || droppedKnown;
+  const lossy = warnings.length > 0;
   warningsTotal += warnings.length;
 
   const status = hardFail || (strict && lossy) ? '✖' : lossy ? '⚠' : '✓';
@@ -84,6 +80,9 @@ for (const file of files) {
 
   if (!stable) {
     console.log('    serialization is NOT idempotent (re-serializing changed the output)');
+  }
+  if (droppedKnown) {
+    console.log(`    registered extension element(s) were dropped on parse (${inCount} -> ${outCount})`);
   }
   if (warnings.length) {
     for (const w of warnings) {

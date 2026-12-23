@@ -8,9 +8,11 @@ blocks._
 ```mermaid
 classDiagram
     class "BPMN element" as BPMN
+    class "bpmn:TextAnnotation" as TextAnn
     class "mt:Annotations" as Annotations {
         +values: Annotation[0..*]
     }
+    class "mt:GeneratedComment" as GenComment
     class "mt:Annotation" as Annotation {
         +id: string
         +text?: string
@@ -23,6 +25,7 @@ classDiagram
         +display?: string
     }
     BPMN "1" --> "0..1" Annotations : extensionElements
+    TextAnn "1" --> "0..1" GenComment : extensionElements
     Annotations "1" --> "*" Annotation
     Annotation "1" --> "*" Coding
 ```
@@ -39,12 +42,19 @@ There are three normal ways to add a terminology system:
 
 ```js
 registry.register(new FhirProvider({
-  id: 'atc',
-  displayName: 'ATC',
-  systemUri: 'http://www.whocc.no/atc',
+  id: 'local-procedures',
+  displayName: 'Local procedures',
+  systemUri: 'https://example.org/CodeSystem/local-procedures',
+  valueSetUri: 'https://example.org/ValueSet/local-procedures',
   baseUrl: 'https://fhir.example.test'
 }));
 ```
+
+The `id` must not clash with a built-in provider such as `atc`; the registry
+rejects a second provider with the same id. Without a version parameter the
+server expands its current release; the provider stores the release reported
+in the expansion's `used-codesystem` parameter with each concept. Version pins
+(`expandParameters`, `lookupParameters`) are opt-in per provider.
 
 ### Static or package-backed CodeSystem
 
@@ -89,9 +99,10 @@ reserved for additional packages.
 Clinical semantics must be represented by `mt:` values under
 `bpmn:extensionElements`; they are not stored in BPMN-DI. The extension may add
 standard BPMN comments from those values and adjust diagram bounds to avoid
-overlaps, without changing BPMN process semantics. The descriptor extends
-supported BPMN types for the optional attribute and uses `Element` subclasses
-for nested annotation data. This is the central interoperability rule.
+overlaps, without changing BPMN process semantics. The descriptor defines only
+`Element` subclasses (`Annotations`, `GeneratedComment`, `Annotation`, `Coding`)
+under `bpmn:extensionElements`, without adding foreign attributes to BPMN types.
+This is the central interoperability rule.
 
 ## Conformance and maintenance
 
@@ -100,12 +111,15 @@ The quality gate is one toolchain with multiple entry points:
 ```text
 terminal / VS Code / git hooks / CI
         │
-        ├── npm run lint:bpmn
-        ├── npm run check:roundtrip
-        ├── npm run xsd:gen:check
-        ├── npm run xsd:ext
-        ├── npm run check:xsd
-        └── npm run check:packages
+        ├── npm run check:packages
+        ├── npm run check:versions
+        ├── npm run generate:hl7:check
+        ├── npm run check:conformance
+        │   ├── lint:bpmn, check:roundtrip
+        │   ├── xsd:gen:check, xsd:ext, check:xsd
+        │   ├── docs:defaults:check, docs:namespace:check, check:namespace
+        │   └── check:demo-gates
+        └── npm test
 ```
 
 Vitest tests cover the extension package. JavaScript remains raw ESM and uses

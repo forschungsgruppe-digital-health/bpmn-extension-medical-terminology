@@ -17,7 +17,23 @@ vi.mock('../../src/properties-panel/entries/ShowBadgesEntry.js', () => ({
 
 import TerminologyPropertiesProvider from '../../src/properties-panel/TerminologyPropertiesProvider.js';
 
-const moddle = new BpmnModdle();
+const CUSTOM_EXTENSION_DESCRIPTOR = {
+  name: 'CustomProcess',
+  uri: 'https://example.org/ns/cp',
+  prefix: 'cp',
+  types: [
+    {
+      name: 'QualityIndicator',
+      superClass: ['bpmn:DataObjectReference']
+    },
+    {
+      name: 'QualityAspect',
+      superClass: ['bpmn:DataObjectReference']
+    }
+  ]
+};
+
+const moddle = new BpmnModdle({ cp: CUSTOM_EXTENSION_DESCRIPTOR });
 
 function groupsFor(type, config) {
   const provider = new TerminologyPropertiesProvider(
@@ -81,6 +97,38 @@ describe('annotation target types', () => {
   it('supports disabling all types or the entire panel', () => {
     expect(groupsFor('bpmn:Task', { targetTypes: [] })[0].entries).toHaveLength(2);
     expect(groupsFor('bpmn:Task', { showAnnotations: false })[0].entries).toHaveLength(2);
+  });
+
+  it.each([
+    'bpmn:ExclusiveGateway',
+    'bpmn:ParallelGateway',
+    'bpmn:InclusiveGateway',
+    'bpmn:EventBasedGateway',
+    'bpmn:ComplexGateway'
+  ])('enables standard gateway %s by default', gatewayType => {
+    expect(groupsFor(gatewayType)[0].entries).toHaveLength(3);
+  });
+
+  it('does not implicitly match foreign Moddle subclasses of default BPMN types', () => {
+    expect(groupsFor('bpmn:DataObjectReference')[0].entries).toHaveLength(3);
+    expect(groupsFor('cp:QualityIndicator')[0].entries).toHaveLength(2);
+    expect(groupsFor('cp:QualityAspect')[0].entries).toHaveLength(2);
+  });
+
+  it('allows explicitly including and excluding foreign Moddle types', () => {
+    expect(groupsFor('cp:QualityIndicator', {
+      includeTypes: ['cp:QualityIndicator']
+    })[0].entries).toHaveLength(3);
+
+    expect(groupsFor('cp:QualityIndicator', {
+      targetTypes: ['cp:QualityIndicator', 'cp:QualityAspect'],
+      excludeTypes: ['cp:QualityIndicator']
+    })[0].entries).toHaveLength(2);
+
+    expect(groupsFor('cp:QualityAspect', {
+      targetTypes: ['cp:QualityIndicator', 'cp:QualityAspect'],
+      excludeTypes: ['cp:QualityIndicator']
+    })[0].entries).toHaveLength(3);
   });
 
 });

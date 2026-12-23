@@ -81,7 +81,7 @@ type(s), Properties-panel entry, Tests, Used-by, Maturity, Notes.
 - Do NOT propose recommendations (Keep / Refactor / Drop / publish-or-not) — that
   requires human input on scope and the release roadmap.
 - For moddle types, name the exact `prefix:Type` (e.g. `mt:Annotation`,
-  `mt:Annotation`) and flag any type whose rename/removal would be a breaking
+  `mt:Coding`) and flag any type whose rename/removal would be a breaking
   (MAJOR) change — but flag only; do not recommend the change.
 
 ## Edge cases

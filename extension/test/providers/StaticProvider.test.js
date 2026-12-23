@@ -79,6 +79,16 @@ describe('StaticProvider', () => {
       expect(result.concepts).toHaveLength(3); // Alpha One, Beta One, Gamma One
     });
 
+    it('should tolerate concepts without a display property', async () => {
+      const provider = new StaticProvider('no-display', 'No Display', 'http://example.com/cs', [
+        { code: 'ND-1', system: 'http://example.com/cs' }
+      ]);
+
+      const result = await provider.search('nd-1');
+      expect(result.concepts).toHaveLength(1);
+      expect(result.concepts[0].code).toBe('ND-1');
+    });
+
     it('should search through the beginning and end of a large concept array', async () => {
       const concepts = Array.from({ length: 5000 }, (_, index) => ({
         code: `CODE-${index}`,
@@ -191,6 +201,49 @@ describe('StaticProvider', () => {
     await expect(provider.lookup('C1')).resolves.toMatchObject({
       code: 'C1',
       version: '2.0.0'
+    });
+  });
+
+  it('fills systemUri into concepts that omit system across search, lookup, and getAll', async () => {
+    const provider = new StaticProvider(
+      'custom-demo',
+      'Eigener Katalog',
+      'https://example.org/cs/demo',
+      [
+        { code: 'DEMO-1', display: 'Beispielbegriff' },
+        { code: 'DEMO-2', display: 'Explicit system', system: 'https://example.org/cs/other' }
+      ],
+      '1.0.0'
+    );
+
+    const searchResult = await provider.search('DEMO');
+    expect(searchResult.concepts).toEqual([
+      {
+        code: 'DEMO-1',
+        display: 'Beispielbegriff',
+        system: 'https://example.org/cs/demo',
+        version: '1.0.0'
+      },
+      {
+        code: 'DEMO-2',
+        display: 'Explicit system',
+        system: 'https://example.org/cs/other',
+        version: '1.0.0'
+      }
+    ]);
+
+    await expect(provider.lookup('DEMO-1')).resolves.toEqual({
+      code: 'DEMO-1',
+      display: 'Beispielbegriff',
+      system: 'https://example.org/cs/demo',
+      version: '1.0.0'
+    });
+
+    expect(provider.getAll()[0]).toEqual({
+      code: 'DEMO-1',
+      display: 'Beispielbegriff',
+      system: 'https://example.org/cs/demo',
+      version: '1.0.0'
     });
   });
 });

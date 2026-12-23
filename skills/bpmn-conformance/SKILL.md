@@ -13,7 +13,7 @@ them, read their reports, and explain failures** — never to hand-wave a pass.
 From the repo root:
 
 ```bash
-npm run check:conformance      # bpmnlint + moddle roundtrip + XSD core (the gate)
+npm run check:conformance      # bpmnlint + moddle roundtrip + XSD core (the gate), plus demo build gates
 ```
 
 Or individually:
@@ -26,8 +26,10 @@ npm run check:xsd              # BPMN-core XSD validation (informational)
 bash tools/validate-xsd.sh --strict        # fail on a schema-invalid core
 ```
 
-Scope to specific files by appending paths, e.g.
-`node tools/moddle-roundtrip.mjs path/to/file.bpmn`.
+Scope to specific files or directories by appending paths, e.g.
+`node tools/moddle-roundtrip.mjs path/to/file.bpmn`. The same works for
+`tools/lint-bpmn.mjs`, `tools/validate-xsd-ext.mjs` and `tools/validate-xsd.sh`.
+A path that does not exist or holds no diagram fails the check.
 
 ## Division of labour (do not conflate these)
 

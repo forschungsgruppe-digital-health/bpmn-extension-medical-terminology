@@ -1,11 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "pull-request-title-pattern": "chore${scope}: release${component} ${version}",
+  "bump-minor-pre-major": true,
   "packages": {
     "extension": {
       "component": "terminology",
       "release-type": "node",
-      "release-as": "0.11.0",
       "extra-files": [
         {
           "type": "json",
