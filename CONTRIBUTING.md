@@ -141,6 +141,20 @@ Manual publish retries run from the `main` workflow, require an existing release
 tag as input, and check out that tag rather than publishing the current `main`
 working tree. The same tag/version gate applies to automatic and manual runs.
 
+On every push to `main`, `release-please.yml` first runs all checks of
+`validate.yml` on the pushed commit (job `verify`). Only if they pass does
+Release Please update the release PR or, after its merge, create the tag and the
+GitHub Release. If `verify` fails, that run creates neither. After a temporary
+failure, re-run the failed jobs; otherwise fix the cause through `dev`. Release
+Please then tags the merge commit of the release PR, not the commit with the fix.
+Publishing checks out that tag and runs `npm run verify` on it. If that fails too,
+the release is not published: release the fix as the next version.
+
+The jobs that publish (`npm-stage.yml`, `publish.yml`) check out nothing and run
+no code of the repository. They publish the archive that the job `pack` has
+verified and packed (see [npm staging automation](docs/NPM-STAGING.md)). A test in
+`extension/test/tools/` keeps this layout.
+
 After every release:
 
 1. Check the release tag and successful publish workflow on `main`.
