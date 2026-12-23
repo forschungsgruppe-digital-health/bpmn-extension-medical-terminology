@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@bpmn-io/properties-panel": "^3.40.5",
+    "@bpmn-io/properties-panel": "^3.42.0",
     "@forschungsgruppe-digital-health/bpm-plus-diagnostics": "0.1.0-rc.2",
     "@forschungsgruppe-digital-health/bpmn-extension-medical-terminology": "file:../extension",
     "bpmn-js": "^18.14.0",

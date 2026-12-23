@@ -249,7 +249,7 @@ Continuous integration (`.github/workflows/validate.yml`) runs on pushes and pul
 both branches, in two jobs: one installs, lints the BPMN fixtures, asserts that the *invalid*
 fixtures still fail, runs the tests and builds the workspaces; the other runs the full conformance
 and package-convention gates plus an audit of production dependencies that fails on any high or
-critical advisory.
+critical advisory. A last job, `validate`, passes only if both of them did.
 
 A pull request that is easy to merge tends to look like this:
 
@@ -280,9 +280,9 @@ Some changes need more than a review:
 
 Releases are automated, and the automation is split in two on purpose.
 
-1. **release-please** runs on every push to `main`. It reads the Conventional Commits since the
-   last release and maintains a release pull request that bumps the version and writes the
-   changelog.
+1. **release-please** runs on every push to `main`, after all checks of `validate.yml` have passed
+   on the pushed commit. It reads the Conventional Commits since the last release and maintains a
+   release pull request that bumps the version and writes the changelog.
 2. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
    component name — for example `terminology-v0.11.0`.
 3. **A published release triggers the publish workflow**, which pushes the package to the
