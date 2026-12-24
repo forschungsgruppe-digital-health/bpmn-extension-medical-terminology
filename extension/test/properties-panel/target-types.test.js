@@ -131,4 +131,81 @@ describe('annotation target types', () => {
     })[0].entries).toHaveLength(3);
   });
 
+  describe('custom element types of the host', () => {
+    const customModdle = new BpmnModdle({
+      custom: {
+        name: 'CustomClinical',
+        uri: 'https://example.org/ns/custom-clinical',
+        prefix: 'custom',
+        types: [
+          { name: 'ClinicalNode', superClass: ['bpmn:FlowNode'] },
+          { name: 'SpecializedClinicalNode', superClass: ['custom:ClinicalNode'] },
+          { name: 'CareLink', superClass: ['bpmn:SequenceFlow'] },
+          { name: 'Setting', superClass: ['Element'] }
+        ]
+      }
+    });
+
+    function entriesFor(element, config) {
+      const provider = new TerminologyPropertiesProvider(
+        { registerProvider() {} }, text => text, config
+      );
+
+      return provider.getGroups(element)([])[0].entries;
+    }
+
+    const node = type => ({ type, businessObject: customModdle.create(type) });
+
+    it('enables a custom shape and a custom connection type', () => {
+      const config = { includeTypes: ['custom:ClinicalNode', 'custom:CareLink'] };
+
+      expect(entriesFor(node('custom:ClinicalNode'), config)).toHaveLength(3);
+      expect(entriesFor(node('custom:CareLink'), config)).toHaveLength(3);
+      expect(entriesFor(node('custom:ClinicalNode'))).toHaveLength(2);
+    });
+
+    it('follows the inheritance among the custom types, for including and excluding', () => {
+      expect(entriesFor(node('custom:SpecializedClinicalNode'), {
+        includeTypes: ['custom:ClinicalNode']
+      })).toHaveLength(3);
+
+      const config = {
+        includeTypes: ['custom:ClinicalNode'],
+        excludeTypes: ['custom:SpecializedClinicalNode']
+      };
+      expect(entriesFor(node('custom:ClinicalNode'), config)).toHaveLength(3);
+      expect(entriesFor(node('custom:SpecializedClinicalNode'), config)).toHaveLength(2);
+
+      expect(entriesFor(node('custom:SpecializedClinicalNode'), {
+        targetTypes: ['custom:SpecializedClinicalNode'],
+        excludeTypes: ['custom:ClinicalNode']
+      })).toHaveLength(2);
+    });
+
+    it('matches the type of the diagram element when it differs from the type of its business object', () => {
+      // An element factory of the host may draw a BPMN task as an element of its own type.
+      const widget = { type: 'custom:CanvasWidget', businessObject: moddle.create('bpmn:Task') };
+
+      expect(entriesFor(widget, { targetTypes: ['custom:CanvasWidget'] })).toHaveLength(3);
+      expect(entriesFor(widget, { excludeTypes: ['custom:CanvasWidget'] })).toHaveLength(2);
+      expect(entriesFor(widget, { targetTypes: ['custom:OtherWidget'] })).toHaveLength(2);
+    });
+
+    it.each([
+      [ 'no business object', { type: 'custom:CanvasWidget' } ],
+      [ 'a business object that is no moddle element', { type: 'custom:CanvasWidget', businessObject: { type: 'custom:CanvasWidget' } } ],
+      [ 'a moddle type without extension elements', { type: 'custom:Setting', businessObject: customModdle.create('custom:Setting') } ]
+    ])('offers no editor for an element with %s, which cannot store mt: data', (_, element) => {
+      const entries = entriesFor(element, { includeTypes: ['custom:CanvasWidget', 'custom:Setting'] });
+
+      expect(entries.map(entry => entry.id)).toEqual([ 'show-badges', 'show-as-comment' ]);
+    });
+
+    it('reports whether a custom element is annotated', () => {
+      const element = node('custom:ClinicalNode');
+      const [ , , entry ] = entriesFor(element, { includeTypes: ['custom:ClinicalNode'] });
+
+      expect(entry.isEdited()).toBeFalsy();
+    });
+  });
 });

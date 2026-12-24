@@ -420,11 +420,11 @@ export interface TerminologyPropertiesPanelConfig {
   showAnnotations?: boolean;
   /** Show or hide `MT` badges on annotated shapes, on annotated connections and on generated comment shapes. */
   showBadges?: boolean;
-  /** Replace the package's default annotatable BPMN types. */
+  /** Replace the package's default annotatable types: BPMN types or custom types of the host, as `prefix:Name` (for example `bpmn:Task` or `custom:ClinicalNode`). */
   targetTypes?: string[];
-  /** Add BPMN types to the defaults, or to the `targetTypes` override. */
+  /** Add BPMN or custom types to the defaults, or to the `targetTypes` override. */
   includeTypes?: string[];
-  /** Exclude matching BPMN types; exclusions take precedence over inclusions. */
+  /** Exclude matching BPMN or custom types; exclusions take precedence over inclusions. */
   excludeTypes?: string[];
   /**
    * Milliseconds a search with a provider that queries a terminology server

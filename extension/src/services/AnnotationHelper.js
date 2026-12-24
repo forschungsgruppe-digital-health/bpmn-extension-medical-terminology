@@ -42,15 +42,16 @@ const ANN_ID_PATTERN = /^[A-Za-z0-9._-]+$/;
 /**
  * Find the first extension element of a given namespaced type.
  *
- * @param {ModdleElement} bo - Business object of a BPMN element.
+ * @param {ModdleElement | null | undefined} bo - Business object of a BPMN
+ *   element. A custom diagram element of the host may have none.
  * @param {string} type - Namespaced type name, for example `mt:Annotations`.
- * @returns {ModdleElement | undefined} The element, or `undefined` when the
- *   business object carries no `bpmn:ExtensionElements` or no match.
+ * @returns {ModdleElement | undefined} The element, or `undefined` when there
+ *   is no business object, it carries no `bpmn:ExtensionElements`, or
+ *   nothing matches.
  * @category Internal helpers
  */
 function getExtensionElement(bo, type) {
-  if (!bo.extensionElements) return undefined;
-  return bo.extensionElements.values?.find(e => e.$type === type);
+  return bo?.extensionElements?.values?.find(e => e.$type === type);
 }
 
 /**

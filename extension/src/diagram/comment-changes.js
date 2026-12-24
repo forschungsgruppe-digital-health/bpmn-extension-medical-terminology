@@ -169,6 +169,10 @@ class GeometryStep {
     const { element } = this;
     this._current = state;
     Object.assign(element, state.geometry);
+    if (!getDi(element)) {
+      // A custom diagram element of the host without BPMN-DI: geometry only.
+      return;
+    }
     if (state.di) {
       writeDi(element, state.di);
     } else if (element.waypoints) {
@@ -190,9 +194,15 @@ class GeometryStep {
   }
 }
 
-/** BPMN-DI values of an element that follow its geometry. */
+/**
+ * BPMN-DI values of an element that follow its geometry; `undefined` for a
+ * custom diagram element of the host that has no BPMN-DI.
+ */
 export function readDi(element) {
   const di = getDi(element);
+  if (!di) {
+    return undefined;
+  }
   if (element.waypoints) {
     return { waypoint: di.get('waypoint') };
   }

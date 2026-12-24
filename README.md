@@ -181,7 +181,8 @@ for the initial state, control from code, and limits. The Medical terminology pr
 group is available for all selected elements; only configured target types show
 the annotation editor in addition to the global switches.
 
-To add, exclude, or replace annotatable BPMN element types, pass `includeTypes`,
+To add, exclude, or replace annotatable element types, BPMN types or types of
+the host such as `custom:ClinicalNode`, pass `includeTypes`,
 `excludeTypes`, or `targetTypes` to `createTerminologyPropertiesPanelModule`. See
 the [Properties panel guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/properties-panel/)
 for all panel options and behavior.

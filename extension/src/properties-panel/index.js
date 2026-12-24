@@ -13,9 +13,9 @@ import { resolveTerminologyPropertiesConfig } from './config.js';
  * @param {object} [config] - Terminology properties-panel configuration overrides.
  * @param {boolean} [config.showAnnotations=true] - Show the terminology annotation entry.
  * @param {boolean} [config.showBadges=true] - Show round `MT` badges on annotated BPMN shapes, on annotated connections and on generated BPMN comment shapes.
- * @param {string[]} [config.targetTypes] - Replace the default annotatable BPMN types.
- * @param {string[]} [config.includeTypes] - Add types to the defaults or `targetTypes` override.
- * @param {string[]} [config.excludeTypes] - Exclude types after defaults, `targetTypes`, and `includeTypes`.
+ * @param {string[]} [config.targetTypes] - Replace the default annotatable types: BPMN types or custom types of the host, as `prefix:Name` (for example `bpmn:Task` or `custom:ClinicalNode`).
+ * @param {string[]} [config.includeTypes] - Add BPMN or custom types to the defaults or `targetTypes` override.
+ * @param {string[]} [config.excludeTypes] - Exclude BPMN or custom types after defaults, `targetTypes`, and `includeTypes`.
  * @param {number} [config.serverSearchDebounceMs=300] - Milliseconds a search with a provider that
  *   queries a terminology server (`sourceType: 'api'`, such as the FHIR and Snowstorm providers and
  *   providers loaded on demand, or `remoteSearch: true`, such as an offline package with FHIR

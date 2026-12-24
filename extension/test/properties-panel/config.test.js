@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG, resolveTerminologyPropertiesConfig } from '../../src/properties-panel/config.js';
 
+// Not an array, not a string, no prefix, no name, or a part that is no XML name.
+const INVALID_TYPE_LISTS = [
+  'bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task'], ['bpmn:123'],
+  ['a:b:c'], ['bpmn: Task'], ['-ext:Task'], ['custom:.Step']
+];
+
 describe('terminology properties configuration', () => {
   it('showAnnotations: false preserves the disabled annotation setting', () => {
     expect(resolveTerminologyPropertiesConfig({ showAnnotations: false }))
@@ -42,15 +48,15 @@ describe('terminology properties configuration', () => {
     expect(config.excludeTypes).toEqual(['bpmn:UserTask']);
   });
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task']])('rejects invalid targetTypes: %j', targetTypes => {
+  it.each(INVALID_TYPE_LISTS)('rejects invalid targetTypes: %j', targetTypes => {
     expect(() => resolveTerminologyPropertiesConfig({ targetTypes })).toThrow(TypeError);
   });
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task']])('rejects invalid includeTypes: %j', includeTypes => {
+  it.each(INVALID_TYPE_LISTS)('rejects invalid includeTypes: %j', includeTypes => {
     expect(() => resolveTerminologyPropertiesConfig({ includeTypes })).toThrow(TypeError);
   });
 
-  it.each(['bpmn:Task', [null], ['Task'], ['bpmn:'], [':Task'], ['123:Task']])('rejects invalid excludeTypes: %j', excludeTypes => {
+  it.each(INVALID_TYPE_LISTS)('rejects invalid excludeTypes: %j', excludeTypes => {
     expect(() => resolveTerminologyPropertiesConfig({ excludeTypes })).toThrow(TypeError);
   });
 
@@ -64,6 +70,23 @@ describe('terminology properties configuration', () => {
     expect(config.targetTypes).toEqual(['bpmn:Task', 'cp:QualityIndicator']);
     expect(config.includeTypes).toEqual(['custom-ns:ClinicalNote']);
     expect(config.excludeTypes).toEqual(['cp:QualityAspect']);
+  });
+
+  it('accepts the names of custom element types: letters, digits, dots, underscores and hyphens', () => {
+    const config = resolveTerminologyPropertiesConfig({
+      targetTypes: ['bpmn:Task', 'custom:ClinicalStep'],
+      includeTypes: ['my-ext:Special_Flow', 'vendor.v1:Decision.Node', '_internal:_Step-2'],
+      excludeTypes: ['custom:InternalStep']
+    });
+
+    expect(config.targetTypes).toEqual(['bpmn:Task', 'custom:ClinicalStep']);
+    expect(config.includeTypes).toEqual(['my-ext:Special_Flow', 'vendor.v1:Decision.Node', '_internal:_Step-2']);
+    expect(config.excludeTypes).toEqual(['custom:InternalStep']);
+  });
+
+  it('names the expected form when a type list is rejected', () => {
+    expect(() => resolveTerminologyPropertiesConfig({ includeTypes: ['ClinicalStep'] }))
+      .toThrow('includeTypes must be an array of qualified Moddle type names (for example bpmn:Task or custom:Element).');
   });
 
   it('throttles server searches by default: 300 ms and three characters', () => {
