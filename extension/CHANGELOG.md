@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.0-rc.4](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v1.0.0-rc.3...terminology-v1.0.0-rc.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **extension:** accept the plain browser fetch as fetchFn ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** apply the shared fetchFn to every configured provider ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** describe the generated comment service in the TypeScript types ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** keep inactive codes invalid with a fallback provider ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** keep the code system and the release of each FHIR search result ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** keep the comment switch in line with the diagram after errors ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** keep user edits next to generated comments ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** place generated comments in lanes and restore the layout ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** report inactive FHIR codes as not valid ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+* **extension:** resolve RC3 test findings for types, gateways, moddle matching, focus, and docs ([ac5e8a8](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/ac5e8a887c3866ecbbedb1d2a261814d60731b11))
+
+
+### Miscellaneous
+
+* release 1.0.0-rc.4 ([b7c4512](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/b7c4512b32ed946a8853f6517f99862448dc3801))
+
 ## [1.0.0-rc.3](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v0.12.0...terminology-v1.0.0-rc.3) (2026-12-10)
 
 
