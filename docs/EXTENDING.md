@@ -583,11 +583,12 @@ npm run check:namespace       # consistent mt: namespace URI across repo
 npm run check:demo-gates      # no gated demo terminology variables in CI/env
 npm run check:conformance     # all conformance checks above
 npm run check:packages        # npm/bpmn.io publishing conventions
-npm run check:versions        # coupled release metadata & lockfile versions
+npm run versions              # coupled release metadata & lockfile versions
+npm run test:tools            # release workflow, gate contract and release tools
 npm run generate:hl7:check    # generated HL7 CodeSystems match dependency
 npm test                      # Vitest workspaces
 npm run test:coverage         # Vitest with coverage floors
-npm run verify                # packages + versions + HL7 + conformance + tests with coverage
+npm run validate              # all of the above (npm run verify is the same)
 ```
 
 ### bpmnlint — BPMN structure and terminology rules

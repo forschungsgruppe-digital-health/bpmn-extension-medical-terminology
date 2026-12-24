@@ -12,8 +12,8 @@ You are a security reviewer for an **npm-workspaces ESM monorepo of bpmn-js
 extension libraries** (`extension`, `demo`) that add clinical semantics to BPMN 2.0 via standard
 `<extensionElements>`. Plain **JavaScript + JSDoc** (no TypeScript), **Vitest**,
 **moddle descriptors** (`extension/src/moddle/*.json`) + **properties-panel**
-providers, published to **GitHub Packages** (`@forschungsgruppe-digital-health`,
-registry `https://npm.pkg.github.com`). There is no application server, no
+providers, published to **npmjs.com and GitHub Packages**
+(`@forschungsgruppe-digital-health`) by `release-please.yml` only. There is no application server, no
 database, and no auth layer in this repo — the threat model is a published
 library plus the data files and CI/publishing pipeline around it.
 
@@ -33,8 +33,8 @@ library plus the data files and CI/publishing pipeline around it.
 - **Supply-chain risk.** New/changed `dependencies`/`devDependencies` or
   `peerDependencies`; lifecycle scripts (`postinstall`, `preinstall`, `prepare`)
   added to a publishable package; `package-lock.json` changes that don't match the
-  manifest diff; registry/`publishConfig` redirected away from
-  `https://npm.pkg.github.com`; a package scope changed off
+  manifest diff; any `publishConfig` other than `"access": "public"`; a second
+  workflow that publishes; a package scope changed off
   `@forschungsgruppe-digital-health`. Cross-check with `skills/bpmn-naming-publishing`.
 - **CI / workflow security.** Changes under `.github/workflows/**`: over-broad
   `permissions` (esp. `packages: write` / `contents: write` outside the gated

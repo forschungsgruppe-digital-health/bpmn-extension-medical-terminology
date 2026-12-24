@@ -25,7 +25,8 @@ Discover the doc surface; do not assume a fixed list. Enumerate with
   constraints, context, solution strategy, building blocks, runtime, deployment,
   crosscutting, decisions, quality, risks, glossary).
 - **`docs/`:** contributor/maintainer docs (`docs/ARCHITECTURE.md`, `docs/EXTENDING.md`,
-  `docs/NPM-STAGING.md`, `docs/DESIGNER-TEST.md`, `docs/DEVELOPER-TEST.md`, `docs/adr/`,
+  `docs/releasing.md`, `docs/publishing.md`, `docs/continuous-integration.md`,
+  `docs/DESIGNER-TEST.md`, `docs/DEVELOPER-TEST.md`, `docs/adr/`,
   `docs/user-stories/*-mvp.md`).
 - **`docs-site/`:** consumer-facing Astro Starlight documentation site
   (`docs-site/src/content/docs/**`). Exclude generated output (`docs-site/.typedoc-out/`,
@@ -58,8 +59,8 @@ Evaluate each role against each concern. Every finding is tagged with its
   run the example without guessing? Are commands copy-pasteable and current
   (`npm install --legacy-peer-deps`, the `check:*`/`verify` scripts)? Are the
   `mt:` prefix and namespace URI documented to match the moddle
-  descriptors? *release/publishing:* is the GitHub Packages registry/scope install
-  story (`@forschungsgruppe-digital-health/*`, `https://npm.pkg.github.com`) clear?
+  descriptors? *release/publishing:* is the registry/scope install story
+  (`@forschungsgruppe-digital-health/*` on npmjs.com and GitHub Packages) clear?
   *usage:* is there one obvious entry point and an accurate doc map?
 - **Technical project management (TPM)** — *development:* is "planned vs. where we
   stand" visible (MVP user stories vs. shipped extensions)? *release/publishing:*
@@ -68,7 +69,7 @@ Evaluate each role against each concern. Every finding is tagged with its
   across README ↔ ARCHITECTURE ↔ user stories?
 - **Release / ops (publisher)** — *development:* are the publish/registry/auth and
   git-hook setup docs sufficient to release (`prepare` → `core.hooksPath`,
-  `npm run verify`, release-please, `publishConfig.registry`)? *release/publishing:*
+  `npm run validate`, release-please, `docs/publishing.md`)? *release/publishing:*
   version-lockstep procedure, peer-range agreement across packages, what CI gates a
   tag. *usage:* are release invariants (a breaking moddle change = MAJOR; descriptor
   files need human sign-off) stated where a releaser looks?

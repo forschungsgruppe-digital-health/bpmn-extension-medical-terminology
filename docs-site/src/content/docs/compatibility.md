@@ -15,7 +15,7 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | @bpmn-io/properties-panel | `>=3` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
 | Package manager | npm (recommended); Yarn 4 works with URL-encoded Simplifier `resolutions` (see below) |
-| Registry | npm for public release candidates (`@rc`); GitHub Packages for stable releases (private, access required) |
+| Registry | npm for public release candidates (`@rc`); GitHub Packages for the stable `0.x` versions (private, access required) |
 
 ## Installation
 
@@ -74,7 +74,7 @@ npm install ./forschungsgruppe-digital-health-bpmn-extension-medical-terminology
 
 ### Stable releases from GitHub Packages
 
-Stable releases, and copies of the release candidates, are published to GitHub Packages. The
+The stable `0.x` versions, and copies of the release candidates, are on GitHub Packages. The
 package is private there: you need a GitHub account with read access to it and a personal access
 token with `read:packages`. Without a token npm stops with `E401`. If you have no access, use the npm
 command above. With access, add this to your `.npmrc`:

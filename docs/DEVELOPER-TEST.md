@@ -10,7 +10,7 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@
 
 Das `@rc` nicht weglassen: Ohne Tag installiert npm nur eine leere Platzhalter-Version (`0.0.0-stage`). Welche Version installiert wurde, zeigt `npm ls @forschungsgruppe-digital-health/bpmn-extension-medical-terminology`.
 
-Für ein stabiles Release über GitHub Packages (nur mit GitHub-Konto, das Lesezugriff auf das private Paket hat, und nach `.npmrc`-Konfiguration mit `read:packages`, siehe [Installation & compatibility](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#stable-releases-from-github-packages)):
+Für eine stabile `0.x`-Version über GitHub Packages (nur mit GitHub-Konto, das Lesezugriff auf das private Paket hat, und nach `.npmrc`-Konfiguration mit `read:packages`, siehe [Installation & compatibility](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#stable-releases-from-github-packages)):
 
 ```bash
 npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology

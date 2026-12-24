@@ -114,7 +114,8 @@ The quality gate is one toolchain with multiple entry points:
 terminal / VS Code / git hooks / CI
         │
         ├── npm run check:packages
-        ├── npm run check:versions
+        ├── npm run versions
+        ├── npm run test:tools
         ├── npm run generate:hl7:check
         ├── npm run check:conformance
         │   ├── lint:bpmn, check:roundtrip
