@@ -56,3 +56,16 @@ describe('search-utils', () => {
     expect(getAutocompleteSuffix('', { display: 'Appendectomy' })).toBe('');
   });
 });
+
+describe('getSearchResultSummary with a translate service', () => {
+  const translate = (template, replacements) => `${template} ${JSON.stringify(replacements)}`;
+
+  it('passes the counts as placeholders', () => {
+    expect(getSearchResultSummary({ displayedCount: 2 }, translate))
+      .toBe('Showing {count} results {"count":2}');
+    expect(getSearchResultSummary({ displayedCount: 2, total: 42 }, translate))
+      .toBe('Showing {count} of {total} results {"count":2,"total":42}');
+    expect(getSearchResultSummary({ displayedCount: 2, total: 42, offset: 15 }, translate))
+      .toBe('Showing results {from}-{to} of {total} {"from":16,"to":17,"total":42}');
+  });
+});

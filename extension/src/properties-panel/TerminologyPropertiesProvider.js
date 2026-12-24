@@ -4,6 +4,7 @@ import { ShowAsCommentEntry, SHOW_AS_COMMENT_ENTRY_ID } from './entries/ShowAsCo
 import { ShowBadgesEntry, SHOW_BADGES_ENTRY_ID } from './entries/ShowBadgesEntry.js';
 import { resolveTerminologyPropertiesConfig } from './config.js';
 import { MEDICAL_TERMINOLOGY_ENTRY_ID } from './error-contract.js';
+import { createTranslate } from '../services/Translate.js';
 
 const LOW_PRIORITY = 500;
 
@@ -37,7 +38,7 @@ function matchesConfiguredType(element, configuredType) {
 
 export default function TerminologyPropertiesProvider(propertiesPanel, translate, terminologyPropertiesConfig) {
   propertiesPanel.registerProvider(LOW_PRIORITY, this);
-  this._translate = translate;
+  this._translate = createTranslate(translate);
   this._config = resolveTerminologyPropertiesConfig(terminologyPropertiesConfig);
 }
 
