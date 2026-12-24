@@ -803,4 +803,236 @@ describe('TerminologyBadgeRenderer', () => {
       expect(generatedComments()).toHaveLength(0);
     });
   });
+
+  describe('connections', () => {
+    const badgeAt = (id) => gfx(id).querySelector('.mt-badge')?.getAttribute('transform');
+
+    function connect(waypoints, { from = 'A', to = 'B' } = {}) {
+      const elements = modeler.get('elementRegistry');
+      const modeling = modeler.get('modeling');
+      const connection = modeling.connect(elements.get(from), elements.get(to), { type: 'bpmn:SequenceFlow' });
+
+      modeling.updateWaypoints(connection, waypoints);
+      return connection;
+    }
+
+    function reroute(connection, waypoints) {
+      modeler.get('modeling').updateWaypoints(connection, waypoints);
+    }
+
+    it('draws the badge a little right of the middle of an annotated sequence flow', async () => {
+      await createModeler();
+      const flow = connect([ { x: 200, y: 140 }, { x: 300, y: 140 } ]);
+
+      expect(gfx(flow.id).querySelector('.mt-badge')).toBeNull();
+      expect(gfx(flow.id).querySelector('path')).not.toBeNull();
+
+      annotate(flow.id, 2);
+
+      expect(badgeCount(flow.id)).toBe('2');
+      expect(gfx(flow.id).querySelectorAll('.mt-badge')).toHaveLength(1);
+      // The other renderers still draw the path, below the badge.
+      expect(gfx(flow.id).querySelector('path')).not.toBeNull();
+      expect(gfx(flow.id).querySelector('.djs-visual').lastElementChild.getAttribute('class')).toBe('mt-badge');
+      expect(badgeAt(flow.id)).toBe('translate(264, 140)');
+    });
+
+    it('is part of the SVG export and leaves the XML unchanged', async () => {
+      await createModeler();
+      const flow = connect([ { x: 200, y: 140 }, { x: 300, y: 140 } ]);
+      annotate(flow.id, 1);
+      const { xml } = await modeler.saveXML();
+
+      expect((await modeler.saveSVG()).svg).toContain('class="mt-badge"');
+      expect(xml).not.toContain('mt-badge');
+
+      modeler.get('terminologyBadgeRenderer').setVisible(false);
+      expect((await modeler.saveSVG()).svg).not.toContain('mt-badge');
+      expect((await modeler.saveXML()).xml).toBe(xml);
+    });
+
+    it('follows the connection when it changes, and undo', async () => {
+      await createModeler();
+      const flow = connect([ { x: 200, y: 140 }, { x: 300, y: 140 } ]);
+      annotate(flow.id, 1);
+
+      // The flow now runs from 200 to 400: middle 300.
+      modeler.get('modeling').moveShape(modeler.get('elementRegistry').get('B'), { x: 100, y: 0 });
+      expect(badgeAt(flow.id)).toBe('translate(314, 140)');
+
+      modeler.get('commandStack').undo();
+      expect(badgeAt(flow.id)).toBe('translate(264, 140)');
+
+      // Removing the annotations removes the badge.
+      modeler.get('commandStack').undo();
+      expect(gfx(flow.id).querySelector('.mt-badge')).toBeNull();
+      modeler.get('commandStack').redo();
+      expect(badgeCount(flow.id)).toBe('1');
+    });
+
+    it('shows and hides connection badges with the global switch', async () => {
+      await createModeler();
+      const flow = connect([ { x: 200, y: 140 }, { x: 300, y: 140 } ]);
+      annotate('A', 1);
+      annotate(flow.id, 1);
+      const badgeRenderer = modeler.get('terminologyBadgeRenderer');
+
+      badgeRenderer.setVisible(false);
+      expect(gfx(flow.id).querySelector('.mt-badge')).toBeNull();
+      expect(gfx('A').querySelector('.mt-badge')).toBeNull();
+      expect(gfx(flow.id).querySelector('path')).not.toBeNull();
+
+      badgeRenderer.setVisible(true);
+      expect(badgeAt(flow.id)).toBe('translate(264, 140)');
+      expect(badgeCount('A')).toBe('1');
+    });
+
+    it('shows the badge after importing an annotated sequence flow', async () => {
+      await createModeler();
+      const flow = connect([ { x: 200, y: 140 }, { x: 300, y: 140 } ]);
+      annotate(flow.id, 3);
+      const { xml } = await modeler.saveXML();
+
+      await modeler.importXML(xml);
+
+      expect(badgeCount(flow.id)).toBe('3');
+      expect(badgeAt(flow.id)).toBe('translate(264, 140)');
+    });
+
+    it('keeps clear of the arrowhead on a short flow', async () => {
+      await createModeler();
+      // 50 long: the middle plus 14 would be 239, the arrowhead needs 22.
+      const flow = connect([ { x: 200, y: 140 }, { x: 250, y: 140 } ]);
+      annotate(flow.id, 1);
+
+      expect(badgeAt(flow.id)).toBe('translate(228, 140)');
+
+      // 30 long: the clearances of both ends do not fit; the badge takes the
+      // middle of the range between them.
+      reroute(flow, [ { x: 200, y: 140 }, { x: 230, y: 140 } ]);
+      expect(badgeAt(flow.id)).toBe('translate(212, 140)');
+    });
+
+    it('stays right of the middle on a flow that runs from right to left', async () => {
+      await createModeler();
+      const flow = connect([ { x: 400, y: 220 }, { x: 200, y: 220 } ]);
+      annotate(flow.id, 1);
+
+      expect(badgeAt(flow.id)).toBe('translate(314, 220)');
+    });
+
+    it('moves along a vertical flow in its direction', async () => {
+      await createModeler();
+      const flow = connect([ { x: 150, y: 180 }, { x: 150, y: 380 } ]);
+      annotate(flow.id, 1);
+
+      expect(badgeAt(flow.id)).toBe('translate(150, 294)');
+
+      reroute(flow, [ { x: 150, y: 380 }, { x: 150, y: 180 } ]);
+      expect(badgeAt(flow.id)).toBe('translate(150, 266)');
+    });
+
+    it('uses the longest segment of a bent flow and keeps clear of the bends', async () => {
+      await createModeler();
+      // 80 down, then 160 to the right.
+      const flow = connect([ { x: 200, y: 180 }, { x: 200, y: 260 }, { x: 360, y: 260 } ]);
+      annotate(flow.id, 1);
+
+      expect(badgeAt(flow.id)).toBe('translate(294, 260)');
+
+      // 20, 40, 20: the middle segment is the longest, with a bend at each
+      // end, 16 away from either.
+      reroute(flow, [ { x: 200, y: 140 }, { x: 220, y: 140 }, { x: 220, y: 180 }, { x: 240, y: 180 } ]);
+      expect(badgeAt(flow.id)).toBe('translate(220, 164)');
+
+      // Two segments of the same length: the horizontal one.
+      reroute(flow, [ { x: 200, y: 180 }, { x: 200, y: 280 }, { x: 300, y: 280 } ]);
+      expect(badgeAt(flow.id)).toBe('translate(264, 280)');
+    });
+
+    it('leaves room for the marker of a conditional and of a default flow', async () => {
+      await createModeler();
+      const modeling = modeler.get('modeling');
+      const short = [ { x: 200, y: 140 }, { x: 240, y: 140 } ];
+      const flow = connect(short);
+      annotate(flow.id, 1);
+
+      // 40 long without a marker: 16 from the start at least, 22 from the
+      // arrowhead at most.
+      expect(badgeAt(flow.id)).toBe('translate(218, 140)');
+
+      // With the diamond the start needs 28, which the arrowhead does not
+      // leave: the badge sits between the two limits.
+      modeling.updateProperties(flow, {
+        conditionExpression: modeler.get('moddle').create('bpmn:FormalExpression', { body: 'synthetic' })
+      });
+      expect(badgeAt(flow.id)).toBe('translate(223, 140)');
+
+      modeling.updateProperties(flow, { conditionExpression: undefined });
+      expect(badgeAt(flow.id)).toBe('translate(218, 140)');
+
+      // The slash of the default flow.
+      modeling.updateProperties(modeler.get('elementRegistry').get('A'), { default: flow.businessObject });
+      reroute(flow, short);
+      expect(badgeAt(flow.id)).toBe('translate(223, 140)');
+
+      // On a long flow the marker does not matter.
+      reroute(flow, [ { x: 200, y: 140 }, { x: 300, y: 140 } ]);
+      expect(badgeAt(flow.id)).toBe('translate(264, 140)');
+    });
+
+    it('draws no second badge on the label of a connection', async () => {
+      await createModeler();
+      const flow = connect([ { x: 200, y: 140 }, { x: 300, y: 140 } ]);
+      modeler.get('modeling').updateLabel(flow, 'Synthetic branch');
+      annotate(flow.id, 1);
+
+      expect(flow.label).toBeDefined();
+      expect(gfx(flow.id).querySelectorAll('.mt-badge')).toHaveLength(1);
+      expect(gfx(flow.label.id).querySelector('.mt-badge')).toBeNull();
+    });
+
+    it('draws no badge on the association of a generated comment', async () => {
+      await createModeler();
+      annotate('A', 1);
+      modeler.get('terminologyCommentVisibility').setVisible(true);
+
+      const associations = modeler.get('elementRegistry').getAll()
+        .filter(element => element.businessObject?.$type === 'bpmn:Association');
+
+      expect(associations).toHaveLength(1);
+      expect(gfx(associations[0].id).querySelector('.mt-badge')).toBeNull();
+    });
+
+    it('docks the generated comment in the middle of the longest segment, next to the badge', async () => {
+      await createModeler();
+      // 5 to the right, 160 down, 95 to the right: the middle of the whole
+      // path, (205, 265), is not the middle of the longest segment.
+      const flow = connect([ { x: 200, y: 140 }, { x: 205, y: 140 }, { x: 205, y: 300 }, { x: 300, y: 300 } ]);
+      annotate(flow.id, 1, 'Synthetic flow note');
+      modeler.get('terminologyCommentVisibility').setVisible(true);
+
+      const association = [ ...flow.incoming, ...flow.outgoing ]
+        .find(connection => connection.businessObject.$type === 'bpmn:Association');
+      const comment = association.source === flow ? association.target : association.source;
+      const dock = association.source === flow ? association.waypoints[0] : association.waypoints.at(-1);
+
+      // Longest segment: 160 down at x 205, middle at y 220. The badge is 14
+      // further along, so the dock stays visible beside it.
+      expect({ x: dock.x, y: dock.y }).toEqual({ x: 205, y: 220 });
+      expect(badgeAt(flow.id)).toBe('translate(205, 234)');
+      expect(overlapsConnection(comment, flow)).toBe(false);
+      expect(badgeCount(comment.id)).toBe('1');
+
+      const { xml } = await modeler.saveXML();
+      await modeler.importXML(xml);
+      expect(modeler.get('terminologyCommentVisibility').isVisible()).toBe(true);
+      expect(badgeCount(flow.id)).toBe('1');
+
+      modeler.get('terminologyCommentVisibility').setVisible(false);
+      expect(modeler.get('elementRegistry').getAll()
+        .filter(element => element.businessObject?.$type === 'bpmn:Association')).toHaveLength(0);
+      expect(badgeCount(flow.id)).toBe('1');
+    });
+  });
 });

@@ -186,18 +186,25 @@ The same event reports two problems with [generated comments](#generated-comment
 ## Diagram badges and generated comments
 
 The terminology services module renders an `MT` badge on annotated BPMN shapes (such as tasks,
-events, gateways, and data objects) and on generated BPMN comment shapes by default
-(`showBadges: true`). The badge is a visual indicator, not stored terminology data, and can be
-toggled globally with the **Show MT badges** switch (or initialized with `showBadges: false` in
+events, gateways, and data objects), on annotated connections (such as `SequenceFlow`), and on
+generated BPMN comment shapes by default (`showBadges: true`). The badge is a visual indicator, not
+stored terminology data: it is part of the SVG export and never of the BPMN XML. It can be toggled
+globally with the **Show MT badges** switch (or initialized with `showBadges: false` in
 `createTerminologyPropertiesPanelModule`).
+
+On a shape the badge sits at the top-right corner. On a connection it sits on the longest straight
+segment, 14 diagram units to the right of the middle of that segment (further along a vertical
+segment). On a short segment it moves as far as needed to keep clear of the arrowhead (22 units),
+the start of the connection and a bend (16 units each), and the marker of a conditional or default
+flow (28 units). If the segment is too short for that, the badge takes the middle of the remaining
+range. The label of a connection gets no badge of its own.
 
 ### Generated comments
 
 The properties panel's **Show terminology as BPMN comments** switch operates independently and
 creates linked standard BPMN text annotations and associations for annotated shapes and
-connections (including `SequenceFlow`) even when `MT` badges are turned off. Connections such as
-`SequenceFlow` do not render an `MT` badge directly on the edge, but their generated comment carries
-the badge when `MT` badges are enabled.
+connections (including `SequenceFlow`) even when `MT` badges are turned off. The comment of a
+connection is linked to the middle of its longest segment, next to the connection's `MT` badge.
 
 Generated comments carry an empty `<mt:generatedComment>` element (moddle type
 `mt:GeneratedComment`) and are refreshed from the complete `mt:` data when annotations change
@@ -381,8 +388,6 @@ example above.
 ## Known limitations
 
 - The list requests at most 15 search results and has no paging control.
-- Diagram `MT` badges are drawn on annotated shapes and generated comments, not directly on
-  connections such as `SequenceFlow`.
 
 These limitations are tracked in the repository's
 [issue tracker](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues).
