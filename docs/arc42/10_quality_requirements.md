@@ -13,7 +13,7 @@ the current repository._
 | Q4 | Extension-schema validity | `npm run xsd:ext` | Fails on extension schema errors |
 | Q5 | BPMN core XSD compatibility | `npm run check:xsd` | Informational by default; strict mode is available |
 | Q6 | Publishable package conventions | `npm run check:packages` | Fails on invalid name, ESM, license, or entry point |
-| Q7 | Regression correctness | `npm test` / Vitest | Fails on test failures |
+| Q7 | Regression correctness | `npm run test:coverage` / Vitest | Fails on test failures and below the coverage floors |
 | Q8 | Reproducible installation and release checks | lockfile, `npm ci --legacy-peer-deps`, workflows, hooks | CI and local gates use the same scripts |
 
 The aggregate commands are:
@@ -90,7 +90,7 @@ The repository does not set quantitative targets for:
 - terminology request latency, throughput, retries, or maximum model size;
 - availability and authentication requirements for external terminology servers;
 - properties-panel accessibility, localization, or usability levels;
-- coverage thresholds beyond the existing Vitest suite;
+- a mutation score (coverage floors are set in `extension/vitest.config.js`);
 - third-party BPMN-tool preservation behavior;
 - stakeholder weighting between compatibility, feature scope, and maintenance.
 

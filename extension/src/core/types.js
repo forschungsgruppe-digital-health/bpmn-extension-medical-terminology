@@ -163,7 +163,7 @@
  * @property {string} [version] - Release label compared against stored coding versions.
  * @property {number} [maxResults] - Maximum number of concepts requested per search (default `15`).
  * @property {FhirAuthConfig} [auth] - Bearer or Basic authentication credentials.
- * @property {typeof fetch} [fetchFn] - Custom `fetch` wrapper, for example a host-owned proxy route.
+ * @property {typeof fetch} [fetchFn] - Custom `fetch` wrapper, for example a host-owned proxy route; takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`.
  * @property {Record<string, string>} [headers] - Additional HTTP headers sent with requests.
  * @property {number} [requestTimeoutMs] - Per-request timeout in milliseconds (default `15000`).
  * @property {Record<string, string>} [expandParameters] - Extra query parameters passed to `ValueSet/$expand`.
@@ -218,7 +218,7 @@
 /**
  * @typedef {Object} LoaderConfig - Options for the on-demand FHIR CodeSystem provider loader (`loaderConfig`).
  * @property {string} [fhirBaseUrl] - FHIR server base URL queried when loading unknown CodeSystems.
- * @property {typeof fetch} [fetchFn] - Custom `fetch` implementation used by the loader.
+ * @property {typeof fetch} [fetchFn] - Custom `fetch` implementation used by the loader; takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`.
  * @property {(systemUri: string, fhirBaseUrl: string, fetchFn?: typeof fetch) => Promise<import('./TerminologyProvider.js').TerminologyProvider>} [loadProvider] - Custom factory replacing the default FHIR CodeSystem loader.
  * @category Core types
  */
@@ -241,7 +241,7 @@
  * @property {Record<string, string>} [expandParameters] - Extra `$expand` parameters merged over `{ activeOnly: 'true' }`.
  * @property {Record<string, string>} [lookupParameters] - Extra `$lookup` parameters.
  * @property {string} [displayName] - Human-readable provider label (default `'SNOMED CT'`).
- * @property {typeof fetch} [fetchFn] - Custom `fetch` wrapper for SNOMED CT requests.
+ * @property {typeof fetch} [fetchFn] - Custom `fetch` wrapper for SNOMED CT requests; takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`.
  * @property {string} [branch] - Required Snowstorm edition branch (for example `'MAIN/SNOMEDCT-DE'`) when `transport` is `'snowstorm'`.
  * @property {string} [language] - Preferred language for Snowstorm requests.
  * @property {'param'|'header'} [languageStrategy] - How Snowstorm receives the language setting (default `'header'`).
@@ -281,7 +281,7 @@
  * @typedef {Object} DefaultTerminologyConfig - High-level configuration accepted by `createDefaultTerminologyModule`, `createDefaultTerminologyServices`, and `createDefaultTerminologyConfig`.
  * @property {ServerConfig} [serverConfig] - FHIR and Snowstorm server base URLs.
  * @property {SnomedProviderConfig} [snomedConfig] - SNOMED CT edition, transport, branch, and authentication settings.
- * @property {typeof fetch} [fetchFn] - Shared `fetch` wrapper applied to server-backed providers and the dynamic loader.
+ * @property {typeof fetch} [fetchFn] - Shared `fetch` wrapper for every request of the providers built from this configuration (SNOMED CT, built-in and additional FHIR providers, FHIR fallbacks of package providers) and of the dynamic loader. A `fetchFn` set on one of them takes precedence; ready-made provider instances are not changed.
  * @property {boolean} [enableSnomed] - Enable or disable the default SNOMED CT provider (default `true`).
  * @property {boolean} [enableFhirDefaults] - Enable or disable the built-in LOINC, ICD-10-GM, OPS, and ATC providers (default `true`).
  * @property {boolean} [enablePackageDefaults] - Enable or disable the bundled HL7, IHE XDS, and KDL offline providers (default `true`).

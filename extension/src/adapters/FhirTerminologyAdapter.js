@@ -447,7 +447,10 @@ export class FhirTerminologyAdapter {
     const headers = { Accept: FHIR_MIME_TYPE, ...this._extraHeaders, ...additionalHeaders };
     if (this._auth?.type === 'Bearer') headers['Authorization'] = `Bearer ${this._auth.token}`;
     if (this._auth?.type === 'Basic') headers['Authorization'] = `Basic ${this._auth.credentials}`;
-    return this._fetch(url.toString(), { headers, signal });
+    // Not called as a method: browsers reject `fetch` with a foreign `this`
+    // ("Illegal invocation"), which would break a plain `fetchFn: fetch`.
+    const request = this._fetch;
+    return request(url.toString(), { headers, signal });
   }
 }
 

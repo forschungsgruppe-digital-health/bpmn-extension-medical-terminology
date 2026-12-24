@@ -138,7 +138,7 @@ word (e.g. `glucose serum plasma`), narrow `valueSetUri`, or disable the filter 
 
 Keep long-lived credentials out of the browser. Route through a same-origin backend
 (`fhirBaseUrl: '/api/terminology'`), or supply a host-owned `fetchFn` that attaches a short-lived
-token for all providers at once:
+token for all configured providers at once:
 
 ```js
 createDefaultTerminologyModule({
@@ -146,10 +146,15 @@ createDefaultTerminologyModule({
   snomedConfig: { edition: '11000274103' },
   fetchFn: (input, init = {}) => fetch(input, {
     ...init,
-    headers: { ...init.headers, Authorization: `Bearer ${getAccessToken()}` }
+    // Before `...init.headers`, so that a provider's own `auth` wins.
+    headers: { Authorization: `Bearer ${getAccessToken()}`, ...init.headers }
   })
 });
 ```
+
+This wrapper sends the token for every configured provider without its own `Bearer` or `Basic`
+`auth`, also to the servers of `additionalFhirProviders`. If they are not all entitled to it, check
+the origin first; see [Which requests use `fetchFn`](/configuration/#which-requests-use-fetchfn).
 
 Adding `Authorization` or custom headers triggers a CORS preflight (`OPTIONS`), so cross-origin
 servers must allow those headers in `Access-Control-Allow-Headers` (`tx.fhir.de` rejects custom

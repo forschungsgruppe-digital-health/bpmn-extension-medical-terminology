@@ -125,6 +125,15 @@ describe('TerminologyRegistry', () => {
       )).toBe(true);
     });
 
+    it('reports the version of a single-CodeSystem provider only for its own system', () => {
+      registry.register(createMockProvider({ systemUri: 'https://example.org/CodeSystem/a', version: '1.0' }));
+      registry.register(createMockProvider({ id: 'other', systemUri: 'https://example.org/CodeSystem/b', version: '2.0' }));
+
+      expect(registry.getCodeSystemVersions('https://example.org/CodeSystem/a')).toEqual(['1.0']);
+      expect(registry.isCodeSystemVersionOutdated('https://example.org/CodeSystem/a', '2.0')).toBe(true);
+      expect(registry.isCodeSystemVersionOutdated('https://example.org/CodeSystem/a', undefined)).toBe(false);
+    });
+
     it('does not mark a Coding as outdated when no local version is known', () => {
       registry.register(createMockProvider({
         systemUri: 'https://example.org/CodeSystem/acme'

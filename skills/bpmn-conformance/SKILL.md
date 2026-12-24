@@ -26,8 +26,10 @@ npm run check:xsd              # BPMN-core XSD validation (informational)
 bash tools/validate-xsd.sh --strict        # fail on a schema-invalid core
 ```
 
-Scope to specific files by appending paths, e.g.
-`node tools/moddle-roundtrip.mjs path/to/file.bpmn`.
+Scope to specific files or directories by appending paths, e.g.
+`node tools/moddle-roundtrip.mjs path/to/file.bpmn`. The same works for
+`tools/lint-bpmn.mjs`, `tools/validate-xsd-ext.mjs` and `tools/validate-xsd.sh`.
+A path that does not exist or holds no diagram fails the check.
 
 ## Division of labour (do not conflate these)
 
@@ -46,6 +48,12 @@ Scope to specific files by appending paths, e.g.
   element the moddle model does **not** define (e.g. `mt:target`). That content
   is silently dropped on save (data loss). Decide: extend the moddle descriptor, or
   remove the stale content. Non-fatal by default; `--strict` makes it block.
+- **roundtrip warning `unknown attribute <…>`** → the attribute is kept on save,
+  but the moddle model does not define it. Non-fatal by default; `--strict`
+  makes it block.
+- Both warnings mean a typo, or a diagram from a newer version of the format
+  ([Changing the format later](../../docs-site/src/content/docs/schema.md#changing-the-format-later)).
+  `npm run lint:bpmn` reports both as errors (`Import warning: …`).
 - **XSD `fails to validate`** → a BPMN-core issue (e.g. a `dataInputAssociation`
   missing its `targetRef`). Informational because the standard XSD cannot see
   extension content (it passes via `processContents="lax"`). A green XSD does **not**
