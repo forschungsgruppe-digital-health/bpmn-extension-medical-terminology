@@ -126,7 +126,54 @@ describe('properties panel error integration', () => {
       errors: hostErrors
     });
   });
+
+  it('hands a host error that arrived in the meantime back when its own error is cleared', async () => {
+    const { eventBus, setErrors } = createListeningEventBus();
+    const container = createContainer();
+    const own = { [MEDICAL_TERMINOLOGY_ENTRY_ID]: 'Synthetic second error.' };
+    const host = { [MEDICAL_TERMINOLOGY_ENTRY_ID]: 'Synthetic host validation error.' };
+
+    await renderHarness(container, { errors: {}, eventBus, localError: 'Synthetic terminology error.' });
+    setErrors(host);
+    await renderHarness(container, { errors: host, eventBus, localError: 'Synthetic second error.' });
+    expect(eventBus.fire).toHaveBeenLastCalledWith('propertiesPanel.setErrors', { errors: own });
+
+    eventBus.fire.mockClear();
+    await renderHarness(container, { errors: own, eventBus, localError: '' });
+    expect(eventBus.fire).toHaveBeenLastCalledWith('propertiesPanel.setErrors', { errors: host });
+  });
+
+  it('withdraws its own error, and only that, when the panel closes', async () => {
+    const { eventBus } = createListeningEventBus();
+    const container = createContainer();
+
+    await renderHarness(container, {
+      errors: { name: 'Synthetic other error.' }, eventBus, localError: 'Synthetic terminology error.'
+    });
+    eventBus.fire.mockClear();
+    act(() => render(null, container));
+
+    expect(eventBus.fire).toHaveBeenCalledExactlyOnceWith('propertiesPanel.setErrors', {
+      errors: { name: 'Synthetic other error.' }
+    });
+    expect(eventBus.off).toHaveBeenCalledWith('propertiesPanel.setErrors', expect.any(Function));
+  });
 });
+
+// Like the diagram event bus: a fired event reaches the listeners as well.
+function createListeningEventBus() {
+  const listeners = new Set();
+  const setErrors = errors => listeners.forEach(listener => listener({ errors }));
+
+  return {
+    setErrors,
+    eventBus: {
+      on: vi.fn((_event, listener) => listeners.add(listener)),
+      off: vi.fn((_event, listener) => listeners.delete(listener)),
+      fire: vi.fn((_event, { errors }) => setErrors(errors))
+    }
+  };
+}
 
 function ErrorHarness({ errors, eventBus, localError }) {
   return h(ErrorsContext.Provider, { value: { errors } },

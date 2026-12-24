@@ -104,4 +104,19 @@ describe('annotation modeling with the bpmn-js command handler', () => {
     commandStack.redo();
     expect(getAnnotations(bo)).toEqual([]);
   });
+
+  it('refuses to edit an annotation that was removed in the meantime', () => {
+    const { moddle, bo, element, modeling, commandStack } = setup();
+    const annotation = saveAnnotation(element, moddle, modeling, first);
+    deleteAnnotation(element, modeling, annotation);
+
+    expect(() => saveAnnotation(element, moddle, modeling, { ...first, text: 'Synthetic late edit' }, annotation))
+      .toThrow('no longer attached');
+    expect(getAnnotations(bo)).toEqual([]);
+
+    // Deleting it a second time adds no empty undo step.
+    deleteAnnotation(element, modeling, annotation);
+    commandStack.undo();
+    expect(getAnnotations(bo)).toEqual([annotation]);
+  });
 });

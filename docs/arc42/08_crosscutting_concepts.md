@@ -53,7 +53,9 @@ registry.register(new FhirProvider({
 The `id` must not clash with a built-in provider such as `atc`; the registry
 rejects a second provider with the same id. Without a version parameter the
 server expands its current release; the provider stores the release reported
-in the expansion's `used-codesystem` parameter with each concept. Version pins
+in the expansion's `used-codesystem` parameter with each concept. A value set
+may hold several code systems: each concept keeps the code system the server
+reports and never gets the release of another one. Version pins
 (`expandParameters`, `lookupParameters`) are opt-in per provider.
 
 ### Static or package-backed CodeSystem
@@ -119,7 +121,7 @@ terminal / VS Code / git hooks / CI
         │   ├── xsd:gen:check, xsd:ext, check:xsd
         │   ├── docs:defaults:check, docs:namespace:check, check:namespace
         │   └── check:demo-gates
-        └── npm test
+        └── npm run test:coverage
 ```
 
 Vitest tests cover the extension package. JavaScript remains raw ESM and uses

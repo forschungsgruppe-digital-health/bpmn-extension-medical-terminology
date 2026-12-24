@@ -453,10 +453,15 @@ export function AnnotationListEntry(props) {
 
   function createCodingFromConcept(c) {
     const selectedProvider = getSelectedProvider();
+    const system = c.system || selectedProvider?.systemUri || '';
+    // The provider's version says nothing about the code system of another hit.
+    const providerVersion = system === selectedProvider?.systemUri
+      ? selectedProvider?.version
+      : undefined;
 
     return {
-      system: c.system || getSelectedProvider()?.systemUri || '',
-      version: c.version || selectedProvider?.version || undefined,
+      system,
+      version: c.version || providerVersion || undefined,
       code: c.code || '',
       display: c.display || ''
     };

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/actions/workflows/validate.yml/badge.svg)](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/actions/workflows/validate.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A524-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` adds machine-readable medical
 terminology to BPMN process models. It provides a `mt:`
@@ -115,7 +115,7 @@ installed version.
 
 ### Prerequisites
 
-- Node.js 24 or later for development
+- Node.js 24 for development
 - An application using bpmn-js 15 or later
 - `bpmn-js-properties-panel` 5 or later when using the properties panel
 
@@ -154,10 +154,12 @@ entries. Import the official bpmn-js and properties-panel styles in the host
 application as usual; the terminology styles inherit its fonts, colors, and
 CSS variables.
 
-The terminology services module also enables round `MT` badges and terminology
-comments; no separate diagram module is needed. It renders SVG alongside the
-standard bpmn-js shapes. The **Show MT badges** switch toggles `MT` badges
-globally (`showBadges: true` by default; pass `showBadges: false` to
+The terminology services module also provides round `MT` badges and terminology
+comments; no separate diagram module is needed. Badges are shown from the
+start, comments only after the user or the host application switches them on.
+The module renders SVG alongside the standard bpmn-js shapes. The
+**Show MT badges** switch toggles `MT` badges globally (`showBadges: true` by
+default; pass `showBadges: false` to
 `createTerminologyPropertiesPanelModule` to start with badges hidden).
 Independently, the **Show terminology as BPMN comments** switch creates
 standard `bpmn:TextAnnotation` and `bpmn:Association` elements for annotated
@@ -169,8 +171,11 @@ diagram units. The full data remains in `mt:`. An `mt:GeneratedComment`
 marker lets the extension identify comments it owns and refresh them when
 terminology data changes. With comments enabled, they are part of BPMN XML and
 SVG exports.
-Turning the comment switch off removes generated comments; turning it on again
-recreates them from the current `mt:` data. The Medical terminology properties
+Turning the comment switch off removes the generated comments and gives back the
+space that was inserted for them; turning it on again recreates them from the
+current `mt:` data. See
+[Diagram badges and generated comments](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/properties-panel/#diagram-badges-and-generated-comments)
+for the initial state, control from code, and limits. The Medical terminology properties
 group is available for all selected elements; only configured target types show
 the annotation editor in addition to the global switches.
 
@@ -229,8 +234,9 @@ Terminology annotations are persisted as standard BPMN 2.0 extension elements:
 
 Clinical data belongs only in `mt:` elements under
 `bpmn:extensionElements`; it must not change BPMN process semantics or be
-stored in BPMN-DI. The extension may add standard BPMN comments and adjust
-diagram bounds to keep generated comments from overlapping existing content.
+stored in BPMN-DI. While generated comments are switched on, the extension adds
+standard BPMN comments and may adjust diagram bounds and waypoints to keep them
+from overlapping existing content.
 
 ## Demo
 

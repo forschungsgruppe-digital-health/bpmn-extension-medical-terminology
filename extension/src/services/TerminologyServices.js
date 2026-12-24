@@ -26,7 +26,15 @@ function createFallbackProviderId(id) {
   return `${id}-fhir`;
 }
 
-function isProviderInstance(value) {
+/**
+ * Tell a ready-made provider from a configuration object the services still
+ * have to turn into one.
+ *
+ * @internal
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function isProviderInstance(value) {
   return Boolean(value)
     && typeof value.search === 'function'
     && typeof value.lookup === 'function'

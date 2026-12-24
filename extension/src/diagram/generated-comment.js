@@ -14,13 +14,18 @@ export function isGeneratedComment(businessObject) {
     && businessObject.extensionElements?.values?.some(value => value.$type === GENERATED_COMMENT_TYPE);
 }
 
-export function getGeneratedCommentText(annotations, registry, textRenderer) {
-  const sourceLines = annotations.flatMap(annotation => [
+/** Comment lines before wrapping. Cheap, unlike the rendered text. */
+export function getGeneratedCommentLines(annotations, registry) {
+  return annotations.flatMap(annotation => [
     ...(annotation.text ? annotation.text.split('\n') : []),
     ...(annotation.codings || []).map(coding =>
       `${coding.system ? `${getSystemShortName(coding.system, registry)}: ` : ''}${coding.code || ''}${coding.display ? ` – ${coding.display}` : ''}`
     )
   ]);
+}
+
+export function getGeneratedCommentText(annotations, registry, textRenderer) {
+  const sourceLines = getGeneratedCommentLines(annotations, registry);
 
   if (!sourceLines.length) {
     return '';
