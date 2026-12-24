@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FallbackProvider } from '../../src/providers/FallbackProvider.js';
+import { StaticProvider } from '../../src/providers/StaticProvider.js';
 
 function createProvider(overrides = {}) {
   return {
@@ -72,6 +73,22 @@ describe('FallbackProvider', () => {
 
     await expect(provider.lookup('X1')).resolves.toEqual({ code: 'X1', display: 'Found' });
     await expect(provider.validate('X1')).resolves.toEqual({ valid: true });
+  });
+
+  it.each([
+    ['does not know its status', async () => ({ valid: true })],
+    ['does not know it', async () => ({ valid: false, message: 'missing' })]
+  ])('keeps a code inactive in the primary provider invalid when the fallback %s', async (_label, validate) => {
+    const provider = new FallbackProvider({
+      id: 'dual-track',
+      primaryProvider: new StaticProvider('static', 'Static', 'http://example.com/system', [
+        { code: 'OLD', display: 'Synthetic', active: false }
+      ]),
+      fallbackProvider: createProvider({ validate })
+    });
+
+    await expect(provider.validate('OLD'))
+      .resolves.toEqual({ valid: false, message: 'Code OLD is inactive in static' });
   });
 
   it('warns operators when a primary lookup failure triggers the fallback', async () => {

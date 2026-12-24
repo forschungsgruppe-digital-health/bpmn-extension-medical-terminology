@@ -315,6 +315,17 @@ describe('SnomedCtProvider', () => {
     });
   });
 
+  describe('validate()', () => {
+    it('reports an inactive concept as invalid and says why', async () => {
+      const provider = createProvider({
+        fetchFn: createMockFetch({ conceptId: '100001', pt: { term: 'Synthetic concept' }, active: false })
+      });
+
+      await expect(provider.validate('100001'))
+        .resolves.toEqual({ valid: false, message: 'Code 100001 is inactive in snomed-ct' });
+    });
+  });
+
   describe('eclQuery()', () => {
     it('should delegate to search with ECL', async () => {
       const fetchFn = createMockFetch({ items: [], total: 0 });

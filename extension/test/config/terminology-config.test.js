@@ -38,6 +38,8 @@ function createSuccessfulFhirFetch() {
     ok: true,
     status: 200,
     json: async () => ({
+      // Answers $lookup as well; the search reads only the expansion.
+      resourceType: 'Parameters',
       expansion: {
         contains: [],
         total: 0
@@ -264,6 +266,7 @@ describe('default terminology configuration matrix', () => {
       ok: true,
       status: 200,
       json: async () => ({
+        resourceType: 'Parameters',
         expansion: { contains: [{ code: '1', display: 'Example', system: 'http://snomed.info/sct' }], total: 1 },
         parameter: [{ name: 'display', valueString: 'Example' }]
       })
@@ -295,6 +298,7 @@ describe('default terminology configuration matrix', () => {
       ok: true,
       status: 200,
       json: async () => ({
+        resourceType: 'Parameters',
         expansion: {
           parameter: [{
             name: 'used-codesystem',

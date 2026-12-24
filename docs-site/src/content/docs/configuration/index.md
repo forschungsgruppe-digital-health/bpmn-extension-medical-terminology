@@ -533,6 +533,11 @@ await terminologyProviderLoader?.preload([
 ]);
 ```
 
+`terminologyRegistry.validate(code, providerId)` returns `{ valid, message }`. A code is not valid
+when the provider does not find it or reports it as inactive; `message` says which. Not every server
+or code system reports a status: such a code counts as valid, and `active` in its `lookup` result is
+`undefined`.
+
 ### Read and write `mt:` annotations programmatically
 
 Use the exported annotation helpers to inspect or modify a BPMN business object without the
