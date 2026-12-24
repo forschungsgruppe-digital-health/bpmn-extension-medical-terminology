@@ -14,26 +14,40 @@ function getTypePrefix(type) {
 }
 
 /**
- * Match an element against a configured Moddle type name.
+ * Match an element against a configured type name.
  *
- * Exact `$type` matches apply across all namespaces (e.g. `cp:QualityIndicator`).
- * Inherited matches via `ModelUtil.is()` stay within the same namespace (e.g.
- * `bpmn:UserTask` matches `bpmn:Task`), so foreign extension subclasses that
- * inherit from a BPMN base type are not enabled implicitly by BPMN defaults.
+ * Exact matches apply across all namespaces, to the Moddle type of the
+ * business object (`$type`, e.g. `cp:QualityIndicator`) and to the type of the
+ * diagram element (`element.type`), which an element factory of the host may
+ * set to a name of its own. Inherited matches via `ModelUtil.is()` stay within
+ * the same namespace (e.g. `bpmn:UserTask` matches `bpmn:Task`,
+ * `custom:SpecialStep` matches `custom:Step`), so foreign extension subclasses
+ * that inherit from a BPMN base type are not enabled implicitly by BPMN
+ * defaults.
  */
 function matchesConfiguredType(element, configuredType) {
   const actualType = element?.businessObject?.$type;
 
-  if (!actualType) {
-    return false;
-  }
-
-  if (actualType === configuredType) {
+  if (actualType === configuredType || element?.type === configuredType) {
     return true;
   }
 
-  return getTypePrefix(actualType) === getTypePrefix(configuredType)
+  return Boolean(actualType)
+    && getTypePrefix(actualType) === getTypePrefix(configuredType)
     && is(element, configuredType);
+}
+
+/**
+ * Annotations are stored under `bpmn:extensionElements` of the business
+ * object. A custom diagram element without a business object, with a plain
+ * object in its place, or of a Moddle type that does not derive from
+ * `bpmn:BaseElement` has no such place, so it gets no editor.
+ */
+function canStoreAnnotations(element) {
+  const businessObject = element?.businessObject;
+
+  return typeof businessObject?.$instanceOf === 'function'
+    && businessObject.$instanceOf('bpmn:BaseElement');
 }
 
 export default function TerminologyPropertiesProvider(propertiesPanel, translate, terminologyPropertiesConfig) {
@@ -57,7 +71,7 @@ TerminologyPropertiesProvider.prototype.getGroups = function (element) {
       { id: SHOW_AS_COMMENT_ENTRY_ID, component: ShowAsCommentEntry }
     ];
 
-    if (config.showAnnotations && isTargetType && !isExcludedType) {
+    if (config.showAnnotations && isTargetType && !isExcludedType && canStoreAnnotations(element)) {
       entries.push({
         id: MEDICAL_TERMINOLOGY_ENTRY_ID,
         component: AnnotationListEntry,

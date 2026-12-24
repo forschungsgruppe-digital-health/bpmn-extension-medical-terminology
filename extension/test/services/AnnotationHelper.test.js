@@ -76,6 +76,17 @@ describe('AnnotationHelper', () => {
     });
   });
 
+  describe('an element without a business object', () => {
+    it.each([ undefined, null ])('has no container and no annotations (%s)', (missing) => {
+      expect(getAnnotationsContainer(missing)).toBeUndefined();
+      expect(getAnnotations(missing)).toEqual([]);
+    });
+
+    it('has none either when its business object is a plain object', () => {
+      expect(getAnnotations({ type: 'custom:PlainWidget' })).toEqual([]);
+    });
+  });
+
   describe('ID helpers', () => {
     it('should collect used IDs', () => {
       const bo = createBusinessObject({

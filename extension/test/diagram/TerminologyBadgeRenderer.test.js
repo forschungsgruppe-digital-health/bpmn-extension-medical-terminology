@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../helpers/jsdom-canvas-text.js';
 import BpmnModeler from 'bpmn-js/lib/Modeler.js';
+import { create as createDiagramElement } from 'diagram-js/lib/model/index.js';
 import { TerminologyRegistry } from '../../src/core/TerminologyRegistry.js';
 import TerminologyBadgeModule from '../../src/diagram/index.js';
 import { createTerminologyModule } from '../../src/services/TerminologyServices.js';
@@ -1033,6 +1034,176 @@ describe('TerminologyBadgeRenderer', () => {
       expect(modeler.get('elementRegistry').getAll()
         .filter(element => element.businessObject?.$type === 'bpmn:Association')).toHaveLength(0);
       expect(badgeCount(flow.id)).toBe('1');
+    });
+  });
+
+  describe('custom elements of the host', () => {
+    const CustomDescriptor = {
+      name: 'CustomClinical',
+      uri: 'https://example.org/ns/custom-clinical',
+      prefix: 'custom',
+      types: [
+        { name: 'ClinicalStep', superClass: [ 'bpmn:FlowNode' ] },
+        { name: 'CareTransition', superClass: [ 'bpmn:SequenceFlow' ] }
+      ]
+    };
+
+    // A renderer of the host, above the bpmn-js renderer (1000) as the
+    // bpmn-js custom rendering example registers it.
+    function CustomRenderer(eventBus) {
+      eventBus.on('render.shape', 1500, (event, { gfx: parentGfx, element }) => {
+        if (!element.type.startsWith('custom:')) {
+          return undefined;
+        }
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('class', 'custom-step-shape');
+        rect.setAttribute('width', element.width);
+        rect.setAttribute('height', element.height);
+        parentGfx.appendChild(rect);
+        return rect;
+      });
+
+      eventBus.on('render.connection', 1500, (event, { gfx: parentGfx, element }) => {
+        if (element.type !== 'custom:CareTransition') {
+          return undefined;
+        }
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const [ start, end ] = element.waypoints;
+        path.setAttribute('class', 'custom-transition-path');
+        path.setAttribute('d', `M ${start.x} ${start.y} L ${end.x} ${end.y}`);
+        parentGfx.appendChild(path);
+        return path;
+      });
+    }
+    CustomRenderer.$inject = [ 'eventBus' ];
+
+    const generatedComments = () => modeler.get('elementRegistry').getAll()
+      .filter(element => isGeneratedComment(element.businessObject));
+
+    function commentFor(targetId) {
+      const target = modeler.get('elementRegistry').get(targetId);
+      const association = [ ...target.incoming, ...target.outgoing ]
+        .find(connection => connection.businessObject?.$type === 'bpmn:Association');
+
+      return association?.source === target ? association.target : association?.source;
+    }
+
+    async function createCustomModeler() {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      modeler = new BpmnModeler({
+        container,
+        additionalModules: [
+          TerminologyBadgeModule,
+          { __init__: [ 'customRenderer' ], customRenderer: [ 'type', CustomRenderer ] }
+        ],
+        moddleExtensions: { mt: TerminologyModdleDescriptor, custom: CustomDescriptor }
+      });
+      await modeler.importXML(DIAGRAM);
+
+      const moddle = modeler.get('moddle');
+      const elementFactory = modeler.get('elementFactory');
+      const modeling = modeler.get('modeling');
+      const root = modeler.get('canvas').getRootElement();
+      const shape = modeling.createShape(
+        elementFactory.createShape({
+          type: 'custom:ClinicalStep',
+          businessObject: moddle.create('custom:ClinicalStep', { id: 'Custom_1' }),
+          width: 120,
+          height: 80
+        }),
+        { x: 200, y: 300 },
+        root
+      );
+      const connection = modeling.createConnection(
+        shape,
+        modeler.get('elementRegistry').get('B'),
+        elementFactory.createConnection({
+          type: 'custom:CareTransition',
+          businessObject: moddle.create('custom:CareTransition', { id: 'CustomFlow_1' })
+        }),
+        root
+      );
+      modeling.updateWaypoints(connection, [ { x: 260, y: 300 }, { x: 360, y: 300 } ]);
+    }
+
+    function addPlainShape() {
+      // As the element factory of a host creates an element that is no BPMN
+      // element: a diagram-js shape without business object and BPMN-DI.
+      const shape = createDiagramElement('shape', {
+        id: 'PlainWidget_1',
+        type: 'custom:PlainWidget',
+        x: 450,
+        y: 500,
+        width: 60,
+        height: 40
+      });
+
+      return modeler.get('canvas').addShape(shape, modeler.get('canvas').getRootElement());
+    }
+
+    it('adds the badge to what the renderer of the host draws for a custom shape and connection', async () => {
+      await createCustomModeler();
+
+      expect(gfx('Custom_1').querySelector('.mt-badge')).toBeNull();
+
+      annotate('Custom_1', 2, [ 'Synthetic step note', 'Second step note' ]);
+      annotate('CustomFlow_1', 1, 'Synthetic flow note');
+
+      expect(gfx('Custom_1').querySelector('.custom-step-shape')).not.toBeNull();
+      expect(badgeCount('Custom_1')).toBe('2');
+      expect(gfx('Custom_1').querySelector('.mt-badge').getAttribute('transform')).toBe('translate(120, 0)');
+
+      expect(gfx('CustomFlow_1').querySelector('.custom-transition-path')).not.toBeNull();
+      expect(badgeCount('CustomFlow_1')).toBe('1');
+      expect(gfx('CustomFlow_1').querySelector('.mt-badge').getAttribute('transform')).toBe('translate(324, 300)');
+
+      modeler.get('terminologyBadgeRenderer').setVisible(false);
+      expect(gfx('Custom_1').querySelector('.mt-badge')).toBeNull();
+      expect(gfx('CustomFlow_1').querySelector('.mt-badge')).toBeNull();
+      expect(gfx('Custom_1').querySelector('.custom-step-shape')).not.toBeNull();
+    });
+
+    it('creates and removes generated comments for annotated custom elements', async () => {
+      await createCustomModeler();
+      annotate('Custom_1', 2, [ 'Synthetic step note', 'Second step note' ]);
+      annotate('CustomFlow_1', 1, 'Synthetic flow note');
+      const commentVisibility = modeler.get('terminologyCommentVisibility');
+
+      commentVisibility.setVisible(true);
+
+      expect(generatedComments()).toHaveLength(2);
+      expect(commentFor('Custom_1').businessObject.text).toContain('Synthetic step note');
+      expect(badgeCount(commentFor('Custom_1').id)).toBe('2');
+      expect(commentFor('CustomFlow_1').businessObject.text).toContain('Synthetic flow note');
+      expect(badgeCount(commentFor('CustomFlow_1').id)).toBe('1');
+
+      annotate('Custom_1', 1, 'Changed step note');
+      expect(commentFor('Custom_1').businessObject.text).toContain('Changed step note');
+
+      commentVisibility.setVisible(false);
+      expect(generatedComments()).toHaveLength(0);
+    });
+
+    it('draws a shape without a business object and leaves it without badge and comment', async () => {
+      await createCustomModeler();
+      annotate('Custom_1', 1, 'Synthetic step note');
+
+      expect(() => addPlainShape()).not.toThrow();
+      expect(gfx('PlainWidget_1').querySelector('.custom-step-shape')).not.toBeNull();
+      expect(gfx('PlainWidget_1').querySelector('.mt-badge')).toBeNull();
+
+      const badgeRenderer = modeler.get('terminologyBadgeRenderer');
+      expect(() => {
+        badgeRenderer.setVisible(false);
+        badgeRenderer.setVisible(true);
+      }).not.toThrow();
+
+      const commentVisibility = modeler.get('terminologyCommentVisibility');
+      expect(() => commentVisibility.setVisible(true)).not.toThrow();
+      expect(generatedComments()).toHaveLength(1);
+      expect(commentFor('PlainWidget_1')).toBeUndefined();
+      expect(() => commentVisibility.setVisible(false)).not.toThrow();
     });
   });
 });
