@@ -3,6 +3,7 @@ import { useEffect, useState } from '@bpmn-io/properties-panel/preact/hooks';
 import { ToggleSwitchEntry } from '@bpmn-io/properties-panel';
 import { useService } from 'bpmn-js-properties-panel';
 import { TERMINOLOGY_ERROR_EVENT } from '../error-contract.js';
+import { useTranslate } from '../useTranslate.js';
 
 export const SHOW_AS_COMMENT_ENTRY_ID = 'medical-terminology-show-as-comment';
 
@@ -12,7 +13,7 @@ export const SHOW_AS_COMMENT_ENTRY_ID = 'medical-terminology-show-as-comment';
  */
 export function ShowAsCommentEntry(props) {
   const { element, id = SHOW_AS_COMMENT_ENTRY_ID } = props;
-  const translate = useService('translate');
+  const translate = useTranslate();
   const eventBus = useService('eventBus', false);
   const visibility = useService('terminologyCommentVisibility', false);
   const [ , setRefresh ] = useState(0);
