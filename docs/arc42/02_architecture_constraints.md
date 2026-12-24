@@ -19,7 +19,7 @@ architectural freedom._
 |---|---|---|
 | Module format | Raw ESM JavaScript with JSDoc; no TypeScript source | root and `extension/package.json` use `"type": "module"`; package entry points target `src/` |
 | Library build | No library build step; `extension/src/` is published | `extension/package.json`; `tools/check-package-conventions.mjs` |
-| Node.js | `>=24` | root `package.json`; `.github/workflows/validate.yml` and `pages.yml` |
+| Node.js | `>=24`; for work on the repository 24 (`devEngines`) | root `package.json`; `.github/workflows/validate.yml` and `pages.yml` |
 | Package manager | npm workspaces; local and CI installation uses `--legacy-peer-deps` | root `package.json`; `AGENTS.md`; workflows |
 | Workspaces | `extension`, `demo`, and `extension/lint/bpmnlint-plugin-terminology` | root `package.json` |
 | Unit tests | Vitest in the published extension workspace | root scripts and `extension/package.json` |

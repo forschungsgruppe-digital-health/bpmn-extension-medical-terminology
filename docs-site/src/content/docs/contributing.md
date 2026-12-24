@@ -22,7 +22,8 @@ Before you start, two rules apply to every change without exception:
 
 ### Prerequisites
 
-- **Node.js 24 or later.** The root `package.json` declares `"engines": { "node": ">=24" }`.
+- **Node.js 24.** The root `package.json` declares `"engines": { "node": ">=24" }`, and its
+  `devEngines` names Node.js 24, the version CI tests: npm stops on any other major version.
   The [version matrix](/version-matrix/) records the Node major used by CI.
 - **`xmllint`** (from `libxml2-utils` on Debian and Ubuntu) for the XSD validation steps. Without
   it, `npm run check:xsd` and `npm run xsd:ext` cannot run.
