@@ -6,7 +6,9 @@ editUrl: false
 
 This table lists publicly available release and release-candidate packages from npm or
 GitHub Packages, using their Git tags. GitHub Packages may require authentication even for
-public packages; private packages and other prereleases are excluded.
+public packages; private packages and other prereleases are excluded. A release tag without a row
+here was not publicly available when the snapshot was taken: either a maintainer had not approved
+it on npm yet, or it exists only in a private registry.
 The registry snapshot is refreshed explicitly after publishing. The table separates
 declared compatibility ranges from the exact demo dependencies resolved in each committed
 lockfile. The lockfile versions are the repository's exercised integration stack, not an

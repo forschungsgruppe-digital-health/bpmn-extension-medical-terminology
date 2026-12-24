@@ -18,9 +18,9 @@ Configuration is split across three layers:
 | **Build-time & runtime FHIR packages** (Vite plugin, CLI, custom CodeSystem bundles) | `terminologyVitePlugin()` / `fdh-terminology-discover` / `packageDiscovery` | [Terminology packages](/configuration/discovery/) |
 
 :::caution
-The package is raw ESM intended for bundler-based applications. Stable releases are published
-through GitHub Packages, while release candidates are staged on npm. See
-[Installation & compatibility](/compatibility/) before installing it.
+The package is raw ESM intended for bundler-based applications. Install the public release
+candidate from npm with `@rc`; the installed version can be older than the one described here. See
+[Installation & compatibility](/compatibility/#installation) before installing it.
 :::
 
 ## Options at a glance
@@ -317,9 +317,9 @@ const TerminologyModule = createDefaultTerminologyModule({
 
 For additional installed FHIR packages, see [Terminology packages](/configuration/discovery/).
 
-### Server-only (no bundled packages)
+### Server-only (bundled packages switched off)
 
-Disable the bundled offline presets and automatic package discovery if your application should
+Switch off the bundled offline presets and automatic package discovery if your application should
 query only your configured terminology server:
 
 ```js
@@ -331,6 +331,69 @@ const TerminologyModule = createDefaultTerminologyModule({
   packageAutoDiscovery: false
 });
 ```
+
+:::caution[The bundled data still ships]
+`enablePackageDefaults: false` and `disabledProviderIds` take effect at runtime. The package imports
+the HL7, IHE XDS and KDL JSON statically, so your application bundle still contains all of it.
+:::
+
+### Keep IHE XDS and KDL out of the bundle
+
+To build an application without the content of the IHE XDS and KDL code systems, replace the three
+JSON files the package imports with an empty code system. Create the replacement next to your build
+configuration:
+
+```json title="empty-code-system.json"
+{ "resourceType": "CodeSystem" }
+```
+
+```js title="vite.config.js"
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+
+const emptyCodeSystem = fileURLToPath(new URL('./empty-code-system.json', import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      'dvmd.kdl.r4/CodeSystem-kdl-2026-0-0.json': emptyCodeSystem,
+      'dvmd.kdl.r4/codesystem-kdl.xml.json': emptyCodeSystem, // 1.0.0-rc.1 and 1.0.0-rc.2
+      'de.ihe-d.terminology/CodeSystem-IHEXDSclassCode.json': emptyCodeSystem,
+      'de.ihe-d.terminology/CodeSystem-IHEXDStypeCode.json': emptyCodeSystem
+    }
+  }
+});
+```
+
+The KDL file has two keys because `1.0.0-rc.1` and `1.0.0-rc.2` import an older KDL release under
+another file name. An alias that matches nothing has no effect.
+
+With webpack, use the same keys with a trailing `$` in `resolve.alias`. With esbuild, use the same
+keys in `alias` and `'./empty-code-system.json'` as the value. With Rollup, pass the same keys as
+`entries` to `@rollup/plugin-alias`.
+
+The application then starts without the providers `ihe-xds-class`, `ihe-xds-type` and `kdl`. The
+console reports for each file that the package "has no CodeSystem resources with embedded
+concepts". With `enablePackageDefaults: false` these messages do not appear.
+
+Check the result after every build configuration change and every upgrade of this package. The file
+names belong to the pinned dependency versions; if one changes, its alias stops matching without an
+error. These searches must find nothing in your build output (here `dist`):
+
+```bash
+grep -rl "AM050106" dist                             # a KDL code
+grep -rl "Videodaten mit und ohne Tonspuren" dist    # an IHE XDS class definition
+```
+
+What stays in place:
+
+- The names, versions and descriptions of both packages remain in the bundle, because the package
+  also imports their `package.json`.
+- The HL7 terminology remains in the bundle (about 14 MB of JSON).
+- npm still installs both packages into `node_modules`.
+- `terminologyVitePlugin()` and `fdh-terminology-discover` with automatic discovery add the IHE XDS
+  and KDL files again. Select your packages explicitly instead; see
+  [Terminology packages](/configuration/discovery/).
 
 ## Enable, disable, or override providers
 
@@ -387,7 +450,7 @@ provider fail with HTTP 404. Do not pin with `system-version`: value sets that f
 version themselves, such as the BfArM value sets, ignore it, and the server silently answers
 from its current release. See [Pin a release](/configuration/terminology-server/#pin-a-release).
 
-:::caution[Changed: ATC is now ATC-GM]
+:::caution[Changed in 0.12.0 and 1.0.0-rc.3: ATC is ATC-GM]
 The built-in `atc` provider uses the German ATC-GM published by BfArM
 (`http://fhir.de/CodeSystem/bfarm/atc`, value set `http://fhir.de/ValueSet/bfarm/atc`), no longer
 the WHO ATC (`http://www.whocc.no/atc`). New codings therefore carry the ATC-GM system URI.

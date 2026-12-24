@@ -102,9 +102,11 @@ manager installs them next to this package. `src/providers/presets/index.js` imp
 
 The IHE Deutschland package states no licence. Before you redistribute an application that
 contains its code systems, check the publisher's terms or ask the publisher. The KDL licence
-is described below. To leave both out, pass
-`disabledProviderIds: ['ihe-xds-class', 'ihe-xds-type', 'kdl']`. Your bundler will still
-include the content unless you also replace the bundled presets.
+is described below. `disabledProviderIds: ['ihe-xds-class', 'ihe-xds-type', 'kdl']` and
+`enablePackageDefaults: false` only switch the providers off at runtime; the content stays in
+your bundle. To build without the content, replace the three imported JSON files in your
+bundler, as described under "Keep IHE XDS and KDL out of the bundle" in the
+[configuration guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/configuration/#keep-ihe-xds-and-kdl-out-of-the-bundle).
 
 #### KDL licence
 
