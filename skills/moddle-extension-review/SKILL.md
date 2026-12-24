@@ -32,6 +32,15 @@ proves the descriptor actually round-trips the example files losslessly).
 7. **Drift** — anything used in `docs/`, `examples/`, the README, or the
    properties panel must be defined here. (The roundtrip tool reports
    `unparsable content <mt:…>` for undefined-but-used elements.)
+8. **Changes after a release** — compare the descriptor with the one of the last
+   release tag (`git diff terminology-v<version> -- extension/src/moddle/`).
+   Report each of these as unsafe: a type or property that is renamed or
+   removed, a new or changed default, a new type, and a new child element (a
+   property without `isAttr` and `isBody`) in an existing type. Older
+   installations drop such data on save, or stored files change their meaning.
+   Only a new optional attribute without a default passes. More structure
+   belongs in a new element with its own namespace and descriptor. See
+   [Changing the format later](../../docs-site/src/content/docs/schema.md#changing-the-format-later).
 
 ## Prove it round-trips
 

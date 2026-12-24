@@ -129,7 +129,11 @@ for clinical semantics. Examples and tests must use clearly synthetic data.
 
 Moddle descriptor changes live in `extension/src/moddle/medical-terminology.json`.
 Renaming or removing a moddle type or property is a breaking change and needs
-human approval.
+human approval. So does a new type, a new child element in a type, and a new or
+changed default: older installations drop such data on save, or stored files
+change their meaning. Only a new optional attribute without a default is safe.
+[Changing the format later](docs-site/src/content/docs/schema.md#changing-the-format-later)
+shows what was measured.
 
 Default annotatable BPMN element types for both the package and the demo live in
 `extension/src/config/annotation-config.json` (consumers override them at runtime via
