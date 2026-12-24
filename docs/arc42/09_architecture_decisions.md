@@ -30,7 +30,7 @@ their rationale is summarized in [chapter 4](04_solution_strategy.md).
 | D6 | Treat FHIR `CodeSystem` JSON resources as package-backed terminology data | `src/services/CodeSystemProviderFactory.js`; `src/services/PackageProviderDiscovery.js` |
 | D7 | Provide SNOMED, FHIR, static, fallback, and package-backed provider paths | `src/providers/`; `src/config/terminology-config.js` |
 | D8 | Run deterministic lint, roundtrip, schema, package, and test gates | root `package.json`; `tools/`; `.githooks/`; `.github/workflows/` |
-| D9 | Publish stable releases to GitHub Packages on a published GitHub Release (`publish.yml`) and stage `-rc.` builds via `npm-stage.yml`, independently of release-please execution | `.github/workflows/publish.yml`; `.github/workflows/npm-stage.yml`; `.github/workflows/release-please.yml` |
+| D9 | Release and publish the way of bpmn-extension-template: squash merges, one workflow that tags, packs once and publishes every release to npmjs.com (staged) and GitHub Packages from jobs without repository code | `.github/workflows/release-please.yml`; `docs/releasing.md`; `docs/publishing.md` |
 
 ## Recording future decisions
 

@@ -96,8 +96,8 @@ formal accepted ADRs in `docs/adr/`:
 - The published package is raw ESM and targets Node.js `>=24` for repository
   tooling. There is no library build step; the demo is built with Vite and the
   documentation site (`docs-site/`) with Astro Starlight.
-- Distribution is GitHub Packages for stable releases (with npm RC staging via
-  `npm-stage.yml`) and GitHub Pages for `docs-site/` and `/demo/`. There is no
+- Distribution is npmjs.com (staged) and GitHub Packages for every release, through
+  `release-please.yml`, and GitHub Pages for `docs-site/` and `/demo/`. There is no
   Docker, Kubernetes, database, or application server here.
 
 ## Output requirements

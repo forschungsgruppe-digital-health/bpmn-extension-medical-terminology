@@ -182,8 +182,9 @@ continuous integration all call the *same* npm scripts.
 
 | Command | Blocking? | What it actually checks |
 |---|---|---|
-| `npm run check:packages` | yes | Publishing conventions for each publishable package: an accepted name prefix, `"type": "module"`, a declared `license`, a `LICENSE` file identical to the repository's and `THIRD_PARTY_NOTICES.md` next to `package.json` and listed in `files`, and a usable entry point (`main` or `exports`). Missing `exports`, peer dependencies, `repository.directory` or `publishConfig.registry` are warnings, not failures. Private packages skip the publish-specific rules but must still be ESM. |
-| `npm run check:versions` | yes | That package, lockfile, moddle descriptor, generated XSD, and release metadata agree on the current version. |
+| `npm run check:packages` | yes | Packaging conventions of the published package, read from its manifest and from the files `npm pack --dry-run` reports: an accepted name, a declared `license` and a `LICENSE` file in the tarball, entry points and `exports` targets that are in the tarball, imports that resolve, and the bpmn.io UI stack as peer dependencies. The private lint plugin is not checked. |
+| `npm run versions` | yes | That package, lockfile, moddle descriptor, generated XSD, and release metadata agree on the version in `.release-please-manifest.json`. It compares the files that `release-please-config.json` lists; a test (`extension/test/tools/release-setup.test.js`) keeps that list complete. |
+| `npm run test:tools` | yes | The release workflow, the gate and the release tools, tested without a release: among others, that no job that can publish runs code of the repository. |
 | `npm run generate:hl7:check` | yes | That the checked-in HL7 code-system resource still matches what the generator produces from the installed `hl7.terminology.r4` package. It is a drift guard: if the dependency moved and the generated file did not, this fails. Regenerate with `npm run generate:hl7`. |
 | `npm run lint:bpmn` | yes | Runs bpmnlint over the repository's `.bpmn` files with `.bpmnlintrc` — the recommended and correctness rule sets plus the repository's own terminology plugin. This is BPMN *structure*: disconnected nodes, missing start and end events, implicit splits, dangling references. |
 | `npm run check:roundtrip` | yes | Parses each fixture with the `mt:` moddle extension registered, serialises it, re-parses and re-serialises, and asserts the two serialisations are identical. It also compares extension-element counts to detect content silently dropped on parse. This is where *extension* correctness is actually established, because the standard BPMN schema cannot check it. Add `--strict` to turn moddle parse warnings into failures. |
@@ -199,8 +200,8 @@ continuous integration all call the *same* npm scripts.
 `npm run check:conformance` runs the BPMN lint, moddle round-trip, generated-XSD,
 combined extension-XSD, informational BPMN-core XSD, generated-defaults, namespace, and demo
 build-gate checks.
-`npm run verify` adds package conventions, release-version consistency, generated terminology
-data, and the tests.
+`npm run validate` adds package conventions, release-version consistency, the tests of the
+release tools, generated terminology data, and the tests. `npm run verify` is the same command.
 
 :::caution[No JavaScript linter yet]
 The repository has no ESLint configuration. Match the style of the file you are editing; there is
@@ -329,55 +330,51 @@ Some changes need more than a review:
 
 ## How a release is cut
 
-Releases are automated, and the automation is split in two on purpose.
+Pull requests are squash-merged, so the title of a pull request is the Conventional Commit that
+counts. Releases are automated by `.github/workflows/release-please.yml`:
 
-1. **release-please** runs on every push to `main`, after all checks of `validate.yml` have passed
-   on the pushed commit. It reads the Conventional Commits since the last release and maintains a
-   release pull request that bumps the version and writes the changelog.
-2. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
+1. **A maintainer brings `dev` into `main`** with one pull request whose description lists every
+   change (`npm run release:changes`), and records the squash commit on `dev` with
+   `npm run release:sync`.
+2. **release-please** runs on every push to `main`, after all checks of `validate.yml` have passed
+   on the pushed commit. It maintains a release pull request that bumps the version and writes the
+   changelog.
+3. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
    component name — for example `terminology-v0.11.0`.
-3. **A published release triggers the publish workflow**, which pushes the package to the
-   configured registry. It is decoupled from release-please's own release step because that step
-   proved unreliable for this repository, and it is idempotent: an already-published version is
-   skipped, so re-runs and duplicate release events do not fail the job.
-4. **Sync `main` back into `dev` and refresh the version matrix.** After the publish workflow
-   succeeds, open a pull request with **base `dev` and head `main`** and merge it with a
-   **merge commit** (never squash or rebase, so `release-please` keeps shared ancestry). Then
-   fetch all tags and refresh the published-version snapshot (`docs-site/published-versions.json`
-   and `docs-site/src/content/docs/version-matrix.md`). A release candidate appears in the snapshot
-   only after a maintainer has approved its npm stage, so refresh once more after the approval:
+4. **The same run packs the package once and publishes that file**: it is staged on npm, where a
+   maintainer approves it with 2FA, and published to GitHub Packages. The jobs that publish run no
+   code of the repository.
+5. **`npm run release:sync` brings the release back to `dev`.** Then fetch all tags and refresh
+   the published-version snapshot (`docs-site/published-versions.json` and
+   `docs-site/src/content/docs/version-matrix.md`). A version appears in the snapshot only after a
+   maintainer has approved its npm stage, so refresh once more after the approval:
 
    ```bash
    git fetch --tags
    node tools/generate-version-matrix.mjs --refresh   # requires gh (read:packages) and curl
    npm run docs:versions
    npm run docs:versions:check
-   npm run check:versions
    ```
 
    Commit the updated snapshot and matrix via a normal pull request into `dev`.
 
+The steps, release candidates and what to do when a run fails are in
+[Releasing](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/releasing.md);
+the registries and their setup in
+[Publishing](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/publishing.md).
+
 One version number spans the coupled release artefacts — the package, the bpmnlint plugin, the
 moddle descriptor, the generated XSD, `codemeta.json`, `CITATION.cff`, the release-please
 manifest, and `package-lock.json` — kept in lockstep through release-please's `extra-files`
-configuration and verified by `npm run check:versions`, so a reader of any one of them can tell
+configuration and verified by `npm run versions`, so a reader of any one of them can tell
 which release it came from. The namespace URI is
 explicitly **not** part of that: it is the data-format contract and is changed only by hand, as a
 deliberate breaking change. The reasoning is recorded in
 [ADR-0001](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0001-versioning-and-release-please.md).
 
-Before a release, it is worth inspecting the prospective archive:
-
-```bash
-cd extension
-npm pack --dry-run
-```
-
 :::note[Where the package is published today]
-Stable releases are published to GitHub Packages via `.github/workflows/publish.yml`, where the
-package is private. Release candidates (`-rc.N`) are staged on npm via
-`.github/workflows/npm-stage.yml`, become public there under the `rc` tag after a maintainer
-approves the stage, and are mirrored to GitHub Packages.
+Every release goes to npm and to GitHub Packages, where the package is private. The stable `0.x`
+versions were published to GitHub Packages only.
 See [Compatibility](/compatibility/#installation) and the [version matrix](/version-matrix/)
 for currently available versions and installation instructions.
 :::

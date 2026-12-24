@@ -104,7 +104,7 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@
 ```
 
 Keep the `@rc` tag: without it, npm installs an empty placeholder version.
-Stable releases are published only to GitHub Packages, where the package is
+The stable `0.x` versions are only on GitHub Packages, where the package is
 private and needs an account with access.
 
 See [Compatibility & installation](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation)
@@ -288,7 +288,8 @@ matrix, and it is rebuilt from this repository on every push to `main`. Build it
 | [API reference](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/api/) | Developers | Every export, generated from the source |
 
 The repository documents below remain the source for what they cover.
-Release maintainers: [npm staging setup](docs/NPM-STAGING.md),
+Release maintainers: [releasing](docs/releasing.md),
+[publishing](docs/publishing.md),
 [process-designer UI test](docs/DESIGNER-TEST.md), and
 [developer integration test](docs/DEVELOPER-TEST.md).
 
@@ -301,7 +302,8 @@ Release maintainers: [npm staging setup](docs/NPM-STAGING.md),
 | [Architecture decisions](docs/adr/) | Maintainers and contributors | Accepted ADRs and ADR template |
 | [Schema](schema/README.md) | XML/tooling integrators | Generated terminology XSD and usage |
 | [Valid BPMN examples](examples/valid/README.md) | Contributors and users | Synthetic conformance fixtures |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributors | Development, testing, branching, and publishing |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributors | Development, testing and pull requests |
+| [Releasing](docs/releasing.md), [Publishing](docs/publishing.md), [Continuous integration](docs/continuous-integration.md) | Maintainers | Releases, registries and workflows |
 | [SECURITY.md](SECURITY.md) | Maintainers and security reporters | Vulnerability reporting and data-handling rules |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | All contributors | Community standards and reporting |
 | [CHANGELOG.md](CHANGELOG.md) | Maintainers and release reviewers | Repository-level release history |
@@ -314,10 +316,10 @@ git clone https://github.com/forschungsgruppe-digital-health/bpmn-extension-medi
 cd bpmn-extension-medical-terminology
 npm install --legacy-peer-deps
 npm test
-npm run verify
+npm run validate
 ```
 
-`npm run verify` runs package-convention checks, BPMN conformance checks, and
+`npm run validate` runs package-convention checks, BPMN conformance checks, and
 the extension test suite. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full
 contributor and publishing guide.
 

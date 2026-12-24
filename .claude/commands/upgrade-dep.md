@@ -56,5 +56,5 @@ STOP and ask for human review if:
 - A moddle descriptor (`extension/src/moddle/*.json`) renames/removes a type or property —
   that is a breaking (MAJOR) change for published consumers and needs sign-off (AGENTS.md).
 - A published package's public `name`, entry points, or registry config would change
-  (GitHub Packages, `@forschungsgruppe-digital-health/*`) — see `skills/bpmn-naming-publishing/SKILL.md`.
+  (npmjs.com and GitHub Packages, `@forschungsgruppe-digital-health/*`) — see `skills/bpmn-naming-publishing/SKILL.md`.
 - > 10 files modified.
