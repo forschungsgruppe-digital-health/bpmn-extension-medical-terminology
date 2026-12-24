@@ -9,7 +9,7 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | --- | --- |
 | Package format | Raw ESM |
 | Application build | Vite, Rollup, webpack, esbuild, or comparable bundler |
-| Node for repository development | Node.js 24 or later |
+| Node for repository development | Node.js 24 |
 | bpmn-js | `>=15` |
 | bpmn-js-properties-panel | `>=5` |
 | @bpmn-io/properties-panel | `>=3` |
