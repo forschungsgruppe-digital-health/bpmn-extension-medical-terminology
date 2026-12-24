@@ -8,7 +8,8 @@
 # The cooldown keeps the repository's 14-day rule: a release is only
 # proposed once it is at least 14 days old. Minor and patch updates are
 # grouped per ecosystem; major updates arrive as individual pull requests
-# because each needs its own review.
+# because each needs its own review. The group `vitest` is the exception:
+# its packages only work in the same version, so they always come together.
 version: 2
 
 updates:
