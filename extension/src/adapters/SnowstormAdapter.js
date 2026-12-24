@@ -319,7 +319,10 @@ export class SnowstormAdapter {
     if (this._auth?.type === 'Bearer') headers['Authorization'] = `Bearer ${this._auth.token}`;
     if (this._auth?.type === 'Basic') headers['Authorization'] = `Basic ${this._auth.credentials}`;
     if (this._auth?.type === 'ApiKey') headers[this._auth.headerName || 'X-Api-Key'] = this._auth.apiKey;
-    return this._fetch(url.toString(), { headers, signal });
+    // Not called as a method: browsers reject `fetch` with a foreign `this`
+    // ("Illegal invocation"), which would break a plain `fetchFn: fetch`.
+    const request = this._fetch;
+    return request(url.toString(), { headers, signal });
   }
 }
 
