@@ -85,6 +85,7 @@ interface SnowstormAuthConfig { apiKey?, credentials?, headerName?, token?, type
 interface TerminologyBadgeModuleDefinition { __init__, terminologyBadgeRenderer, terminologyCommentVisibility }
 interface TerminologyCapabilities { hierarchy, lookup, search, validate }
 interface TerminologyCoding { code, display?, system, version? }
+interface TerminologyCommentVisibility { isVisible(), setVisible() }
 interface TerminologyModuleDefinition { __depends__, terminologyProviderLoader?, terminologyRegistry }
 interface TerminologyPropertiesPanelConfig { excludeTypes?, includeTypes?, serverSearchDebounceMs?, serverSearchMinLength?, showAnnotations?, showBadges?, targetTypes? }
 interface TerminologyPropertiesPanelModuleDefinition { __init__, terminologyPropertiesConfig, terminologyPropertiesProvider }
