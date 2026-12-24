@@ -1689,14 +1689,20 @@ describe('terminology properties panel UI', () => {
 
     const annotationView = render(h(AnnotationListEntry, { element: context.element }));
     await createAnnotation(annotationView.container, {
-      
-      text: 'Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV',
+      text: 'Doublet chemotherapy for inoperable lung cancer Stage III-IV',
       codings: [
         {
           providerId: 'snomed-ct',
           searchTerm: 'Chemotherapy',
           resultLabel: 'Chemotherapy (procedure)'
-        },
+        }
+      ]
+    });
+
+    // One concept per annotation: the drug gets an annotation of its own.
+    await createAnnotation(annotationView.container, {
+      text: 'Cisplatin as active substance of the doublet chemotherapy',
+      codings: [
         {
           providerId: 'atc',
           searchTerm: 'Cisplatin',
@@ -1709,9 +1715,12 @@ describe('terminology properties panel UI', () => {
     maybePrintXml('Task_Chemo', xml);
 
     expect(xml).toContain('id="Task_Chemo"');
-    expect(xml).toContain('<mt:annotation id="mt-ann-1" text="Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV">');
+    expect(xml).toContain('<mt:annotation id="mt-ann-1" text="Doublet chemotherapy for inoperable lung cancer Stage III-IV">');
     expect(xml).toContain('<mt:coding system="http://snomed.info/sct" code="367336001" display="Chemotherapy (procedure)"');
+    expect(xml).toContain('<mt:annotation id="mt-ann-2" text="Cisplatin as active substance of the doublet chemotherapy">');
     expect(xml).toContain('<mt:coding system="http://fhir.de/CodeSystem/bfarm/atc" version="2026" code="L01XA01" display="Cisplatin"');
+    expect(xml).toMatch(/<mt:annotation id="mt-ann-1" [^>]*>\s*<mt:coding [^>]*code="367336001"[^>]*\/>\s*<\/mt:annotation>/);
+    expect(xml).toMatch(/<mt:annotation id="mt-ann-2" [^>]*>\s*<mt:coding [^>]*code="L01XA01"[^>]*\/>\s*<\/mt:annotation>/);
   });
 
   it('recreates the discharge letter data object annotations via the UI', async () => {
@@ -1886,14 +1895,18 @@ describe('terminology properties panel UI', () => {
     });
 
     await addAnnotationToElement(context, 'Task_Chemo', {
-      
-      text: 'Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV',
+      text: 'Doublet chemotherapy for inoperable lung cancer Stage III-IV',
       codings: [
         {
           providerId: 'snomed-ct',
           searchTerm: 'Chemotherapy',
           resultLabel: 'Chemotherapy (procedure)'
-        },
+        }
+      ]
+    });
+    await addAnnotationToElement(context, 'Task_Chemo', {
+      text: 'Cisplatin as active substance of the doublet chemotherapy',
+      codings: [
         {
           providerId: 'atc',
           searchTerm: 'Cisplatin',
