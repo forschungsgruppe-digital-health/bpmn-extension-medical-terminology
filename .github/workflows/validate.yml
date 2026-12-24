@@ -4,9 +4,8 @@ on:
   push:
     branches: [dev, main]
   pull_request:
-    branches: [dev, main]
-  # Lets another workflow run these checks on its own commit. Called this way,
-  # the checks are named after the calling job, e.g. "verify / validate".
+  # release-please.yml calls it as the job `verify`. Its checks are then named
+  # `verify / validate` and so on.
   workflow_call:
 
 permissions:
@@ -21,9 +20,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The names "build-and-test (24)" and "BPMN conformance & conventions" are
-  # required status checks on main: do not rename these two jobs or change the
-  # matrix without changing the ruleset.
+  # The gate jobs are this repository's own; `npm run validate` runs the same
+  # checks locally (docs/continuous-integration.md#what-a-copy-may-change).
+  #
+  # Never name one of them `validate`: that is the check for the ruleset on
+  # main to require, and only the job at the end may report it. Today the
+  # ruleset requires "build-and-test (24)" and "BPMN conformance & conventions":
+  # do not rename these two jobs or change the matrix before it is changed.
   build-and-test:
     runs-on: ubuntu-latest
     strategy:
@@ -111,6 +114,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        id: install
         run: npm ci --legacy-peer-deps
 
       - name: Ensure xmllint is available (for XSD core validation)
@@ -140,13 +144,29 @@ jobs:
         run: npm run check:packages
 
       - name: Release version consistency
-        run: npm run check:versions
+        run: npm run versions
+
+      # The release tools and workflows, tested without a release.
+      - name: Tool and workflow tests
+        run: npm run test:tools
 
       # Blocking gate: the bundled HL7 code systems match what the generator
       # produces from the installed hl7.terminology.r4, so third-party code
       # systems it excludes cannot slip back into the package.
       - name: Bundled HL7 code systems are current
         run: npm run generate:hl7:check
+
+      # Only when a variable turns publishing on
+      # (docs/publishing.md#2-run-the-publish-check). In a release run this
+      # comes before the tag. Like the audit below, it runs even if a check
+      # above failed, so that one run reports everything.
+      - name: Publish check (npm run publish:check)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && (vars.NPM_PUBLISH != '' || vars.GITHUB_PACKAGES_PUBLISH != '') }}
+        env:
+          NPM_PUBLISH: ${{ vars.NPM_PUBLISH }}
+          GITHUB_PACKAGES_PUBLISH: ${{ vars.GITHUB_PACKAGES_PUBLISH }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: npm run publish:check
 
       # Blocking gate: no high/critical CVEs in *production* (shipped) dependencies.
       # Dev-only advisories are tracked separately and do not block here. The
@@ -156,6 +176,7 @@ jobs:
       # distinguish the registry source, so this one false positive is removed
       # before enforcing the blocking threshold.
       - name: Dependency audit (production deps)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           npm audit --omit=dev --audit-level=high --json > audit.json || true
           node -e '
@@ -194,10 +215,9 @@ jobs:
             }
           '
 
-  # One result for all jobs above, for callers and as a single required check.
-  # needs must list every job of this workflow.
-  # always(): without it this job is skipped when a needed job fails, and a
-  # skipped job counts as a passed check.
+  # The check that the ruleset on main requires. needs must list every other
+  # job of this workflow. GitHub counts a skipped job as passed, so `always()`
+  # makes this one run, and fail, when a job above failed or was cancelled.
   validate:
     needs: [build-and-test, conformance]
     if: ${{ always() }}
