@@ -1,0 +1,190 @@
+bin: fdh-terminology-discover
+main: src/index.js
+types: ./src/types.d.ts
+
+## . [types] -> ./src/types.d.ts
+class FallbackProvider { remoteSearch }
+class FhirProvider {  }
+class FhirTerminologyAdapter { lookup(), search() }
+class SnomedCtProvider { eclQuery() }
+class SnowstormAdapter { getChildren(), getParents(), lookup(), search() }
+class StaticProvider { getAll(), getCodeSystemVersions() }
+class TerminologyProvider { capabilities, displayName, getCodeSystemVersions?(), getHierarchy(), id, lookup(), packageKey, packageMetadata, packageName, packageVersion, remoteSearch, search(), sourceLabel, sourceName, sourceType, systemUri, validate(), version }
+class TerminologyRegistry { findProviderBySystem(), getCodeSystemVersions(), getProvider(), isCodeSystemVersionOutdated(), listProviders(), lookup(), off(), on(), register(), search(), unregister(), validate() }
+const ACTIVE_FHIR_VERSION
+const DEFAULT_DISCOVERY_EXCLUDE
+const DEFAULT_DISCOVERY_INCLUDE
+const DEFAULT_PACKAGE_PROVIDER_IDS
+const DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG
+const FHIR_MIME_TYPE
+const FHIR_R4
+const FHIR_R5
+const TERMINOLOGY_ERROR_EVENT
+const TerminologyBadgeModule
+const TerminologyModdleDescriptor
+const TerminologyPropertiesPanelModule
+function addAnnotation
+function collectPackageCodeSystemsFromGlob
+function collectPackageCodeSystemsFromModules
+function createDefaultFhirProviderConfigs
+function createDefaultPackageProviders
+function createDefaultServerConfig
+function createDefaultTerminologyConfig
+function createDefaultTerminologyModule
+function createDefaultTerminologyServices
+function createFhirTerminologyProviderLoader
+function createHl7TerminologyR4PackageProvider
+function createId
+function createIheXdsClassCodeProvider
+function createIheXdsTypeCodeProvider
+function createKdlProvider
+function createPackageCollectionProvider
+function createPackageFallbackProvider
+function createPackagePresetProvider
+function createPackageTerminologyProvider
+function createSnomedEditionUri
+function createStaticProviderFromCodeSystem
+function createTerminologyModule
+function createTerminologyPropertiesPanelModule
+function createTerminologyServices
+function discoverPackageProviders
+function ensureAnnotationsContainer
+function ensureExtensionElements
+function formatPackageDisplayName
+function formatPackageProviderDisplayName
+function getAnnotations
+function getAnnotationsContainer
+function getCodingKey
+function getUsedCodingKeys
+function getUsedIds
+function isValidId
+function loadCodeSystemFromFhir
+function removeAnnotation
+interface CodeSystemResource { concept?, id?, name?, resourceType?, title?, url, version? }
+interface Concept { active?, code, display?, properties?, system, version? }
+interface ConnectionConfig { auth?, baseUrl, fetchFn?, headers?, timeoutMs? }
+interface DefaultTerminologyConfig { additionalFhirProviders?, additionalPackageProviders?, disabledProviderIds?, enableFhirDefaults?, enablePackageDefaults?, enableSnomed?, fetchFn?, fhirProviderOverrides?, fhirProviders?, hl7CodeSystems?, loaderConfig?, packageAutoDiscovery?, packageDiscovery?, packageMetadata?, packageProviderOptions?, packageProviders?, providers?, serverConfig?, snomedConfig? }
+interface FhirAuthConfig { credentials?, token?, type }
+interface FhirProviderConfig { auth?, baseUrl?, codePattern?, displayName, expandParameters?, fetchFn?, headers?, id, lookupParameters?, maxResults?, requestTimeoutMs?, systemUri, valueSetUri?, version? }
+interface FhirValueSetExpansionContains { [index signature], abstract?, code?, contains?, designation?, display?, inactive?, system?, version? }
+interface FhirVersionConfig { expandOperation, fhirRelease, lookupOperation, mimeType, version }
+interface LoaderConfig { fetchFn?, fhirBaseUrl?, loadProvider? }
+interface Moddle { create() }
+interface ModdleDescriptor { name, prefix, types, uri, version?, xml? }
+interface ModdleElement { $parent?, $type, [index signature] }
+interface PackageAutoDiscoveryConfig { globFn?, globalKey?, metadata?, metadataGlobalKey?, packages? }
+interface PackageDiscoveryConfig { componentLabels?, enabled?, exclude?, excludePackageCodeSystems?, excludeSystemUris?, include?, metadata?, mode?, modules?, packageNames?, packages? }
+interface PackageMetadata { deduplicated?, directDependency?, packageName?, title?, transitiveDependency?, version? }
+interface PackageProviderConfig { codeSystem?, codeSystems?, fallbackFhirConfig?, fallbackProvider?, id, packageKey?, packageName?, systemUri? }
+interface PackageProviderOptions { codeSystems?, componentLabel?, displayName?, packageKey?, packageMetadata?, sourceName? }
+interface SearchOptions { activeOnly?, ecl?, filter?, language?, limit?, offset?, semanticTag?, signal? }
+interface SearchResult { concepts, filteredOut?, total? }
+interface ServerConfig { fhirBaseUrl?, snomedBaseUrl?, snowstormBaseUrl? }
+interface SnomedProviderConfig { auth?, baseUrl?, branch?, defaultEcl?, displayName?, edition?, editionVersion?, expandParameters?, fetchFn?, headers?, language?, languageStrategy?, lookupParameters?, maxResults?, requestTimeoutMs?, transport?, valueSetUri?, version? }
+interface SnowstormAuthConfig { apiKey?, credentials?, headerName?, token?, type }
+interface TerminologyBadgeModuleDefinition { __init__, terminologyBadgeRenderer, terminologyCommentVisibility }
+interface TerminologyCapabilities { hierarchy, lookup, search, validate }
+interface TerminologyCoding { code, display?, system, version? }
+interface TerminologyModuleDefinition { __depends__, terminologyProviderLoader?, terminologyRegistry }
+interface TerminologyPropertiesPanelConfig { excludeTypes?, includeTypes?, serverSearchDebounceMs?, serverSearchMinLength?, showAnnotations?, showBadges?, targetTypes? }
+interface TerminologyPropertiesPanelModuleDefinition { __init__, terminologyPropertiesConfig, terminologyPropertiesProvider }
+interface TerminologyProviderLoader { baseUrl, ensureProvider(), preload() }
+interface TerminologyProviderSummary { capabilities, displayName, id, packageKey?, packageName?, packageVersion?, remoteSearch?, sourceLabel?, sourceName?, sourceType?, systemUri, version? }
+interface TerminologyServices { terminologyProviderLoader?, terminologyRegistry }
+interface TerminologyServicesConfig { fhirProviders?, loaderConfig?, packageProviders?, providers?, staticProviderFactories?, terminologyRegistry? }
+type FhirVersionCode
+type StaticConceptInput
+type TerminologyAuth
+type TerminologyRequestErrorKind
+
+## . [default] -> ./src/index.js
+object ACTIVE_FHIR_VERSION
+array DEFAULT_DISCOVERY_EXCLUDE
+array DEFAULT_DISCOVERY_INCLUDE
+array DEFAULT_PACKAGE_PROVIDER_IDS
+object DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG
+string FHIR_MIME_TYPE
+object FHIR_R4
+object FHIR_R5
+class FallbackProvider { capabilities, displayName, getHierarchy(), id, lookup(), remoteSearch, search(), systemUri, validate(), version }
+class FhirProvider { capabilities, displayName, id, lookup(), search(), sourceLabel, sourceName, sourceType, systemUri, version }
+class FhirTerminologyAdapter { lookup(), search() }
+class SnomedCtProvider { capabilities, displayName, eclQuery(), getHierarchy(), id, lookup(), search(), sourceLabel, sourceName, sourceType, systemUri, version }
+class SnowstormAdapter { getChildren(), getParents(), lookup(), search() }
+class StaticProvider { capabilities, displayName, getAll(), getCodeSystemVersions(), id, lookup(), search(), systemUri, validate(), version }
+string TERMINOLOGY_ERROR_EVENT
+object TerminologyBadgeModule
+object TerminologyModdleDescriptor
+object TerminologyPropertiesPanelModule
+class TerminologyProvider { capabilities, displayName, getHierarchy(), id, lookup(), search(), systemUri, validate() }
+class TerminologyRegistry { findProviderBySystem(), getCodeSystemVersions(), getProvider(), isCodeSystemVersionOutdated(), listProviders(), lookup(), off(), on(), register(), search(), unregister(), validate() }
+function addAnnotation
+function collectPackageCodeSystemsFromGlob
+function collectPackageCodeSystemsFromModules
+function createDefaultFhirProviderConfigs
+function createDefaultPackageProviders
+function createDefaultServerConfig
+function createDefaultTerminologyConfig
+function createDefaultTerminologyModule
+function createDefaultTerminologyServices
+function createFhirTerminologyProviderLoader
+function createHl7TerminologyR4PackageProvider
+function createId
+function createIheXdsClassCodeProvider
+function createIheXdsTypeCodeProvider
+function createKdlProvider
+function createPackageCollectionProvider
+function createPackageFallbackProvider
+function createPackagePresetProvider
+function createPackageTerminologyProvider
+function createSnomedEditionUri
+function createStaticProviderFromCodeSystem
+function createTerminologyModule
+function createTerminologyPropertiesPanelModule
+function createTerminologyServices
+function discoverPackageProviders
+function ensureAnnotationsContainer
+function ensureExtensionElements
+function formatPackageDisplayName
+function formatPackageProviderDisplayName
+function getAnnotations
+function getAnnotationsContainer
+function getCodingKey
+function getUsedCodingKeys
+function getUsedIds
+function isValidId
+function loadCodeSystemFromFhir
+function removeAnnotation
+
+## ./moddle [default] -> ./src/moddle/medical-terminology.json
+namespace mt = https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1
+mt:Annotations extends Element { values: Annotation[] }
+mt:GeneratedComment extends Element {  }
+mt:Annotation extends Element { @id: String, @text: String, codings: Coding[] }
+mt:Coding extends Element { @system: String, @version: String, @code: String, @display: String }
+
+## ./properties-panel [default] -> ./src/properties-panel/index.js
+function createTerminologyPropertiesPanelModule
+object default
+
+## ./diagram [default] -> ./src/diagram/index.js
+object default
+
+## ./properties-panel.css [default] -> ./src/properties-panel/properties-panel.css
+stylesheet
+
+## ./vite [types] -> ./src/vite/types.d.ts
+default = terminologyVitePlugin
+function terminologyVitePlugin
+interface TerminologyVitePlugin { configResolved(), load(), name, resolveId(), transformIndexHtml }
+interface TerminologyVitePluginOptions { autoDiscover?, exclude?, exposeGlobal?, globalKey?, includeTransitiveFrom?, metadataGlobalKey?, packages?, resourceTypes? }
+
+## ./vite [default] -> ./src/vite/plugin.js
+function default
+function terminologyVitePlugin
+
+## ./vite/types [default] -> ./src/vite/types.d.ts
+same as "./vite [types]"
+
+## ./types [default] -> ./src/types.d.ts
+same as ". [types]"

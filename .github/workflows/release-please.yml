@@ -5,20 +5,37 @@ on:
     branches:
       - main
 
-# release-please maintains the release PR and tags releases.
+# release-please maintains the release PR and tags releases, but only after the
+# full validation of the pushed commit has passed.
 # Stable GitHub publishing stays in publish.yml. Only RC releases are staged on npm.
 permissions:
-  contents: write # create tags + GitHub Releases, commit version bumps
-  pull-requests: write # open/update the release PR
+  contents: read
+
+# One run at a time, so two quick pushes to main cannot race on the release PR
+# or the tag. A run in progress is never cancelled; a newer push replaces a run
+# that is still waiting, and then does that run's work as well.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
 
 jobs:
+  # All checks of validate.yml on the pushed commit. validate.yml also runs on
+  # its own for this push, but a job cannot wait for another workflow. The call
+  # passes no secrets.
+  verify:
+    uses: ./.github/workflows/validate.yml
+
   release-please:
+    needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create tags + GitHub Releases, commit version bumps
+      pull-requests: write # open/update the release PR
     outputs:
       release_created: ${{ steps.release.outputs['extension--release_created'] }}
       tag_name: ${{ steps.release.outputs['extension--tag_name'] }}
     steps:
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}

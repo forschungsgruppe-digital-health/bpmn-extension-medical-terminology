@@ -71,4 +71,29 @@ describe('loadCodeSystemFromFhir()', () => {
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(fetchFn.mock.calls[1][0]).toContain('/ValueSet/$expand');
   });
+
+  it('names the code system and the server when the server answers with an error', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: false, status: 500 }));
+
+    await expect(loadCodeSystemFromFhir('http://example.com/cs', 'https://example.com/fhir', fetchFn))
+      .rejects.toThrow('Failed to load CodeSystem metadata for http://example.com/cs from https://example.com/fhir');
+  });
+
+  it('expands the ValueSet of an HL7 code system and falls back to its name for the label', async () => {
+    const fetchFn = vi.fn(async url => ({
+      ok: true,
+      json: async () => url.includes('/CodeSystem?')
+        ? { entry: [{ resource: { resourceType: 'CodeSystem', name: 'ActCode', version: '9.0.0' } }] }
+        : { expansion: { contains: [] } }
+    }));
+    const provider = await loadCodeSystemFromFhir(
+      'http://terminology.hl7.org/CodeSystem/v3-ActCode', 'https://example.com/fhir/', fetchFn
+    );
+    await provider.search('synthetic');
+
+    expect(fetchFn.mock.calls[0][0]).toMatch(/^https:\/\/example\.com\/fhir\/CodeSystem\?/);
+    expect(new URL(fetchFn.mock.calls[1][0]).searchParams.get('url'))
+      .toBe('http://terminology.hl7.org/ValueSet/v3-ActCode');
+    expect(provider).toMatchObject({ id: 'dyn-actcode', displayName: 'ActCode', version: '9.0.0' });
+  });
 });

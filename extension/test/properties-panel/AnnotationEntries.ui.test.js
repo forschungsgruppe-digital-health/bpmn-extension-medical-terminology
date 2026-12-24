@@ -1689,14 +1689,20 @@ describe('terminology properties panel UI', () => {
 
     const annotationView = render(h(AnnotationListEntry, { element: context.element }));
     await createAnnotation(annotationView.container, {
-      
-      text: 'Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV',
+      text: 'Doublet chemotherapy for inoperable lung cancer Stage III-IV',
       codings: [
         {
           providerId: 'snomed-ct',
           searchTerm: 'Chemotherapy',
           resultLabel: 'Chemotherapy (procedure)'
-        },
+        }
+      ]
+    });
+
+    // One concept per annotation: the drug gets an annotation of its own.
+    await createAnnotation(annotationView.container, {
+      text: 'Cisplatin as active substance of the doublet chemotherapy',
+      codings: [
         {
           providerId: 'atc',
           searchTerm: 'Cisplatin',
@@ -1709,9 +1715,12 @@ describe('terminology properties panel UI', () => {
     maybePrintXml('Task_Chemo', xml);
 
     expect(xml).toContain('id="Task_Chemo"');
-    expect(xml).toContain('<mt:annotation id="mt-ann-1" text="Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV">');
+    expect(xml).toContain('<mt:annotation id="mt-ann-1" text="Doublet chemotherapy for inoperable lung cancer Stage III-IV">');
     expect(xml).toContain('<mt:coding system="http://snomed.info/sct" code="367336001" display="Chemotherapy (procedure)"');
+    expect(xml).toContain('<mt:annotation id="mt-ann-2" text="Cisplatin as active substance of the doublet chemotherapy">');
     expect(xml).toContain('<mt:coding system="http://fhir.de/CodeSystem/bfarm/atc" version="2026" code="L01XA01" display="Cisplatin"');
+    expect(xml).toMatch(/<mt:annotation id="mt-ann-1" [^>]*>\s*<mt:coding [^>]*code="367336001"[^>]*\/>\s*<\/mt:annotation>/);
+    expect(xml).toMatch(/<mt:annotation id="mt-ann-2" [^>]*>\s*<mt:coding [^>]*code="L01XA01"[^>]*\/>\s*<\/mt:annotation>/);
   });
 
   it('recreates the discharge letter data object annotations via the UI', async () => {
@@ -1886,14 +1895,18 @@ describe('terminology properties panel UI', () => {
     });
 
     await addAnnotationToElement(context, 'Task_Chemo', {
-      
-      text: 'Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV',
+      text: 'Doublet chemotherapy for inoperable lung cancer Stage III-IV',
       codings: [
         {
           providerId: 'snomed-ct',
           searchTerm: 'Chemotherapy',
           resultLabel: 'Chemotherapy (procedure)'
-        },
+        }
+      ]
+    });
+    await addAnnotationToElement(context, 'Task_Chemo', {
+      text: 'Cisplatin as active substance of the doublet chemotherapy',
+      codings: [
         {
           providerId: 'atc',
           searchTerm: 'Cisplatin',
@@ -2153,6 +2166,67 @@ describe('terminology properties panel UI', () => {
 
       expect(search).toHaveBeenCalledTimes(2);
       expect(search).toHaveBeenLastCalledWith('Stage group.clinical Cancer', 'loinc', expect.anything());
+    });
+
+    describe('keyboard selection', () => {
+      const CONCEPTS = ['A', 'B', 'C'].map(code => ({
+        system: 'https://example.invalid/CodeSystem/keyboard', code, display: `Synthetic ${code}`
+      }));
+
+      async function openResults() {
+        const opened = await openSearch({ search: vi.fn(async () => ({ items: CONCEPTS })) });
+        opened.type('synthetic');
+        await advance(300);
+
+        return {
+          ...opened,
+          press: (key, init) => fireEvent.keyDown(opened.input, { key, ...init }),
+          active: () => opened.view.container.querySelector('.search-suggestion--active .coding-code')?.textContent,
+          selected: () => [...opened.view.container.querySelectorAll('.selected-coding .coding-code')].map(node => node.textContent)
+        };
+      }
+
+      it('moves through the results without leaving the list and adds the active one with Enter', async () => {
+        const { press, active, selected } = await openResults();
+        expect(active()).toBe('A');
+
+        const seen = ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown']
+          .map(key => { press(key); return active(); });
+        expect(seen).toEqual(['B', 'C', 'C', 'B', 'A', 'A', 'B']);
+
+        press('Enter');
+        expect(selected()).toEqual(['B']);
+      });
+
+      it('adds the first result with Enter right after the search', async () => {
+        const { press, selected } = await openResults();
+
+        press('Enter');
+        expect(selected()).toEqual(['A']);
+      });
+
+      it('closes only the result list with Escape and keeps the form', async () => {
+        const { press, view, input, selected } = await openResults();
+
+        press('Escape');
+        expect(view.container.querySelectorAll('.search-suggestion')).toHaveLength(0);
+        expect(view.container.contains(input)).toBe(true);
+        expect(selected()).toEqual([]);
+      });
+
+      it('hides the results shortly after the field loses focus, but not when focus returns', async () => {
+        const { view, input } = await openResults();
+        const shown = () => view.container.querySelectorAll('.search-suggestion').length;
+
+        fireEvent.blur(input);
+        fireEvent.focus(input);
+        await advance(200);
+        expect(shown()).toBe(3);
+
+        fireEvent.blur(input);
+        await advance(200);
+        expect(shown()).toBe(0);
+      });
     });
 
     it('cancels a scheduled search when the terminology changes or the panel closes', async () => {

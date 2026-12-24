@@ -1,5 +1,6 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -84,5 +85,66 @@ describe('fdh-terminology-discover', () => {
       title: 'Example Terminology',
       version: '1.2.3'
     });
+  });
+
+  // The CLI runs in a child process, so these tests do not raise the coverage
+  // number of src/cli/, which stays at 0 %.
+  function runCli(...args) {
+    return spawnSync(process.execPath, [cliPath, ...args], { encoding: 'utf-8' });
+  }
+
+  function createTwoSystemProject() {
+    const root = mkdtempSync(join(tmpdir(), 'fdh-terminology-cli-'));
+    temporaryRoots.push(root);
+    writeJson(join(root, 'package.json'), { name: 'consumer-app', dependencies: { 'example.terminology': '1.0.0' } });
+    createPackage(root, 'example.terminology', { version: '1.0.0' }, Object.fromEntries(
+      ['a', 'b'].map(id => [`CodeSystem-${id}.json`, JSON.stringify({
+        resourceType: 'CodeSystem', id, url: `https://example.invalid/CodeSystem/${id}`
+      })])
+    ));
+    return { root, out: join(root, 'generated.js') };
+  }
+
+  it.each([
+    ['include', 'https://example.invalid/CodeSystem/a'],
+    ['exclude', 'https://example.invalid/CodeSystem/b']
+  ])('writes only the code systems selected with --%s', async (option, url) => {
+    const { root, out } = createTwoSystemProject();
+    const result = runCli('--root', root, '--out', out, `--${option}`, `example.terminology=${url}`);
+
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toContain('Generated 1 CodeSystem(s) from 1 package(s)');
+    const { default: packages } = await import(pathToFileURL(out).href);
+    expect(packages['example.terminology'].map(codeSystem => codeSystem.id)).toEqual(['a']);
+  });
+
+  it('writes an empty registry when automatic discovery is off and nothing is selected', async () => {
+    const { root, out } = createTwoSystemProject();
+
+    expect(runCli('--root', root, '--out', out, '--no-auto-discover').status).toBe(0);
+    expect((await import(pathToFileURL(out).href)).default).toEqual({});
+  });
+
+  it('prints the usage for --help', () => {
+    const result = runCli('--help');
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('fdh-terminology-discover --out <file> [options]');
+  });
+
+  it.each([
+    ['a missing --out', [], 'The --out option is required.'],
+    ['an unknown option', ['--out', 'x.js', '--unknown'], 'Unknown option "--unknown".'],
+    ['an option without its value', ['--out', '--root'], 'Missing value for --out.'],
+    ['a filter without a URL', ['--out', 'x.js', '--include', 'example.terminology='], 'Expected --include in the form <package>=<CodeSystem.url>.'],
+    ['a filter that matches nothing', ['--exclude', 'example.terminology=urn:missing'], 'Resource selector "urn:missing" not found']
+  ])('fails with a message and writes no file for %s', (_label, args, message) => {
+    const { root, out } = createTwoSystemProject();
+    const target = args.includes('--exclude') ? ['--out', out] : [];
+    const result = spawnSync(process.execPath, [cliPath, ...target, ...args], { cwd: root, encoding: 'utf-8' });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`[fdh-terminology] ${message}`);
+    expect(existsSync(out) || existsSync(join(root, 'x.js'))).toBe(false);
   });
 });
