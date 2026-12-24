@@ -1,7 +1,7 @@
 # ADR-0004: GitHub Pages owns versioned extension namespaces
 
 - **Status:** accepted
-- **Date:** 2026-09-21
+- **Date:** 2026-09-21 (Consequences amended 2026-12-24: changes of the format under `/v1`)
 - **Deciders:** maintainers
 - **Issue:** [#35](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/35)
 
@@ -81,6 +81,12 @@ contract for this package.
 - The namespace is controlled by the organization and resolves to maintained
   documentation.
 - BPMN files remain independent of npm release cadence.
+- The format may still change under `/v1`.
+  `extension/test/regression/public-api.test.js` shows a changed type or
+  property, but not a changed default, and it does not tell a safe addition
+  from an unsafe one.
+  [Changing the format later](../../docs-site/src/content/docs/schema.md#changing-the-format-later)
+  lists which additions are backward-compatible and which lose data.
 - A future incompatible format can coexist with `/v1`, at the cost of retaining
   the old Pages route and making migration behavior explicit.
 - GitHub organization, repository and Pages-path continuity are now operational

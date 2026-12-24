@@ -22,7 +22,8 @@ Before you start, two rules apply to every change without exception:
 
 ### Prerequisites
 
-- **Node.js 24 or later.** The root `package.json` declares `"engines": { "node": ">=24" }`.
+- **Node.js 24.** The root `package.json` declares `"engines": { "node": ">=24" }`, and its
+  `devEngines` names Node.js 24, the version CI tests: npm stops on any other major version.
   The [version matrix](/version-matrix/) records the Node major used by CI.
 - **`xmllint`** (from `libxml2-utils` on Debian and Ubuntu) for the XSD validation steps. Without
   it, `npm run check:xsd` and `npm run xsd:ext` cannot run.
@@ -122,6 +123,48 @@ Run a single file while you work:
 npx vitest run extension/test/core/TerminologyRegistry.test.js
 ```
 
+### Test coverage
+
+```bash
+npm run test:coverage   # then open extension/coverage/index.html
+```
+
+This runs the same suite with Istanbul coverage and fails when a floor in
+`extension/vitest.config.js` is missed. `npm run verify`, the pre-push hook and continuous
+integration use it. A pull request shows the table in the summary of the `validate` run; the HTML
+report is attached there as the `coverage-report` artifact.
+
+- **What counts:** every JavaScript file under `extension/src/`, also one that no test loads.
+  The demo, `tools/` and the private bpmnlint plugin are not shipped and do not count, although
+  they have tests.
+- **What is not measured:** code that a test starts in a child process. The CLI in `src/cli/`
+  therefore shows 0 %, although its tests run it.
+- **Floors** are about one point below the measured value, stricter for `src/core/` and the
+  annotation services. Add tests rather than lower a floor. After a clear improvement, raise it by
+  hand.
+- **A covered line is not a tested line.** Assert the behaviour; do not write a test only to
+  execute code.
+- `@vitest/coverage-istanbul` must have exactly the version of `vitest`. Update both together.
+
+### Regression tests
+
+`extension/test/regression/` holds tests that compare with reviewed files or with generated input:
+
+| Test | Protects | On an intended change |
+|---|---|---|
+| `public-api.test.js` | Exports of every `exports` subpath, declared types and moddle types | An added export or declared type only needs the updated file. Removing or renaming something is a breaking change and needs sign-off. So does a new moddle type or a new child element in one: see [Changing the format later](/schema/#changing-the-format-later). |
+| `annotation-xml.golden.test.js` | Exported BPMN XML after adding, editing and removing an annotation | Diagrams saved by users change. Explain why in the pull request. |
+| `*.property.test.js` | Round trip and URL building for arbitrary text, with fast-check | Fix the code or narrow the property with a reason. |
+
+Update the reviewed files from the `extension/` directory and check the diff before you commit it:
+
+```bash
+npx vitest run test/regression -u
+```
+
+The property tests use a fixed seed, so they cannot fail at random. Try other input with
+`FC_SEED=42 FC_RUNS=5000 npx vitest run test/regression`.
+
 ## Quality gates
 
 The repository has one command that runs everything:
@@ -139,8 +182,9 @@ continuous integration all call the *same* npm scripts.
 
 | Command | Blocking? | What it actually checks |
 |---|---|---|
-| `npm run check:packages` | yes | Publishing conventions for each publishable package: an accepted name prefix, `"type": "module"`, a declared `license`, a `LICENSE` file identical to the repository's and `THIRD_PARTY_NOTICES.md` next to `package.json` and listed in `files`, and a usable entry point (`main` or `exports`). Missing `exports`, peer dependencies, `repository.directory` or `publishConfig.registry` are warnings, not failures. Private packages skip the publish-specific rules but must still be ESM. |
-| `npm run check:versions` | yes | That package, lockfile, moddle descriptor, generated XSD, and release metadata agree on the current version. |
+| `npm run check:packages` | yes | Packaging conventions of the published package, read from its manifest and from the files `npm pack --dry-run` reports: an accepted name, a declared `license` and a `LICENSE` file in the tarball, entry points and `exports` targets that are in the tarball, imports that resolve, and the bpmn.io UI stack as peer dependencies. The private lint plugin is not checked. |
+| `npm run versions` | yes | That package, lockfile, moddle descriptor, generated XSD, and release metadata agree on the version in `.release-please-manifest.json`. It compares the files that `release-please-config.json` lists; a test (`extension/test/tools/release-setup.test.js`) keeps that list complete. |
+| `npm run test:tools` | yes | The release workflow, the gate and the release tools, tested without a release: among others, that no job that can publish runs code of the repository. |
 | `npm run generate:hl7:check` | yes | That the checked-in HL7 code-system resource still matches what the generator produces from the installed `hl7.terminology.r4` package. It is a drift guard: if the dependency moved and the generated file did not, this fails. Regenerate with `npm run generate:hl7`. |
 | `npm run lint:bpmn` | yes | Runs bpmnlint over the repository's `.bpmn` files with `.bpmnlintrc` — the recommended and correctness rule sets plus the repository's own terminology plugin. This is BPMN *structure*: disconnected nodes, missing start and end events, implicit splits, dangling references. |
 | `npm run check:roundtrip` | yes | Parses each fixture with the `mt:` moddle extension registered, serialises it, re-parses and re-serialises, and asserts the two serialisations are identical. It also compares extension-element counts to detect content silently dropped on parse. This is where *extension* correctness is actually established, because the standard BPMN schema cannot check it. Add `--strict` to turn moddle parse warnings into failures. |
@@ -151,13 +195,13 @@ continuous integration all call the *same* npm scripts.
 | `npm run docs:namespace:check` | yes | That the generated namespace reference still matches the moddle descriptor and XSD. |
 | `npm run check:namespace` | yes | That descriptor, XSD, examples, documentation, and package metadata consistently use the versioned `mt:` namespace URI. |
 | `npm run check:demo-gates` | yes | That no GitHub workflow, local action (`.github/actions/`), npm script of a committed `package.json` or committed env file sets a demo terminology variable that a shared build may not set: `VITE_FHIR_BASE_URL`, `VITE_SNOMED_*`, `VITE_SNOWSTORM_*` and `VITE_OPT_IN_SNOMED_EDITION_VERSION` with any value, `VITE_OPT_IN_FHIR_BASE_URL` with anything other than `${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}` (or with the gated `ALLOW_GH_PAGES_SCT_PREVIEW == 'true'` `tx.fhir.de` fallback), and `VITE_OPT_IN_SNOMED_EDITION` with anything but `${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '' }}`. It backs the release gate in `CONTRIBUTING.md`, section "Demo release gates", as a tripwire: it recognises the usual assignment forms (YAML keys, `NAME=…`, `export`, writes to `$GITHUB_ENV`, `core.exportVariable`), not other step shells, script files a workflow runs or files copied to `demo/.env*`, which need the same sign-off in review. The `docs-preview` workflow also runs it as its own step before it builds; a pull request that also edits `docs-preview.yml` can drop that step, so only the failing PR validation and review catch it. |
-| `npm test` | yes | The Vitest suite. |
+| `npm run test:coverage` | yes | The Vitest suite, and that the coverage of `extension/src/` stays above the floors in `extension/vitest.config.js`. `npm test` runs the suite without coverage. |
 
 `npm run check:conformance` runs the BPMN lint, moddle round-trip, generated-XSD,
 combined extension-XSD, informational BPMN-core XSD, generated-defaults, namespace, and demo
 build-gate checks.
-`npm run verify` adds package conventions, release-version consistency, generated terminology
-data, and the tests.
+`npm run validate` adds package conventions, release-version consistency, the tests of the
+release tools, generated terminology data, and the tests. `npm run verify` is the same command.
 
 :::caution[No JavaScript linter yet]
 The repository has no ESLint configuration. Match the style of the file you are editing; there is
@@ -172,7 +216,10 @@ Both hooks live in `.githooks/` and are enabled by the install.
   moddle descriptor is staged, and the package-convention check only when a `package.json` is
   staged. If node cannot be found it prints a notice and lets the commit through rather than
   blocking you.
-- **pre-push** runs the full `npm run verify`.
+- **pre-push** runs the full `npm run verify`. It first clears the repository variables that git
+  passes to hooks (`git rev-parse --local-env-vars`). From a linked worktree these include an
+  absolute `GIT_DIR`, and tests that create throwaway repositories would otherwise change your
+  checkout.
 
 Bypass either once with `git commit --no-verify` or `git push --no-verify`. Use it for a
 work-in-progress push to your own branch, not to get a red change past review.
@@ -207,7 +254,8 @@ Several parts of the site are generated rather than written by hand:
   two it *is* committed, and `npm run docs:defaults:check` — part of `npm run check:conformance` —
   fails the build when the page and the code disagree.
 - **`src/content/docs/version-matrix.md`** is generated from the published-version snapshot and
-  release tags. After publishing, fetch all tags and run
+  release tags. After publishing (for a release candidate: after its npm stage is approved), fetch
+  all tags and run
   `node tools/generate-version-matrix.mjs --refresh` with `curl` and `gh` authenticated with
   `read:packages`; commit both the snapshot and the matrix. The refresh includes only public
   packages and stable or release-candidate versions. Normal builds use the snapshot without
@@ -249,7 +297,7 @@ Continuous integration (`.github/workflows/validate.yml`) runs on pushes and pul
 both branches, in two jobs: one installs, lints the BPMN fixtures, asserts that the *invalid*
 fixtures still fail, runs the tests and builds the workspaces; the other runs the full conformance
 and package-convention gates plus an audit of production dependencies that fails on any high or
-critical advisory.
+critical advisory. A last job, `validate`, passes only if both of them did.
 
 A pull request that is easy to merge tends to look like this:
 
@@ -271,6 +319,10 @@ Some changes need more than a review:
   namespace `uri` is a deliberate breaking change that needs its own decision record. The current
   authority and versioning rules are fixed by
   [ADR-0004](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0004-namespace-authority-and-versioning.md).
+- **Adding a moddle type or a child element to a type, or adding or changing a default** needs explicit human sign-off too.
+  Older installations drop such data on save, or stored files change their meaning. Only a new
+  optional attribute without a default is safe: see
+  [Changing the format later](/schema/#changing-the-format-later).
 - **A non-trivial architectural decision** gets a record in `docs/adr/`, using the template in
   that directory. Existing records cover versioning and release automation, the bundled
   terminology defaults, the bounds on automatic package discovery, and namespace authority and
@@ -278,52 +330,51 @@ Some changes need more than a review:
 
 ## How a release is cut
 
-Releases are automated, and the automation is split in two on purpose.
+Pull requests are squash-merged, so the title of a pull request is the Conventional Commit that
+counts. Releases are automated by `.github/workflows/release-please.yml`:
 
-1. **release-please** runs on every push to `main`. It reads the Conventional Commits since the
-   last release and maintains a release pull request that bumps the version and writes the
+1. **A maintainer brings `dev` into `main`** with one pull request whose description lists every
+   change (`npm run release:changes`), and records the squash commit on `dev` with
+   `npm run release:sync`.
+2. **release-please** runs on every push to `main`, after all checks of `validate.yml` have passed
+   on the pushed commit. It maintains a release pull request that bumps the version and writes the
    changelog.
-2. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
+3. **Merging that pull request** creates the git tag and the GitHub Release. Tags carry the
    component name — for example `terminology-v0.11.0`.
-3. **A published release triggers the publish workflow**, which pushes the package to the
-   configured registry. It is decoupled from release-please's own release step because that step
-   proved unreliable for this repository, and it is idempotent: an already-published version is
-   skipped, so re-runs and duplicate release events do not fail the job.
-4. **Sync `main` back into `dev` and refresh the version matrix.** After the publish workflow
-   succeeds, open a pull request with **base `dev` and head `main`** and merge it with a
-   **merge commit** (never squash or rebase, so `release-please` keeps shared ancestry). Then
-   fetch all tags and refresh the published-version snapshot (`docs-site/published-versions.json`
-   and `docs-site/src/content/docs/version-matrix.md`):
+4. **The same run packs the package once and publishes that file**: it is staged on npm, where a
+   maintainer approves it with 2FA, and published to GitHub Packages. The jobs that publish run no
+   code of the repository.
+5. **`npm run release:sync` brings the release back to `dev`.** Then fetch all tags and refresh
+   the published-version snapshot (`docs-site/published-versions.json` and
+   `docs-site/src/content/docs/version-matrix.md`). A version appears in the snapshot only after a
+   maintainer has approved its npm stage, so refresh once more after the approval:
 
    ```bash
    git fetch --tags
    node tools/generate-version-matrix.mjs --refresh   # requires gh (read:packages) and curl
    npm run docs:versions
    npm run docs:versions:check
-   npm run check:versions
    ```
 
    Commit the updated snapshot and matrix via a normal pull request into `dev`.
 
+The steps, release candidates and what to do when a run fails are in
+[Releasing](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/releasing.md);
+the registries and their setup in
+[Publishing](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/publishing.md).
+
 One version number spans the coupled release artefacts — the package, the bpmnlint plugin, the
 moddle descriptor, the generated XSD, `codemeta.json`, `CITATION.cff`, the release-please
 manifest, and `package-lock.json` — kept in lockstep through release-please's `extra-files`
-configuration and verified by `npm run check:versions`, so a reader of any one of them can tell
+configuration and verified by `npm run versions`, so a reader of any one of them can tell
 which release it came from. The namespace URI is
 explicitly **not** part of that: it is the data-format contract and is changed only by hand, as a
 deliberate breaking change. The reasoning is recorded in
 [ADR-0001](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0001-versioning-and-release-please.md).
 
-Before a release, it is worth inspecting the prospective archive:
-
-```bash
-cd extension
-npm pack --dry-run
-```
-
 :::note[Where the package is published today]
-Stable releases are published to GitHub Packages via `.github/workflows/publish.yml`; release
-candidates (`-rc.N`) are staged on npm via `.github/workflows/npm-stage.yml` for evaluation.
+Every release goes to npm and to GitHub Packages, where the package is private. The stable `0.x`
+versions were published to GitHub Packages only.
 See [Compatibility](/compatibility/#installation) and the [version matrix](/version-matrix/)
 for currently available versions and installation instructions.
 :::

@@ -56,7 +56,7 @@ _Defines technical and domain terms as they are used in this repository._
 | **Moddle roundtrip** | Parse → serialize A → parse A → serialize B, requiring stable A/B output and no dropped known `mt:` elements. |
 | **Conformance gate** | The npm-scripted lint, roundtrip, schema, XSD, and package checks aggregated by `check:conformance` and `verify`. |
 | **Release Please** | Release automation that maintains release PRs and updates configured extension artifacts. |
-| **GitHub Packages** | The npm registry at `https://npm.pkg.github.com` used for the published package. |
+| **GitHub Packages** | The npm registry at `https://npm.pkg.github.com`, one of the two registries of the published package; the other is npmjs.com. |
 | **GitHub Pages** | Static hosting used for the Starlight documentation site (`docs-site/`, `/api/`, `/ns/terminology/v1/`) and the private demo build under `/demo/`. |
 | **Synthetic data** | Artificial fixture content permitted by the repository; real or realistic patient data is prohibited. |
 

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/actions/workflows/validate.yml/badge.svg)](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/actions/workflows/validate.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A524-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` adds machine-readable medical
 terminology to BPMN process models. It provides a `mt:`
@@ -97,26 +97,25 @@ namespace under BPMN `extensionElements`.
 | `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | [`extension/`](extension/) | Terminology annotations, providers, moddle extension, properties panel, and Vite discovery |
 | Demo | [`demo/`](demo/) | Private bpmn-js integration example |
 
-Install the published package from GitHub Packages (requires a personal access
-token with `read:packages` in your `.npmrc`):
-
-```ini
-@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
+Install the public release candidate from npm; no token is needed:
 
 ```bash
-npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
 
+Keep the `@rc` tag: without it, npm installs an empty placeholder version.
+The stable `0.x` versions are only on GitHub Packages, where the package is
+private and needs an account with access.
+
 See [Compatibility & installation](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation)
-for npm release candidates, bundler requirements, and Yarn 4 caveats.
+for GitHub Packages, bundler requirements, Yarn 4 caveats, and how to check the
+installed version.
 
 ## Quick Start
 
 ### Prerequisites
 
-- Node.js 24 or later for development
+- Node.js 24 for development
 - An application using bpmn-js 15 or later
 - `bpmn-js-properties-panel` 5 or later when using the properties panel
 
@@ -155,10 +154,12 @@ entries. Import the official bpmn-js and properties-panel styles in the host
 application as usual; the terminology styles inherit its fonts, colors, and
 CSS variables.
 
-The terminology services module also enables round `MT` badges and terminology
-comments; no separate diagram module is needed. It renders SVG alongside the
-standard bpmn-js shapes. The **Show MT badges** switch toggles `MT` badges
-globally (`showBadges: true` by default; pass `showBadges: false` to
+The terminology services module also provides round `MT` badges and terminology
+comments; no separate diagram module is needed. Badges are shown from the
+start, comments only after the user or the host application switches them on.
+The module renders SVG alongside the standard bpmn-js shapes. The
+**Show MT badges** switch toggles `MT` badges globally (`showBadges: true` by
+default; pass `showBadges: false` to
 `createTerminologyPropertiesPanelModule` to start with badges hidden).
 Independently, the **Show terminology as BPMN comments** switch creates
 standard `bpmn:TextAnnotation` and `bpmn:Association` elements for annotated
@@ -170,8 +171,11 @@ diagram units. The full data remains in `mt:`. An `mt:GeneratedComment`
 marker lets the extension identify comments it owns and refresh them when
 terminology data changes. With comments enabled, they are part of BPMN XML and
 SVG exports.
-Turning the comment switch off removes generated comments; turning it on again
-recreates them from the current `mt:` data. The Medical terminology properties
+Turning the comment switch off removes the generated comments and gives back the
+space that was inserted for them; turning it on again recreates them from the
+current `mt:` data. See
+[Diagram badges and generated comments](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/properties-panel/#diagram-badges-and-generated-comments)
+for the initial state, control from code, and limits. The Medical terminology properties
 group is available for all selected elements; only configured target types show
 the annotation editor in addition to the global switches.
 
@@ -230,8 +234,9 @@ Terminology annotations are persisted as standard BPMN 2.0 extension elements:
 
 Clinical data belongs only in `mt:` elements under
 `bpmn:extensionElements`; it must not change BPMN process semantics or be
-stored in BPMN-DI. The extension may add standard BPMN comments and adjust
-diagram bounds to keep generated comments from overlapping existing content.
+stored in BPMN-DI. While generated comments are switched on, the extension adds
+standard BPMN comments and may adjust diagram bounds and waypoints to keep them
+from overlapping existing content.
 
 ## Demo
 
@@ -283,7 +288,8 @@ matrix, and it is rebuilt from this repository on every push to `main`. Build it
 | [API reference](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/api/) | Developers | Every export, generated from the source |
 
 The repository documents below remain the source for what they cover.
-Release maintainers: [npm staging setup](docs/NPM-STAGING.md),
+Release maintainers: [releasing](docs/releasing.md),
+[publishing](docs/publishing.md),
 [process-designer UI test](docs/DESIGNER-TEST.md), and
 [developer integration test](docs/DEVELOPER-TEST.md).
 
@@ -296,7 +302,8 @@ Release maintainers: [npm staging setup](docs/NPM-STAGING.md),
 | [Architecture decisions](docs/adr/) | Maintainers and contributors | Accepted ADRs and ADR template |
 | [Schema](schema/README.md) | XML/tooling integrators | Generated terminology XSD and usage |
 | [Valid BPMN examples](examples/valid/README.md) | Contributors and users | Synthetic conformance fixtures |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributors | Development, testing, branching, and publishing |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributors | Development, testing and pull requests |
+| [Releasing](docs/releasing.md), [Publishing](docs/publishing.md), [Continuous integration](docs/continuous-integration.md) | Maintainers | Releases, registries and workflows |
 | [SECURITY.md](SECURITY.md) | Maintainers and security reporters | Vulnerability reporting and data-handling rules |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | All contributors | Community standards and reporting |
 | [CHANGELOG.md](CHANGELOG.md) | Maintainers and release reviewers | Repository-level release history |
@@ -309,10 +316,10 @@ git clone https://github.com/forschungsgruppe-digital-health/bpmn-extension-medi
 cd bpmn-extension-medical-terminology
 npm install --legacy-peer-deps
 npm test
-npm run verify
+npm run validate
 ```
 
-`npm run verify` runs package-convention checks, BPMN conformance checks, and
+`npm run validate` runs package-convention checks, BPMN conformance checks, and
 the extension test suite. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full
 contributor and publishing guide.
 

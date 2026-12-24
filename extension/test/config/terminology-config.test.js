@@ -38,6 +38,8 @@ function createSuccessfulFhirFetch() {
     ok: true,
     status: 200,
     json: async () => ({
+      // Answers $lookup as well; the search reads only the expansion.
+      resourceType: 'Parameters',
       expansion: {
         contains: [],
         total: 0
@@ -264,6 +266,7 @@ describe('default terminology configuration matrix', () => {
       ok: true,
       status: 200,
       json: async () => ({
+        resourceType: 'Parameters',
         expansion: { contains: [{ code: '1', display: 'Example', system: 'http://snomed.info/sct' }], total: 1 },
         parameter: [{ name: 'display', valueString: 'Example' }]
       })
@@ -295,6 +298,7 @@ describe('default terminology configuration matrix', () => {
       ok: true,
       status: 200,
       json: async () => ({
+        resourceType: 'Parameters',
         expansion: {
           parameter: [{
             name: 'used-codesystem',
@@ -454,6 +458,13 @@ describe('default terminology configuration matrix', () => {
   it('rejects a SNOMED CT edition that is not a module id', () => {
     expect(() => createSnomedEditionUri('german')).toThrow(/not a module id/);
     expect(() => createSnomedEditionUri('11000274103', '2026-08-15')).toThrow(/YYYYMMDD/);
+    // The whole value must match, not a part of it.
+    for (const edition of ['x11000274103', '11000274103/version/20260815']) {
+      expect(() => createSnomedEditionUri(edition)).toThrow(/not a module id/);
+    }
+    for (const version of ['v20260815', '202608150']) {
+      expect(() => createSnomedEditionUri('11000274103', version)).toThrow(/YYYYMMDD/);
+    }
     expect(createSnomedEditionUri('900000000000207008'))
       .toBe('http://snomed.info/sct/900000000000207008');
   });

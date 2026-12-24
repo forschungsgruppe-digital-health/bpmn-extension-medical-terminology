@@ -146,13 +146,16 @@ export class FallbackProvider extends TerminologyProvider {
   /**
    * Validate a code against the primary provider, falling back to the secondary provider.
    *
+   * As for `lookup`, a code the primary provider knows is decided there: the
+   * fallback cannot turn a code reported as inactive into a valid one.
+   *
    * @param {string} code
    * @returns {Promise<{ valid: boolean, message?: string }>}
    */
   async validate(code) {
     try {
       const primaryResult = await this._primaryProvider.validate(code);
-      if (primaryResult.valid) {
+      if (primaryResult.valid || await this._primaryProvider.lookup(code)) {
         return primaryResult;
       }
     } catch (error) {

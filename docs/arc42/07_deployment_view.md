@@ -9,7 +9,7 @@ a library; it does not operate a backend service._
 graph TD
     REPO["GitHub repository"]
     RELEASE["Release Please<br/>release PR and GitHub Release"]
-    PKG["GitHub Packages<br/>npm.pkg.github.com"]
+    PKG["npmjs.com and GitHub Packages"]
     HOST["Consumer bpmn-js application<br/>browser or Node"]
     DEMO["GitHub Pages<br/>docs-site + /api + /ns + /demo"]
     EXT["External Snowstorm / FHIR terminology server"]
@@ -27,7 +27,7 @@ graph TD
 
 | Artifact | Location/name | Distribution |
 |---|---|---|
-| Terminology library | `extension/`, `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | Published as raw ESM to GitHub Packages (and staged as `@rc` on npm via `npm-stage.yml`) |
+| Terminology library | `extension/`, `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | Published as raw ESM to npmjs.com (staged, then approved) and GitHub Packages |
 | Terminology lint plugin | `extension/lint/bpmnlint-plugin-terminology` | Workspace support for repository linting |
 | Documentation site | `docs-site/` | Built with Astro Starlight + TypeDoc `/api/` + `/ns/terminology/v1/` and deployed to GitHub Pages |
 | Demo application | `demo/`, `bpmn-medical-terminology-demo` | Private workspace; built to `demo/dist` and deployed under `/demo/` on GitHub Pages |
@@ -40,18 +40,20 @@ The consumer supplies bpmn-js and properties-panel peer dependencies.
 
 ## Release and publication
 
-`release-please.yml` runs on pushes to `main` and maintains the release PR.
+`release-please.yml` runs on pushes to `main`. It first runs all checks of
+`validate.yml` on the pushed commit, then maintains the release PR.
 `release-please-config.json` tracks the `extension` component and updates the
 lint plugin version, descriptor version, XSD, `CITATION.cff`, `codemeta.json`,
 and coupled `package-lock.json` entries. The `include-component-in-tag` setting
 produces a component-qualified release tag.
 
-`publish.yml` runs on `release: published` for non-RC releases (skipping `-rc.`
-tags), authenticates with the workflow token, installs with
-`npm ci --legacy-peer-deps`, and publishes the `extension` workspace to GitHub
-Packages. It does not build the library first and skips an already-published
-version on rerun. Release candidates (`-rc.`) are staged to npm (and mirrored to
-GitHub Packages) through `npm-stage.yml` with manual approval.
+After the merge of the release PR, the same run publishes the release. Its job
+`pack` checks the package and packs the `extension` workspace as committed,
+without installing anything; `attest` signs that file. `publish-npm` stages it
+on npmjs.com, where a maintainer approves it, and `publish-github-packages`
+publishes it to GitHub Packages. Both run no code of the repository and skip a
+version that is published already. A release candidate gets the dist-tag `rc`,
+a stable version `latest`. See [Publishing](../publishing.md).
 
 ## Documentation and demo deployment
 

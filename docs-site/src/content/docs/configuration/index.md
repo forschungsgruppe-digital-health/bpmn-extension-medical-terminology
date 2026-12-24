@@ -18,9 +18,9 @@ Configuration is split across three layers:
 | **Build-time & runtime FHIR packages** (Vite plugin, CLI, custom CodeSystem bundles) | `terminologyVitePlugin()` / `fdh-terminology-discover` / `packageDiscovery` | [Terminology packages](/configuration/discovery/) |
 
 :::caution
-The package is raw ESM intended for bundler-based applications. Stable releases are published
-through GitHub Packages, while release candidates are staged on npm. See
-[Installation & compatibility](/compatibility/) before installing it.
+The package is raw ESM intended for bundler-based applications. Install the public release
+candidate from npm with `@rc`; the installed version can be older than the one described here. See
+[Installation & compatibility](/compatibility/#installation) before installing it.
 :::
 
 ## Options at a glance
@@ -28,7 +28,7 @@ through GitHub Packages, while release candidates are staged on npm. See
 | Option on `createDefaultTerminologyModule()` | Purpose | Section |
 | --- | --- | --- |
 | `serverConfig` | Override `fhirBaseUrl`, `snomedBaseUrl`, or `snowstormBaseUrl` | [Terminology servers](#terminology-servers) |
-| `fetchFn` | Route requests through your backend, attach cookies/tokens, or use mTLS | [Terminology servers](#terminology-servers) |
+| `fetchFn` | Route the requests of all configured providers and the loader through your backend, attach cookies/tokens, or use mTLS | [Which requests use `fetchFn`](#which-requests-use-fetchfn) |
 | `snomedConfig` | Set the SNOMED CT `edition` (or an explicit `valueSetUri`; one is required for FHIR) and `editionVersion`; add `expandParameters` (default `activeOnly: 'true'`); set `auth`, `headers`, `requestTimeoutMs`, `maxResults`, and a `version` label; switch to Snowstorm and set its `branch` (required), `language`, `languageStrategy`, `defaultEcl` (Snowstorm only) | [SNOMED CT, Snowstorm & language](#snomed-ct-snowstorm-and-result-language) |
 | `enableSnomed`, `enableFhirDefaults`, `enablePackageDefaults` | Turn whole provider groups on or off (offline-only or server-only) | [Offline-only and server-only setups](#offline-only-and-server-only-setups) |
 | `disabledProviderIds` | Disable specific built-in providers by ID | [Enable, disable, or override providers](#enable-disable-or-override-providers) |
@@ -170,6 +170,37 @@ const TerminologyModule = createDefaultTerminologyModule({
 
 The package does not ship such a route; you operate it.
 
+#### Which requests use `fetchFn`
+
+The global `fetchFn` sends the requests of everything this configuration builds, unless the
+part brings its own `fetchFn`, which then takes precedence:
+
+| Requests of | Own `fetchFn` |
+| --- | --- |
+| SNOMED CT, over FHIR or Snowstorm | `snomedConfig.fetchFn` |
+| Built-in FHIR providers (LOINC, ICD-10-GM, OPS, ATC) | `fetchFn` in their `fhirProviderOverrides` entry |
+| Configurations in `additionalFhirProviders` and `fhirProviders` | `fetchFn` in the configuration |
+| FHIR fallback of a configuration in `additionalPackageProviders` or `packageProviders` | `fallbackFhirConfig.fetchFn` |
+| [Dynamic provider loader](#dynamic-provider-loader) and the providers it loads | `loaderConfig.fetchFn` |
+
+Ready-made provider instances, such as `new FhirProvider(…)`, the result of
+`createPackageFallbackProvider(…)`, or your own `TerminologyProvider`, are registered unchanged
+and do not use it. Pass `fetchFn` when you create them.
+
+:::caution[A token reaches every configured server]
+A `fetchFn` that adds a token or `credentials: 'include'` to every request also does so for
+providers whose `baseUrl` points to another server. That server then receives the token, and
+with `credentials: 'include'` the browser rejects cross-origin responses that allow any origin
+(`Access-Control-Allow-Origin: *`). Check the origin in your `fetchFn`, as in the
+[mTLS example](/configuration/mtls/#option-2-certificate-in-the-browser), or give that provider a
+plain one: `fetchFn: (url, init) => fetch(url, init)`.
+
+A provider's own `Bearer` or `Basic` `auth` reaches your `fetchFn` as the `Authorization` header in
+`init.headers`. A wrapper that sets `Authorization` after `...init.headers` replaces it. Set it
+before, as in the [token example](/configuration/terminology-server/#authentication), to keep the
+provider's own.
+:::
+
 For servers requiring client certificates, see
 [mTLS-secured terminology servers](/configuration/mtls/).
 
@@ -209,8 +240,9 @@ const TerminologyModule = createDefaultTerminologyModule({
 `terminologyRegistry.search(term, providerId)`. The properties panel always requests 15 results
 per search, so `maxResults` does not change what the panel shows.
 
-Snowstorm transport additionally supports `ApiKey` authentication (see below). Use `fetchFn`
-when authentication must apply across all FHIR providers or when tokens need to be refreshed.
+Snowstorm transport additionally supports `ApiKey` authentication (see below). Use the global
+`fetchFn` when authentication must apply across all configured providers or when tokens need to be
+refreshed; see [which requests use it](#which-requests-use-fetchfn).
 
 An `Authorization` header or any custom header, such as `X-Client-App` above, makes the browser
 send a CORS preflight before each cross-origin request. The server must allow every such header
@@ -285,9 +317,9 @@ const TerminologyModule = createDefaultTerminologyModule({
 
 For additional installed FHIR packages, see [Terminology packages](/configuration/discovery/).
 
-### Server-only (no bundled packages)
+### Server-only (bundled packages switched off)
 
-Disable the bundled offline presets and automatic package discovery if your application should
+Switch off the bundled offline presets and automatic package discovery if your application should
 query only your configured terminology server:
 
 ```js
@@ -299,6 +331,69 @@ const TerminologyModule = createDefaultTerminologyModule({
   packageAutoDiscovery: false
 });
 ```
+
+:::caution[The bundled data still ships]
+`enablePackageDefaults: false` and `disabledProviderIds` take effect at runtime. The package imports
+the HL7, IHE XDS and KDL JSON statically, so your application bundle still contains all of it.
+:::
+
+### Keep IHE XDS and KDL out of the bundle
+
+To build an application without the content of the IHE XDS and KDL code systems, replace the three
+JSON files the package imports with an empty code system. Create the replacement next to your build
+configuration:
+
+```json title="empty-code-system.json"
+{ "resourceType": "CodeSystem" }
+```
+
+```js title="vite.config.js"
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+
+const emptyCodeSystem = fileURLToPath(new URL('./empty-code-system.json', import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      'dvmd.kdl.r4/CodeSystem-kdl-2026-0-0.json': emptyCodeSystem,
+      'dvmd.kdl.r4/codesystem-kdl.xml.json': emptyCodeSystem, // 1.0.0-rc.1 and 1.0.0-rc.2
+      'de.ihe-d.terminology/CodeSystem-IHEXDSclassCode.json': emptyCodeSystem,
+      'de.ihe-d.terminology/CodeSystem-IHEXDStypeCode.json': emptyCodeSystem
+    }
+  }
+});
+```
+
+The KDL file has two keys because `1.0.0-rc.1` and `1.0.0-rc.2` import an older KDL release under
+another file name. An alias that matches nothing has no effect.
+
+With webpack, use the same keys with a trailing `$` in `resolve.alias`. With esbuild, use the same
+keys in `alias` and `'./empty-code-system.json'` as the value. With Rollup, pass the same keys as
+`entries` to `@rollup/plugin-alias`.
+
+The application then starts without the providers `ihe-xds-class`, `ihe-xds-type` and `kdl`. The
+console reports for each file that the package "has no CodeSystem resources with embedded
+concepts". With `enablePackageDefaults: false` these messages do not appear.
+
+Check the result after every build configuration change and every upgrade of this package. The file
+names belong to the pinned dependency versions; if one changes, its alias stops matching without an
+error. These searches must find nothing in your build output (here `dist`):
+
+```bash
+grep -rl "AM050106" dist                             # a KDL code
+grep -rl "Videodaten mit und ohne Tonspuren" dist    # an IHE XDS class definition
+```
+
+What stays in place:
+
+- The names, versions and descriptions of both packages remain in the bundle, because the package
+  also imports their `package.json`.
+- The HL7 terminology remains in the bundle (about 14 MB of JSON).
+- npm still installs both packages into `node_modules`.
+- `terminologyVitePlugin()` and `fdh-terminology-discover` with automatic discovery add the IHE XDS
+  and KDL files again. Select your packages explicitly instead; see
+  [Terminology packages](/configuration/discovery/).
 
 ## Enable, disable, or override providers
 
@@ -355,7 +450,7 @@ provider fail with HTTP 404. Do not pin with `system-version`: value sets that f
 version themselves, such as the BfArM value sets, ignore it, and the server silently answers
 from its current release. See [Pin a release](/configuration/terminology-server/#pin-a-release).
 
-:::caution[Changed: ATC is now ATC-GM]
+:::caution[Changed in 0.12.0 and 1.0.0-rc.3: ATC is ATC-GM]
 The built-in `atc` provider uses the German ATC-GM published by BfArM
 (`http://fhir.de/CodeSystem/bfarm/atc`, value set `http://fhir.de/ValueSet/bfarm/atc`), no longer
 the WHO ATC (`http://www.whocc.no/atc`). New codings therefore carry the ATC-GM system URI.
@@ -381,7 +476,9 @@ const TerminologyModule = createDefaultTerminologyModule({
 ```
 
 Additional providers do not inherit `serverConfig.fhirBaseUrl`; set their `baseUrl`
-explicitly. For a non-FHIR source, implement a [custom provider](/extending/).
+explicitly. They do use the global `fetchFn` unless they set their own; see
+[which requests use `fetchFn`](#which-requests-use-fetchfn). For a non-FHIR source, implement a
+[custom provider](/extending/).
 
 ## Bundled package presets and fallbacks
 
@@ -429,6 +526,9 @@ const TerminologyModule = createDefaultTerminologyModule({
 });
 ```
 
+`createPackageFallbackProvider()` returns a ready-made provider, which does not use the global
+`fetchFn`; set `fallbackFhirConfig.fetchFn` if the live server needs one.
+
 Because a search may reach the FHIR server, such a provider reports `remoteSearch: true`, and the
 properties panel throttles its searches as it does for server providers, the local snapshot
 included; see [Search throttling](/configuration/terminology-server/#search-throttling).
@@ -456,8 +556,8 @@ const TerminologyModule = createDefaultTerminologyModule({
 });
 ```
 
-Or point the loader at a dedicated FHIR endpoint, custom `fetchFn`, or custom loader
-function:
+Or point the loader at a dedicated FHIR endpoint, custom `fetchFn` (default: the global
+`fetchFn`), or custom loader function:
 
 ```js
 const TerminologyModule = createDefaultTerminologyModule({
@@ -495,6 +595,11 @@ await terminologyProviderLoader?.preload([
   'https://example.org/CodeSystem/local'
 ]);
 ```
+
+`terminologyRegistry.validate(code, providerId)` returns `{ valid, message }`. A code is not valid
+when the provider does not find it or reports it as inactive; `message` says which. Not every server
+or code system reports a status: such a code counts as valid, and `active` in its `lookup` result is
+`undefined`.
 
 ### Read and write `mt:` annotations programmatically
 

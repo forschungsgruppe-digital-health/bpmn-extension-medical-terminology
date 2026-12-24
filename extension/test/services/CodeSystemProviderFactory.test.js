@@ -51,7 +51,7 @@ describe('createStaticProviderFromCodeSystem()', () => {
 
     await expect(provider.validate('OLD')).resolves.toEqual({
       valid: false,
-      message: undefined
+      message: `Code OLD is inactive in ${provider.id}`
     });
     await expect(provider.validate('NEW')).resolves.toEqual({
       valid: true,

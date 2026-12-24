@@ -65,7 +65,7 @@ The repository serves:
 - **Terminology maintainers**, who supply or configure FHIR terminology servers
   and package-backed CodeSystem resources.
 - **Project maintainers**, who review breaking descriptor changes and operate
-  GitHub Packages and GitHub Pages release workflows.
+  the release, registry and GitHub Pages workflows.
 
 Concrete institutional roles, service-level expectations, and regulatory
 classifications are not specified by the repository and require human input.

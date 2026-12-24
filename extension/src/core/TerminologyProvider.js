@@ -57,7 +57,12 @@ export class TerminologyProvider {
   }
 
   /**
-   * Validate whether a code exists and is active.
+   * Validate whether a code exists and is not reported as inactive.
+   *
+   * A code whose status the source does not report counts as valid; its
+   * `lookup` result then has no `active` value. `message` says why a code is
+   * not valid.
+   *
    * @param {string} code
    * @returns {Promise<{ valid: boolean, message?: string }>}
    */
@@ -65,7 +70,9 @@ export class TerminologyProvider {
     const concept = await this.lookup(code);
     return {
       valid: concept !== null && concept.active !== false,
-      message: concept ? undefined : `Code ${code} not found in ${this.id}`
+      message: !concept
+        ? `Code ${code} not found in ${this.id}`
+        : concept.active === false ? `Code ${code} is inactive in ${this.id}` : undefined
     };
   }
 

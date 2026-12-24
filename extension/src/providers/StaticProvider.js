@@ -109,7 +109,9 @@ export class StaticProvider extends TerminologyProvider {
     const concept = this._concepts.find(c => c.code === code) ?? null;
     return {
       valid: concept !== null && concept.active !== false,
-      message: concept ? undefined : `Code ${code} not found in ${this._id}`
+      message: !concept
+        ? `Code ${code} not found in ${this._id}`
+        : concept.active === false ? `Code ${code} is inactive in ${this._id}` : undefined
     };
   }
 

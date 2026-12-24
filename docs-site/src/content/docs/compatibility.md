@@ -8,23 +8,50 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | Area | Current support |
 | --- | --- |
 | Package format | Raw ESM |
-| Application build | Vite, Rollup, webpack, esbuild, or comparable bundler |
-| Node for repository development | Node.js 24 or later |
+| Application build | Vite, esbuild, Rollup (with plugins), or webpack 5 (needs [one extra rule](#bundlers)) |
+| Node for repository development | Node.js 24 |
 | bpmn-js | `>=15` |
 | bpmn-js-properties-panel | `>=5` |
 | @bpmn-io/properties-panel | `>=3` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
 | Package manager | npm (recommended); Yarn 4 works with URL-encoded Simplifier `resolutions` (see below) |
-| Registry | npm (public release candidates; see [version matrix](/version-matrix/)) |
+| Registry | npm for public release candidates (`@rc`); GitHub Packages for the stable `0.x` versions (private, access required) |
 
 ## Installation
 
-Public release candidates are available on npm. Check the [version matrix](/version-matrix/) for
-currently published versions, then install with npm:
+Install the public release candidate from npm. No token or registry configuration is needed:
 
 ```bash
 npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
+
+Keep the `@rc` tag. No stable version is published on npm, and without a tag npm installs
+`0.0.0-stage`, an empty placeholder without any code.
+
+:::caution[Check which version you installed]
+This site describes the current state of the `main` branch. The `rc` tag moves only after a
+maintainer has approved a candidate on npm, so `@rc` can install an older one. Compare the output
+of this command with the [version matrix](/version-matrix/):
+
+```bash
+npm ls @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+```
+
+The version numbers do not follow the release order, which was `1.0.0-rc.1`, `0.10.0`,
+`1.0.0-rc.2`, `0.11.0`, `0.12.0`, `1.0.0-rc.3`. **`1.0.0-rc.1` and `1.0.0-rc.2` are therefore older
+than `0.12.0`** and differ from this documentation:
+
+- They preconfigure the public FHIR server `https://r4.ontoserver.csiro.au/fhir`, so searches are
+  sent there unless you configure another server or turn the server providers off.
+- Their HL7 bundle still contains SNODENT and the ADA tooth codes, which later versions leave out (see
+  [Licensing and terminology rights](/licensing/)). Their KDL is release 2025.0.1, not 2026.0.0.
+- Snowstorm defaults to the branch `MAIN`, and `atc` is the WHO ATC (`http://www.whocc.no/atc`).
+- `showBadges`, `serverSearchDebounceMs`, `serverSearchMinLength` and `codePattern` do not exist.
+
+They do not contain the changes that this documentation marks with "0.12.0 and 1.0.0-rc.3".
+[`CHANGELOG.md`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/extension/CHANGELOG.md)
+lists all changes.
+:::
 
 With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
 `@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass
@@ -33,6 +60,38 @@ Vite setup, see the repository's demo application in
 [`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
 and
 [`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
+
+### Tagged versions that are not on npm
+
+A release tag without a row in the [version matrix](/version-matrix/) can be packed from its source.
+The package has no build step:
+
+```bash
+git clone --depth 1 --branch terminology-v1.0.0-rc.3 https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology.git
+npm pack ./bpmn-extension-medical-terminology/extension
+npm install ./forschungsgruppe-digital-health-bpmn-extension-medical-terminology-1.0.0-rc.3.tgz
+```
+
+### Stable releases from GitHub Packages
+
+The stable `0.x` versions, and copies of the release candidates, are on GitHub Packages. The
+package is private there: you need a GitHub account with read access to it and a personal access
+token with `read:packages`. Without a token npm stops with `E401`. If you have no access, use the npm
+command above. With access, add this to your `.npmrc`:
+
+```ini
+@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+```bash
+npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
+```
+
+The first line sends every install of this scope to GitHub Packages, `@rc` included. Remove it to
+install from npm again.
+
+### Package managers
 
 :::note[Package manager and Simplifier dependencies]
 Use **npm** where possible. With npm, no extra registry configuration is required for the
@@ -55,6 +114,55 @@ contains dots (such as `/3.0.1`). If your host application uses Yarn 4, add URL-
 }
 ```
 :::
+
+## Bundlers
+
+The library ships source ESM, so the application's bundler resolves its imports.
+
+| Bundler | Extra configuration for this package |
+| --- | --- |
+| Vite | None |
+| esbuild | None |
+| Rollup | `@rollup/plugin-node-resolve` with `browser: true`, `@rollup/plugin-commonjs` and `@rollup/plugin-json` |
+| webpack 5 | The `fullySpecified` rule below |
+
+All of them also need their usual handling for the CSS files you import. For webpack that is
+`style-loader` and `css-loader`, for example.
+
+### webpack 5
+
+Without an extra rule the build stops with several errors like this one:
+
+```text
+Module not found: Error: Can't resolve '@bpmn-io/properties-panel/preact/hooks'
+BREAKING CHANGE: The request '@bpmn-io/properties-panel/preact/hooks' failed to resolve only
+because it was resolved as fully specified
+```
+
+This package declares `"type": "module"`. webpack 5 therefore requires complete file names in its
+imports, but `@bpmn-io/properties-panel` exposes its Preact hooks only as a directory. Relax the
+check for this package in `webpack.config.js`:
+
+```js title="webpack.config.js"
+module.exports = {
+  module: {
+    rules: [
+      {
+        test: /\.js$/,
+        include: /node_modules[\\/]@forschungsgruppe-digital-health[\\/]bpmn-extension-medical-terminology[\\/]/,
+        resolve: { fullySpecified: false }
+      },
+      {
+        test: /\.css$/,
+        use: [ 'style-loader', 'css-loader' ]
+      }
+    ]
+  }
+};
+```
+
+If your application's own `package.json` also sets `"type": "module"`, webpack applies the same
+check to your code. Write `bpmn-js/lib/Modeler.js` instead of `bpmn-js/lib/Modeler` there.
 
 ## JavaScript and bpmn-js
 

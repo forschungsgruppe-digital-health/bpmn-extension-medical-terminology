@@ -31,7 +31,7 @@ Generate or refresh the one-file-per-section arc42 documentation under
    checks. Do not modify source code, package manifests, fixtures, or tools.
 
 The repository is a raw-ESM library distribution, not a deployed service:
-describe GitHub Packages (and npm RC staging via `npm-stage.yml`), GitHub Pages
+describe npmjs.com and GitHub Packages (`release-please.yml`), GitHub Pages
 for `docs-site/` and `/demo/`, and optional external
 terminology servers, but do not invent Docker, Kubernetes, databases, or
 application servers. Clinical examples must be synthetic only.
