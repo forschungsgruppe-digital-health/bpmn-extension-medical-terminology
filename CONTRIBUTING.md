@@ -8,7 +8,8 @@ cd bpmn-extension-medical-terminology
 npm install --legacy-peer-deps
 ```
 
-Use Node.js 24 or later.
+Use Node.js 24. It is the version CI tests, and `devEngines` in `package.json`
+names it: `npm install` and `npm ci` stop on any other major version.
 
 ## Layout
 
@@ -73,6 +74,15 @@ Applies to the public demo (`pages.yml`) and PR preview artifacts (`docs-preview
 
 `npm test` fails on a workflow that starts with other permissions or none, on a
 checkout without that setting and on an action that is not pinned.
+
+### Node.js versions
+
+`devEngines` in the root `package.json` lists the Node.js majors to work with,
+one caret range each (`^24.0.0`), with `onFail: error`. The `node-version` matrix
+in `validate.yml` tests exactly these majors, every other `actions/setup-node`
+step and the dev container image use one of them, and `engines.node` is their
+open floor (`>=24`). Change them together: `npm test` fails when they differ
+(`extension/test/tools/node-versions.test.js`).
 
 ### Pinned actions
 
