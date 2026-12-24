@@ -11,12 +11,15 @@ Variables*) decide where a release goes:
 |----------|-------|-----------|
 | `NPM_PUBLISH` | `true` | goes to npmjs.com |
 | | `stage` | waits on npmjs.com until a person approves it with 2FA |
-| `GITHUB_PACKAGES_PUBLISH` | `true` | goes to GitHub Packages |
+| `GH_PACKAGES_PUBLISH` | `true` | goes to GitHub Packages |
 
-Unset or `false` means off; any other value fails the checks. This repository
-uses `stage` and `true`: a person looks at each version before it is public on
-npmjs.com, because a published version can never be replaced. Every release goes
-to both registries, a candidate and a stable version alike.
+Unset or `false` means off; any other value fails the checks. The second name
+starts with `GH_`, because GitHub refuses a variable or secret whose name starts
+with `GITHUB_`.
+
+This repository uses `stage` and `true`: a person looks at each version before it
+is public on npmjs.com, because a published version can never be replaced. Every
+release goes to both registries, a candidate and a stable version alike.
 
 ## 1. Choose the names
 
@@ -104,7 +107,7 @@ because the tag and the release on GitHub exist already.
 2. Open the package on GitHub, then its *Package settings*. Under *Manage Actions
    access*, this repository needs the role *Write*: the job publishes with the
    token of the workflow, not with a personal one.
-3. Set `GITHUB_PACKAGES_PUBLISH` to `true` and merge the next release pull
+3. Set `GH_PACKAGES_PUBLISH` to `true` and merge the next release pull
    request.
 
 The package is private there. You can change that under *Danger Zone*, but a

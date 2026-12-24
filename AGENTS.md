@@ -73,7 +73,7 @@ Repository skills live in [`skills/`](skills/README.md) (symlinked into `.agents
   write `release-as` into `release-please-config.json`. If `npm run versions`
   fails, report which file differs.
 - Never publish by hand or outside `release-please.yml`. Never set the variables
-  `NPM_PUBLISH` or `GITHUB_PACKAGES_PUBLISH`, add `NPM_TOKEN`, or create or change
+  `NPM_PUBLISH` or `GH_PACKAGES_PUBLISH`, add `NPM_TOKEN`, or create or change
   the environments `npm` and `github-packages` without an explicit request
   ([Publishing](docs/publishing.md)).
 - Keep the publish jobs of `release-please.yml` free of repository code, and
