@@ -2,6 +2,7 @@ import { html } from 'htm/preact';
 import { useEffect, useState } from '@bpmn-io/properties-panel/preact/hooks';
 import { ToggleSwitchEntry } from '@bpmn-io/properties-panel';
 import { useService } from 'bpmn-js-properties-panel';
+import { useTranslate } from '../useTranslate.js';
 
 export const SHOW_BADGES_ENTRY_ID = 'medical-terminology-show-badges';
 
@@ -12,7 +13,7 @@ export const SHOW_BADGES_ENTRY_ID = 'medical-terminology-show-badges';
  */
 export function ShowBadgesEntry(props) {
   const { element, id = SHOW_BADGES_ENTRY_ID } = props;
-  const translate = useService('translate');
+  const translate = useTranslate();
   const eventBus = useService('eventBus', false);
   const badgeRenderer = useService('terminologyBadgeRenderer', false);
   const [ , setRefresh ] = useState(0);

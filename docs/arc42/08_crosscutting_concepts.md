@@ -53,7 +53,9 @@ registry.register(new FhirProvider({
 The `id` must not clash with a built-in provider such as `atc`; the registry
 rejects a second provider with the same id. Without a version parameter the
 server expands its current release; the provider stores the release reported
-in the expansion's `used-codesystem` parameter with each concept. Version pins
+in the expansion's `used-codesystem` parameter with each concept. A value set
+may hold several code systems: each concept keeps the code system the server
+reports and never gets the release of another one. Version pins
 (`expandParameters`, `lookupParameters`) are opt-in per provider.
 
 ### Static or package-backed CodeSystem
@@ -112,7 +114,8 @@ The quality gate is one toolchain with multiple entry points:
 terminal / VS Code / git hooks / CI
         │
         ├── npm run check:packages
-        ├── npm run check:versions
+        ├── npm run versions
+        ├── npm run test:tools
         ├── npm run generate:hl7:check
         ├── npm run check:conformance
         │   ├── lint:bpmn, check:roundtrip

@@ -55,8 +55,8 @@ environments.
 **Conventional Commits and Release Please.** Release Please maintains the
 release PR and updates the package, lint plugin, descriptor version, XSD,
 `CITATION.cff`, `codemeta.json`, and coupled root `package-lock.json` entries.
-Publishing is handled independently by `publish.yml` when a GitHub Release is
-published. The rationale for versioning is recorded in
+The same workflow then packs the package once and publishes that file to
+the registries that are turned on ([Publishing](../publishing.md)). The rationale for versioning is recorded in
 [ADR-0001](../adr/0001-versioning-and-release-please.md); bundled defaults are
 recorded in [ADR-0002](../adr/0002-bundled-terminology-defaults.md), and the
 namespace contract in

@@ -1,9 +1,17 @@
+import { formatTemplate } from '../../services/Translate.js';
+
 export function normalizeConcepts(result) {
   const concepts = result?.concepts || result?.items || [];
   return Array.isArray(concepts) ? concepts : [];
 }
 
-export function getSearchResultSummary({ displayedCount, total, offset = 0 } = {}) {
+/**
+ * @param {{ displayedCount?: number, total?: number, offset?: number }} [page]
+ * @param {(template: string, replacements?: Record<string, unknown>) => string} [translate]
+ *   The host's translate service; English without it.
+ * @returns {string}
+ */
+export function getSearchResultSummary({ displayedCount, total, offset = 0 } = {}, translate = formatTemplate) {
   if (!Number.isSafeInteger(displayedCount) || displayedCount <= 0) {
     return '';
   }
@@ -13,14 +21,18 @@ export function getSearchResultSummary({ displayedCount, total, offset = 0 } = {
     && total >= normalizedOffset + displayedCount;
 
   if (!hasReliableTotal) {
-    return `Showing ${displayedCount} results`;
+    return translate('Showing {count} results', { count: displayedCount });
   }
 
   if (normalizedOffset > 0) {
-    return `Showing results ${normalizedOffset + 1}-${normalizedOffset + displayedCount} of ${total}`;
+    return translate('Showing results {from}-{to} of {total}', {
+      from: normalizedOffset + 1,
+      to: normalizedOffset + displayedCount,
+      total
+    });
   }
 
-  return `Showing ${displayedCount} of ${total} results`;
+  return translate('Showing {count} of {total} results', { count: displayedCount, total });
 }
 
 export function getConceptLabel(concept) {

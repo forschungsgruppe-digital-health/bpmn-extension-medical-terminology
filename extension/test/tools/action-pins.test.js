@@ -17,7 +17,7 @@
 //
 // Only the form is checked, offline. That the SHA really is the commit of the
 // release in the comment is checked when the pin is written (see "Pinned
-// actions" in CONTRIBUTING.md) and by Dependabot's updates.
+// actions" in docs/continuous-integration.md) and by Dependabot's updates.
 //
 // Run: npx --workspace extension vitest run test/tools/action-pins.test.js
 import assert from 'node:assert/strict';
@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const GITHUB_DIR = join(root, '.github');
+const DOT_GITHUB = join(root, '.github');
 
 // Workflows and any local composite actions: every YAML file under .github/.
 function yamlFiles(dir) {
@@ -95,13 +95,13 @@ function pinProblem({ ref, comment }) {
   return null;
 }
 
-const files = yamlFiles(GITHUB_DIR);
+const files = yamlFiles(DOT_GITHUB);
 const uses = usesLines(files);
 const where = (u) => `${u.file}:${u.line}`;
 
 test('.github/ has workflows that use actions', () => {
   assert.ok(
-    files.some((f) => relative(GITHUB_DIR, f).startsWith('workflows')),
+    files.some((f) => relative(DOT_GITHUB, f).startsWith('workflows')),
     'no workflow files under .github/workflows/'
   );
   assert.ok(
@@ -125,7 +125,7 @@ test('every action and remote workflow is pinned to a full commit SHA with its v
     .map((u) => ({ u, problem: pinProblem(u) }))
     .filter((x) => x.problem)
     .map(({ u, problem }) => `${where(u)}: ${u.ref}: ${problem}`);
-  assert.deepEqual(unpinned, [], 'see "Pinned actions" in CONTRIBUTING.md for how to look up the SHA of a release');
+  assert.deepEqual(unpinned, [], 'see "Pinned actions" in docs/continuous-integration.md for how to look up the SHA of a release');
 });
 
 test('each action is pinned to the same SHA and version everywhere', () => {

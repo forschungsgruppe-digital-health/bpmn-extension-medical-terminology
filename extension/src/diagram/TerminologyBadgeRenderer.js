@@ -1,6 +1,7 @@
 import { getAnnotations } from '../services/AnnotationHelper.js';
 import { is } from 'bpmn-js/lib/util/ModelUtil.js';
 import { isGeneratedComment } from './generated-comment.js';
+import { createTranslate } from '../services/Translate.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const BADGE_RADIUS = 12;
@@ -33,7 +34,7 @@ export default function TerminologyBadgeRenderer(
   this._eventBus = eventBus;
   this._elementRegistry = elementRegistry;
   this._graphicsFactory = graphicsFactory;
-  this._translate = translate;
+  this._translate = createTranslate(translate);
   this._drawing = false;
 
   const propertiesConfig = injector?.get('terminologyPropertiesConfig', false);

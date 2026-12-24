@@ -48,9 +48,9 @@ const modeler = new BpmnModeler({
 ```
 
 `TerminologyPropertiesPanelModule` renders the group. The terminology module provides
-the searchable registry and automatically enables the annotation badge and generated-comment
-services. Registering only the UI still permits free-text annotations but shows no searchable
-terminology systems.
+the searchable registry, shows the annotation badges, and provides the switch for
+[generated comments](#generated-comments), which is off at first. Registering only the UI still
+permits free-text annotations but shows no searchable terminology systems.
 
 See [Configuration](/configuration/) to replace the default providers or work offline.
 
@@ -226,6 +226,14 @@ modeler.get('eventBus').on(TERMINOLOGY_ERROR_EVENT, ({ element, error, operation
 });
 ```
 
+The same event reports two problems with [generated comments](#generated-comments), without a
+`providerId`:
+
+| `operation` | Meaning |
+| --- | --- |
+| `toggleComments` | The panel switch could not be changed. The diagram and the switch stay as they were. |
+| `refreshComments` | Comments could not be updated after a change. The change itself is kept; the comments are outdated until the next successful update. |
+
 ## Diagram badges and generated comments
 
 The terminology services module renders an `MT` badge on annotated BPMN shapes (such as tasks,
@@ -233,6 +241,8 @@ events, gateways, and data objects) and on generated BPMN comment shapes by defa
 (`showBadges: true`). The badge is a visual indicator, not stored terminology data, and can be
 toggled globally with the **Show MT badges** switch (or initialized with `showBadges: false` in
 `createTerminologyPropertiesPanelModule`).
+
+### Generated comments
 
 The properties panel's **Show terminology as BPMN comments** switch operates independently and
 creates linked standard BPMN text annotations and associations for annotated shapes and
@@ -248,12 +258,188 @@ Comment lines follow annotation creation order, with each annotation's free text
 codings. The comments wrap at 350 diagram units and render all lines; the full clinical data
 remains in the `mt:` extension elements. See the [XML schema](/schema/) for the stored format.
 
+#### Initial state and persistence
+
+The switch is off when a diagram without generated comments is opened. There is no configuration
+option for it, because switching it on changes the diagram: comments are ordinary BPMN elements
+and part of the exported XML and SVG. The state itself is not stored. On import, the switch is on
+if the diagram contains generated comments, and off otherwise.
+
+#### Control from code
+
+```js
+const comments = modeler.get('terminologyCommentVisibility');
+
+comments.isVisible(); // false
+comments.setVisible(true);
+
+modeler.get('eventBus').on('terminology.comments.changed', ({ visible }) => {
+  console.log('Generated comments:', visible);
+});
+```
+
+This needs a bpmn-js modeler; in a viewer, `setVisible()` throws an error. If generating or
+removing comments fails, `setVisible()` throws as well, and the diagram and the switch stay as
+they were. Call it after `importXML()`, because every import sets the switch anew.
+
+The comment switch and the badge switch (`showBadges`) do not depend on each other.
+
+#### Placement and undo
+
+- Comments are placed close to their element, inside the pool if the element is part of a process.
+  Comments of pools and lanes are placed beside the pool.
+- Where there is no room, the extension inserts horizontal space across the diagram. If that does
+  not help either, for example because a comment is higher than its pool, the comment takes the
+  position where it covers the least.
+- Switching on and switching off are one undo step each. A comment that is updated because an
+  annotation changed is part of the undo step of that change.
+- Generated comments are always written from the `mt:` data. Text you type into one, and
+  associations you draw to one, are lost when the comment is updated or switched off. Edit the
+  annotation instead.
+- On the command stack, all of this is the command `terminologyComments.update`. Listeners for
+  `shape.create` or `connection.create` commands do not see generated comments.
+
+#### What switching off restores
+
+Switching off removes the generated comments and the space inserted for them. Without other edits,
+the diagram is exactly as it was before switching on. Your own edits are kept:
+
+- Elements that you moved, resized, added, or deleted stay that way. They move only together with
+  their surroundings, when the inserted space is removed.
+- Where an element you added or changed would run into its neighbours, only as much space is
+  removed as fits. The diagram can stay wider in this case.
+- If you extended a pool past space that was inserted for a longer pool, its new edge moves back by
+  the width of that space, but never behind its old position.
+- Bends of a connection you changed move closer together if they cross the removed space.
+- Text annotations that were not generated by the extension are never removed.
+
+The inserted space is known only as long as the diagram is open. If you save a diagram with
+visible comments and open it again, switching off removes the comments, but not the space. To keep
+the original layout, switch comments off before you save.
+
+## Translating the interface
+
+Every text of the terminology group goes through the bpmn-js service
+`translate(template, replacements)`: labels, placeholders, buttons, tooltips, status hints,
+validation and search errors, [findings](#findings) about terminology servers, and the `aria-label`
+of the `MT` badge. The English text is the key.
+Values that change are `{placeholders}`, which the service fills from `replacements`. The extension
+keeps no language setting of its own.
+
+Without a translation the interface is English. A host translates it by replacing the `translate`
+service, as in the
+[bpmn-js i18n example](https://github.com/bpmn-io/bpmn-js-examples/tree/main/i18n). This example
+translates a few texts into German:
+
+```js
+const german = {
+  'Medical terminology': 'Medizinische Terminologie',
+  '+ Add annotation': '+ Annotation hinzufügen',
+  'Save annotation': 'Annotation speichern',
+  'Enter at least {minLength} characters to search {providerName}.':
+    'Mindestens {minLength} Zeichen eingeben, um in {providerName} zu suchen.'
+};
+
+function translate(template, replacements = {}) {
+  return (german[template] || template).replace(/{([^}]+)}/g, (placeholder, key) =>
+    key in replacements ? replacements[key] : placeholder
+  );
+}
+
+const modeler = new BpmnModeler({
+  container: '#canvas',
+  additionalModules: [
+    // ... the modules from "Integration" above
+    { translate: [ 'value', translate ] }
+  ]
+});
+```
+
+A key that the host does not translate stays English: the function above returns the key itself,
+and if a `translate` service returns no text for a key (`undefined`, or an empty string), the
+extension shows the English text with its placeholders filled. Other texts of the interface are not
+affected.
+
+Not translated through this service:
+
+- Names and display texts from the terminologies: provider names, code system names, and the
+  displays of codes. The language of search results is a server setting
+  ([Result language](/configuration/#result-language)).
+- The text of [generated comments](#generated-comments), which is built from the `mt:` data.
+- Messages for developers in the browser console and in thrown errors.
+
+### Translation keys
+
+The table lists every key with a German translation that can be copied into the dictionary of the
+example above.
+
+| Key | German |
+| --- | --- |
+| `Medical terminology` | Medizinische Terminologie |
+| `Show MT badges` | MT-Badges anzeigen |
+| `Show terminology as BPMN comments` | Terminologie als BPMN-Kommentare anzeigen |
+| `{count} terminology annotation(s)` | {count} Terminologie-Annotation(en) |
+| `No annotations yet.` | Noch keine Annotationen. |
+| `+ Add annotation` | + Annotation hinzufügen |
+| `Edit` | Bearbeiten |
+| `Edit annotation` | Annotation bearbeiten |
+| `Edit annotation {id}` | Annotation {id} bearbeiten |
+| `Remove` | Entfernen |
+| `ID` | ID |
+| `Free text` | Freitext |
+| `Description in natural language...` | Beschreibung in natürlicher Sprache ... |
+| `Coding (optional)` | Kodierung (optional) |
+| `Terminology` | Terminologie |
+| `– select –` | – auswählen – |
+| `Terminology servers (API)` | Terminologieserver (API) |
+| `Installed terminology packages` | Installierte Terminologiepakete |
+| `No terminology systems are available right now.` | Derzeit sind keine Terminologiesysteme verfügbar. |
+| `Selected codings` | Ausgewählte Kodierungen |
+| `Remove coding` | Kodierung entfernen |
+| `Version unavailable` | Version nicht verfügbar |
+| `Version unavailable: "{system} {version}" is not installed.` | Version nicht verfügbar: „{system} {version}“ ist nicht installiert. |
+| `Search` | Suche |
+| `Search (searching...)` | Suche (läuft ...) |
+| `Enter term` | Suchbegriff eingeben |
+| `Showing {count} results` | {count} Ergebnisse angezeigt |
+| `Showing {count} of {total} results` | {count} von {total} Ergebnissen angezeigt |
+| `Showing results {from}-{to} of {total}` | Ergebnisse {from}–{to} von {total} angezeigt |
+| `No matching terminology concepts found.` | Keine passenden Konzepte gefunden. |
+| `Enter at least {minLength} characters to search {providerName}.` | Mindestens {minLength} Zeichen eingeben, um in {providerName} zu suchen. |
+| `The server found matches, but {providerName} hides every code on the first page of results. Add more words to narrow the search.` | Der Server hat Treffer gefunden, aber {providerName} blendet alle Codes der ersten Ergebnisseite aus. Weitere Wörter eingeben, um die Suche einzugrenzen. |
+| `Select search results to add codings to this annotation.` | Suchergebnisse auswählen, um dieser Annotation Kodierungen hinzuzufügen. |
+| `Press Tab or Enter to add an annotation (multiple entries allowed).` | Tab oder Enter drücken, um eine Annotation hinzuzufügen (mehrere Einträge möglich). |
+| `To submit, press Tab in the empty search field.` | Zum Speichern im leeren Suchfeld Tab drücken. |
+| `Save annotation` | Annotation speichern |
+| `Save changes` | Änderungen speichern |
+| `Cancel` | Abbrechen |
+| `ID may only contain letters, numbers, dots, underscores, and hyphens.` | Die ID darf nur Buchstaben, Ziffern, Punkte, Unterstriche und Bindestriche enthalten. |
+| `ID must be unique across the diagram.` | Die ID muss im gesamten Diagramm eindeutig sein. |
+| `Please provide free text or at least one coding before saving.` | Vor dem Speichern bitte Freitext oder mindestens eine Kodierung angeben. |
+| `Please select a coding from the search results or provide free text before saving.` | Vor dem Speichern bitte eine Kodierung aus den Suchergebnissen auswählen oder Freitext angeben. |
+| `A terminology code with the same system and code is already used on this element.` | An diesem Element wird bereits ein Code mit demselben System und Code verwendet. |
+| `This annotation no longer exists. Cancel and reopen the form.` | Diese Annotation existiert nicht mehr. Abbrechen und das Formular erneut öffnen. |
+| `Please select a terminology first.` | Bitte zuerst eine Terminologie auswählen. |
+| `No terminology registry configured (demo without live provider).` | Keine Terminologie-Registry konfiguriert (Demo ohne Live-Provider). |
+| `The selected terminology` | Die ausgewählte Terminologie |
+| `{providerName} denied access. Check the server credentials and permissions.` | {providerName} hat den Zugriff verweigert. Zugangsdaten und Berechtigungen des Servers prüfen. |
+| `{providerName} could not answer this request (HTTP {status}). The configured value set or version may not exist on this server.` | {providerName} konnte diese Anfrage nicht beantworten (HTTP {status}). Das konfigurierte Value Set oder die Version ist auf diesem Server möglicherweise nicht vorhanden. |
+| `{providerName} is currently unavailable (HTTP {status}). Please try again later.` | {providerName} ist derzeit nicht verfügbar (HTTP {status}). Bitte später erneut versuchen. |
+| `{providerName} returned invalid terminology data. Check the server compatibility and try again.` | {providerName} hat ungültige Terminologiedaten geliefert. Kompatibilität des Servers prüfen und erneut versuchen. |
+| `{providerName} redirected the search request. Use a redirect-free endpoint or a host-owned same-origin endpoint.` | {providerName} hat die Suchanfrage umgeleitet. Einen Endpunkt ohne Umleitung oder einen eigenen Endpunkt mit gleichem Ursprung verwenden. |
+| `{providerName} did not respond in time. Please try again.` | {providerName} hat nicht rechtzeitig geantwortet. Bitte erneut versuchen. |
+| `{providerName} could not be reached. Check your network connection and server URL.` | {providerName} ist nicht erreichbar. Netzwerkverbindung und Server-URL prüfen. |
+| `Terminology server {host} could not be reached. Check your network connection and the server URL.` | Terminologieserver {host} ist nicht erreichbar. Netzwerkverbindung und Server-URL prüfen. |
+| `Terminology server {host} did not respond in time. Try again later.` | Terminologieserver {host} hat nicht rechtzeitig geantwortet. Später erneut versuchen. |
+| `Terminology server {host} is currently unavailable. Try again later.` | Terminologieserver {host} ist derzeit nicht verfügbar. Später erneut versuchen. |
+| `Terminology server {host} denied access. Check the server credentials and permissions.` | Terminologieserver {host} hat den Zugriff verweigert. Zugangsdaten und Berechtigungen des Servers prüfen. |
+| `Terminology server {host} redirected the request. Configure a redirect-free endpoint.` | Terminologieserver {host} hat die Anfrage umgeleitet. Einen Endpunkt ohne Umleitung konfigurieren. |
+| `Terminology server {host} returned invalid terminology data. Check the server compatibility.` | Terminologieserver {host} hat ungültige Terminologiedaten geliefert. Kompatibilität des Servers prüfen. |
+| `Dismiss` | Ausblenden |
+
 ## Known limitations
 
 - The list requests at most 15 search results and has no paging control.
-- The group title, panel toggle switches (**Show MT badges** and **Show terminology as BPMN
-  comments**), badge `aria-label`, and validation/error messages use the host translation
-  service; form field labels and action buttons are currently English.
 - Diagram `MT` badges are drawn on annotated shapes and generated comments, not directly on
   connections such as `SequenceFlow`.
 

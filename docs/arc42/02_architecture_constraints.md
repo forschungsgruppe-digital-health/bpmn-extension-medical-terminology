@@ -46,10 +46,10 @@ these minimum versions.
 | Constraint | Evidence |
 |---|---|
 | The package name is `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | `extension/package.json`; enforced by `tools/check-package-conventions.mjs` |
-| Publication targets GitHub Packages at `https://npm.pkg.github.com` | `extension/package.json` `publishConfig`; `.github/workflows/publish.yml` |
+| Publication targets npmjs.com (staged, approved by a maintainer) and GitHub Packages, chosen by the repository variables `NPM_PUBLISH` and `GH_PACKAGES_PUBLISH` | `docs/publishing.md`; `.github/workflows/release-please.yml` |
 | Release Please tracks the `extension` workspace and updates the extension, lint plugin, descriptor version, XSD, `CITATION.cff`, `codemeta.json`, and `package-lock.json` | `release-please-config.json`; `.release-please-manifest.json` |
-| Publishing is decoupled from release creation and is triggered by a published GitHub Release | `.github/workflows/publish.yml`; `.github/workflows/release-please.yml` |
-| Changes land through pull requests into `dev`; releases are promoted through `main` | `AGENTS.md`; `CONTRIBUTING.md` |
+| Only `release-please.yml` publishes: it packs once, and the jobs that publish run no code of the repository | `.github/workflows/release-please.yml`; `tools/test/release-workflow.test.mjs` |
+| Changes land through squash-merged pull requests into `dev`; releases are promoted through `main` | `CONTRIBUTING.md`; `docs/releasing.md` |
 | Only synthetic clinical data may be committed | `AGENTS.md` |
 
 ## 2.3 Quality-gate constraints
@@ -66,10 +66,11 @@ The deterministic gate is the authority, not an agent's interpretation:
 | BPMN core XSD | `npm run check:xsd` | Informational by default because the standard XSD permits foreign extension content |
 | Generated defaults drift | `npm run docs:defaults:check` | Blocking check that generated defaults documentation matches code |
 | Demo build gates | `npm run check:demo-gates` | Blocking check that workflows, actions, scripts, and committed env files set no gated demo variable |
-| Version consistency | `npm run check:versions` | Blocking check across coupled release artifacts and lockfile |
+| Version consistency | `npm run versions` | Blocking check across coupled release artifacts and lockfile |
+| Release tools and workflows | `npm run test:tools` | Blocking tests of the release workflow, the gate contract and the release tools |
 | Bundled HL7 data drift | `npm run generate:hl7:check` | Blocking check that generated HL7 CodeSystems match `hl7.terminology.r4` |
 | Package conventions | `npm run check:packages` | Blocking publishability checks for `extension/` |
-| Aggregate verification | `npm run verify` | Package, version, HL7 data, conformance checks, and Vitest |
+| Aggregate verification | `npm run validate` (`npm run verify`) | Package, version, release tools, HL7 data, conformance checks, and Vitest |
 
 The same scripts are used from the terminal, git hooks, VS Code tasks, and
 GitHub Actions where applicable.

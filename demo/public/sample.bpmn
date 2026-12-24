@@ -89,8 +89,10 @@
     <bpmn2:task id="Task_Chemo" name="Systemic Chemotherapy">
       <bpmn2:extensionElements>
         <mt:annotations>
-          <mt:annotation id="mt-ann-5" text="Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV">
+          <mt:annotation id="mt-ann-5" text="Doublet chemotherapy for inoperable lung cancer Stage III-IV">
             <mt:coding system="http://snomed.info/sct" version="http://snomed.info/sct/11000274103/version/20260815" code="367336001" display="Chemotherapy" />
+          </mt:annotation>
+          <mt:annotation id="mt-ann-9" text="Cisplatin as active substance of the doublet chemotherapy">
             <mt:coding system="http://fhir.de/CodeSystem/bfarm/atc" version="2026" code="L01XA01" display="Cisplatin" />
           </mt:annotation>
         </mt:annotations>

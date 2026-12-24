@@ -4,7 +4,8 @@ import {
   ANNOTATION_SEARCH_ENTRY_ID,
   MEDICAL_TERMINOLOGY_ENTRY_ID
 } from './error-contract.js';
-import { describeServerProblem, translateOrFallback } from './search-errors.js';
+import { createTranslate } from '../services/Translate.js';
+import { describeServerProblem } from './search-errors.js';
 
 /** Source name of all findings of this extension. */
 export const TERMINOLOGY_FINDINGS_SOURCE = 'medical-terminology';
@@ -35,7 +36,8 @@ let instances = 0;
  */
 export default function TerminologyDiagnostics(bpmPlusDiagnostics, translate, eventBus, injector) {
   this._diagnostics = bpmPlusDiagnostics;
-  this._translate = translate;
+  // A finding without a message is invalid, so a text must never get lost.
+  this._translate = createTranslate(translate);
   this._owner = `${++instances}-${Math.random().toString(36).slice(2, 8)}`;
 
   const registry = injector.get('terminologyRegistry', false);
@@ -134,7 +136,7 @@ TerminologyDiagnostics.prototype.reportSearchFailure = function(error, providerI
         checkedAt: Date.now(),
         providerIds: [ ...new Set([ ...(known?.providerIds || []), providerId ]) ],
         action: {
-          label: translateOrFallback(this._translate, 'Dismiss'),
+          label: this._translate('Dismiss'),
 
           // Writes to the store itself. In a shared store the finding outlives
           // this diagram, whose service accepts nothing after its end.

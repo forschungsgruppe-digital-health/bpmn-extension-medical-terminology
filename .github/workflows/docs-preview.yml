@@ -6,10 +6,15 @@ name: docs-preview
 # GitHub Pages serves one site per repository and its environment accepts
 # deployments from the default branch only, so a branch cannot be previewed at
 # a URL without replacing the live site. Reviewing the artifact costs one
-# download and touches nothing:
+# download and touches nothing. The site is built for the path it has on GitHub
+# Pages, so it must be served below /bpmn-extension-medical-terminology/:
 #
-#   gh run download <run-id> --name site-preview --dir preview
+#   gh run download <run-id> --name site-preview --dir preview/bpmn-extension-medical-terminology
 #   npx serve preview          (or any static server)
+#
+# then open http://localhost:3000/bpmn-extension-medical-terminology/. The demo of
+# the pull request is below demo/ there (with the slash at the end); the demo link
+# on the start page leads to the published demo.
 
 on:
   pull_request:
@@ -52,7 +57,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       # Runs here as well as in validate.yml: this workflow uploads its artifact
@@ -118,7 +123,19 @@ jobs:
             echo "- Files: $(find _site -type f | wc -l)"
             echo "- Size: $(du -sh _site | cut -f1)"
             echo ""
-            echo 'Download it with `gh run download ${{ github.run_id }} --name site-preview --dir preview`, then serve the `preview` directory.'
+            echo 'To look at it, run:'
+            echo ""
+            echo '```bash'
+            echo 'gh run download ${{ github.run_id }} --name site-preview --dir preview/bpmn-extension-medical-terminology'
+            echo 'npx serve preview'
+            echo '```'
+            echo ""
+            echo 'Then open:'
+            echo ""
+            echo '- Documentation: <http://localhost:3000/bpmn-extension-medical-terminology/>'
+            echo '- Demo of this build: <http://localhost:3000/bpmn-extension-medical-terminology/demo/> (the demo link on the start page leads to the published demo)'
+            echo ""
+            echo 'The site only works below this path.'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check internal links

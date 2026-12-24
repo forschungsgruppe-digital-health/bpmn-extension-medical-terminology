@@ -361,7 +361,7 @@ describe('FhirTerminologyAdapter', () => {
       expect(result.items[0].version).toBe('http://snomed.info/sct/11000274103/version/20260815');
     });
 
-    it('falls back to another system release when its own is not reported', async () => {
+    it('stores no version when only the release of another code system is reported', async () => {
       const mockFetch = createMockFetch({
         expansion: {
           parameter: [
@@ -379,7 +379,7 @@ describe('FhirTerminologyAdapter', () => {
 
       const result = await adapter.search({ term: 'discharge', limit: 10, offset: 0 });
 
-      expect(result.items[0].version).toBe('2.81');
+      expect(result.items[0].version).toBeUndefined();
     });
 
     it('stores no version when used-codesystem names its own system without a release', async () => {
@@ -449,6 +449,100 @@ describe('FhirTerminologyAdapter', () => {
       expect(result.items[0].version).toBe('2026');
     });
 
+    describe('value set with several code systems', () => {
+      const OTHER_URI = 'http://example.test/CodeSystem/other';
+      const VALUE_SET_URI = 'http://example.test/fhir/mixed';
+
+      async function searchMixed(contains, parameter, valueSetUri = VALUE_SET_URI) {
+        const adapter = new FhirTerminologyAdapter({
+          baseUrl: BASE_URL,
+          systemUri: SYSTEM_URI,
+          valueSetUri,
+          fetchFn: createMockFetch({ expansion: { parameter, contains } })
+        });
+        const { items } = await adapter.search({ term: 'synthetic', limit: 10, offset: 0 });
+
+        return items.map(({ code, system, version }) => ({ code, system, version }));
+      }
+
+      it('gives each hit the release of its own code system only', async () => {
+        await expect(searchMixed([
+          { code: 'OWN', system: SYSTEM_URI },
+          { code: 'OTHER', system: OTHER_URI },
+          { code: 'UNNAMED', system: 'http://example.test/CodeSystem/unnamed' },
+          { code: 'STATED', system: OTHER_URI, version: '1.0' }
+        ], [
+          { name: 'version', valueUri: `${OTHER_URI}|9.9` },
+          { name: 'used-codesystem', valueUri: `${OTHER_URI}|9.9` },
+          { name: 'used-codesystem', valueUri: `${SYSTEM_URI}|2026` }
+        ])).resolves.toEqual([
+          { code: 'OWN', system: SYSTEM_URI, version: '2026' },
+          { code: 'OTHER', system: OTHER_URI, version: '9.9' },
+          { code: 'UNNAMED', system: 'http://example.test/CodeSystem/unnamed', version: undefined },
+          { code: 'STATED', system: OTHER_URI, version: '1.0' }
+        ]);
+      });
+
+      it('finds the release in version parameters that name the code system', async () => {
+        await expect(searchMixed([
+          { code: 'OWN', system: SYSTEM_URI },
+          { code: 'OTHER', system: OTHER_URI }
+        ], [
+          { name: 'version', valueUri: `${OTHER_URI}|9.9` },
+          { name: 'version', valueUri: `${SYSTEM_URI}|2026` }
+        ])).resolves.toEqual([
+          { code: 'OWN', system: SYSTEM_URI, version: '2026' },
+          { code: 'OTHER', system: OTHER_URI, version: '9.9' }
+        ]);
+      });
+
+      it.each(['used-codesystem', 'version', 'system-version'])(
+        'reads %s only for the code system it names', async name => {
+          const contains = [{ code: 'OWN', system: SYSTEM_URI }, { code: 'NONE' }];
+          const versions = async valueUri =>
+            (await searchMixed(contains, [{ name, valueUri }])).map(({ version }) => version);
+
+          expect(await versions(`${OTHER_URI}|9.9`)).toEqual([undefined, undefined]);
+          expect(await versions(`${SYSTEM_URI}|2026`)).toEqual(['2026', '2026']);
+        }
+      );
+
+      it('prefers the release the server used over the requested one', async () => {
+        await expect(searchMixed([{ code: 'OWN', system: SYSTEM_URI }], [
+          { name: 'version', valueUri: `${SYSTEM_URI}|2025` },
+          { name: 'used-codesystem', valueUri: `${SYSTEM_URI}|2026` }
+        ])).resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: '2026' }]);
+      });
+
+      it('applies a version without a code system to its own code system only', async () => {
+        await expect(searchMixed([
+          { code: 'OWN', system: SYSTEM_URI },
+          { code: 'OTHER', system: OTHER_URI }
+        ], [{ name: 'version', valueString: '2026' }])).resolves.toEqual([
+          { code: 'OWN', system: SYSTEM_URI, version: '2026' },
+          { code: 'OTHER', system: OTHER_URI, version: undefined }
+        ]);
+      });
+
+      it.each([
+        ['no system', undefined],
+        ['an empty system', ''],
+        ['the requested value set', VALUE_SET_URI],
+        ['a ValueSet URI', 'http://example.test/ValueSet/part'],
+        ['an implicit value set', `${OTHER_URI}?fhir_vs`]
+      ])('uses its own code system when the server sends %s', async (_label, system) => {
+        await expect(searchMixed(
+          [{ code: 'OWN', system }],
+          [{ name: 'used-codesystem', valueUri: `${SYSTEM_URI}|2026` }]
+        )).resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: '2026' }]);
+      });
+
+      it('recognises the requested value set when only the request names its version', async () => {
+        await expect(searchMixed([{ code: 'OWN', system: VALUE_SET_URI }], [], `${VALUE_SET_URI}|1.0`))
+          .resolves.toEqual([{ code: 'OWN', system: SYSTEM_URI, version: undefined }]);
+      });
+    });
+
     it('should strip trailing slash from baseUrl', async () => {
       const mockFetch = createMockFetch({ expansion: { contains: [] } });
       const adapter = new FhirTerminologyAdapter({
@@ -493,7 +587,7 @@ describe('FhirTerminologyAdapter', () => {
       });
 
       try {
-        const mockFetch = createMockFetch({ expansion: { contains: [] } });
+        const mockFetch = createMockFetch({ resourceType: 'Parameters', expansion: { contains: [] } });
         const adapter = new FhirTerminologyAdapter({
           baseUrl: '/api/terminology/',
           systemUri: SYSTEM_URI,
@@ -594,7 +688,7 @@ describe('FhirTerminologyAdapter', () => {
       });
 
       try {
-        const mockFetch = createMockFetch({ expansion: { contains: [] } });
+        const mockFetch = createMockFetch({ resourceType: 'Parameters', expansion: { contains: [] } });
         const adapter = new FhirTerminologyAdapter({
           baseUrl: '//tx.example/fhir',
           systemUri: SYSTEM_URI,
@@ -645,10 +739,15 @@ describe('FhirTerminologyAdapter', () => {
   describe('lookup()', () => {
     it('should call CodeSystem/$lookup and return concept', async () => {
       const mockFetch = createMockFetch({
+        resourceType: 'Parameters',
         parameter: [
           { name: 'display', valueString: 'Bösartige Neubildung des Bronchus' },
           { name: 'name', valueString: 'ICD-10-GM' },
-          { name: 'version', valueString: '2024' }
+          { name: 'version', valueString: '2024' },
+          {
+            name: 'property',
+            part: [{ name: 'code', valueCode: 'inactive' }, { name: 'value', valueBoolean: false }]
+          }
         ]
       });
 
@@ -676,6 +775,7 @@ describe('FhirTerminologyAdapter', () => {
 
     it('should use name as fallback if display not present', async () => {
       const mockFetch = createMockFetch({
+        resourceType: 'Parameters',
         parameter: [
           { name: 'name', valueString: 'ICD-10-GM Code' }
         ]
@@ -692,7 +792,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('should append configured lookup parameters', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
 
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
@@ -710,7 +810,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('requests the display language with the param strategy', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
 
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
@@ -728,7 +828,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('lets an explicit lookup parameter override the display language', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
 
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
@@ -746,7 +846,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('sends the display language as Accept-Language with the header strategy', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
 
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
@@ -761,6 +861,107 @@ describe('FhirTerminologyAdapter', () => {
       const calledUrl = new URL(mockFetch.mock.calls[0][0]);
       expect(calledUrl.searchParams.has('displayLanguage')).toBe(false);
       expect(mockFetch.mock.calls[0][1].headers['Accept-Language']).toBe('de');
+    });
+
+    describe('activity status', () => {
+      const lookup = (body, lookupParameters) => {
+        const fetchFn = createMockFetch(body);
+        const adapter = new FhirTerminologyAdapter({
+          baseUrl: BASE_URL,
+          systemUri: SYSTEM_URI,
+          lookupParameters,
+          fetchFn
+        });
+
+        return { fetchFn, concept: adapter.lookup('X1') };
+      };
+      const property = (code, value) => ({
+        name: 'property',
+        part: [{ name: 'code', ...code }, { name: 'value', ...value }]
+      });
+      const status = property({ valueCode: 'STATUS' }, { valueString: 'true' });
+
+      it.each([
+        ['a boolean property', property({ valueCode: 'inactive' }, { valueBoolean: true }), false],
+        ['a string property', property({ valueString: 'inactive' }, { valueString: 'true' }), false],
+        ['a code property', property({ valueCode: 'inactive' }, { valueCode: 'true' }), false],
+        ['a top-level parameter', { name: 'inactive', valueBoolean: true }, false],
+        ['a false boolean property', property({ valueCode: 'inactive' }, { valueBoolean: false }), true],
+        ['a false string property', property({ valueCode: 'inactive' }, { valueString: 'false' }), true],
+        ['a false top-level parameter', { name: 'inactive', valueBoolean: false }, true]
+      ])('reads inactive from %s', async (_label, parameter, active) => {
+        const { concept } = lookup({ resourceType: 'Parameters', parameter: [status, parameter] });
+
+        await expect(concept).resolves.toMatchObject({ code: 'X1', active });
+      });
+
+      it.each([
+        ['nothing', []],
+        ['other properties only', [status]],
+        ['an unusable value', [property({ valueCode: 'inactive' }, { valueString: 'unknown' })]],
+        ['a property without parts', [{ name: 'property' }]],
+        ['the code in another parameter', [{ ...property({ valueCode: 'inactive' }, { valueBoolean: true }), name: 'designation' }]]
+      ])('leaves active undefined when the server sends %s', async (_label, parameter) => {
+        const { concept } = lookup({ resourceType: 'Parameters', parameter });
+
+        expect((await concept).active).toBeUndefined();
+      });
+
+      it('lets a report of inactive win over a contradicting one', async () => {
+        const { concept } = lookup({
+          resourceType: 'Parameters',
+          parameter: [
+            { name: 'inactive', valueBoolean: false },
+            property({ valueCode: 'inactive' }, { valueBoolean: true })
+          ]
+        });
+
+        await expect(concept).resolves.toMatchObject({ active: false });
+      });
+
+      it.each([
+        ['by default', undefined, ['inactive', 'version']],
+        ['next to a configured property', { property: 'STATUS' }, ['STATUS', 'inactive', 'version']],
+        ['only once', { property: 'inactive' }, ['inactive', 'version']]
+      ])('requests the inactive and version properties %s', async (_label, lookupParameters, expected) => {
+        const { fetchFn, concept } = lookup({ resourceType: 'Parameters' }, lookupParameters);
+        await concept;
+
+        expect(new URL(fetchFn.mock.calls[0][0]).searchParams.getAll('property')).toEqual(expected);
+      });
+
+      it('keeps the release of a server that returns only requested properties', async () => {
+        const adapter = new FhirTerminologyAdapter({
+          baseUrl: BASE_URL,
+          systemUri: SYSTEM_URI,
+          fetchFn: async url => {
+            const requested = new URL(url).searchParams.getAll('property');
+            const all = requested.length === 0;
+
+            return {
+              ok: true,
+              status: 200,
+              json: async () => ({
+                resourceType: 'Parameters',
+                parameter: all || requested.includes('version')
+                  ? [{ name: 'version', valueString: '2026' }]
+                  : []
+              })
+            };
+          }
+        });
+
+        await expect(adapter.lookup('X1')).resolves.toMatchObject({ version: '2026' });
+      });
+
+      it.each([
+        [{ resourceType: 'OperationOutcome', issue: [] }],
+        [{ parameter: [{ name: 'display', valueString: 'Synthetic' }] }],
+        [{ resourceType: 'Parameters', parameter: 'invalid' }],
+        [null]
+      ])('rejects %j with a data error although the status is 200', async body => {
+        await expect(lookup(body).concept).rejects.toMatchObject({ kind: 'data' });
+      });
     });
 
     it('should return null only when the code is not found', async () => {
@@ -795,7 +996,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('should set Accept: application/fhir+json header', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
         systemUri: SYSTEM_URI,
@@ -810,7 +1011,7 @@ describe('FhirTerminologyAdapter', () => {
 
   describe('authentication', () => {
     it('should add Bearer auth header', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
         systemUri: SYSTEM_URI,
@@ -823,7 +1024,7 @@ describe('FhirTerminologyAdapter', () => {
     });
 
     it('should add Basic auth header', async () => {
-      const mockFetch = createMockFetch({ parameter: [] });
+      const mockFetch = createMockFetch({ resourceType: 'Parameters', parameter: [] });
       const adapter = new FhirTerminologyAdapter({
         baseUrl: BASE_URL,
         systemUri: SYSTEM_URI,

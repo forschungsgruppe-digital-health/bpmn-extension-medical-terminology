@@ -145,10 +145,10 @@ if (snomedExpandList) {
   lines.push('disabled, because `MAIN` holds the International Edition.');
   lines.push('');
 }
-lines.push(':::caution[Breaking change: Snowstorm needs a branch]');
-lines.push('Earlier releases defaulted to `branch: \'MAIN\'`. A `transport: \'snowstorm\'` configuration without');
-lines.push('`snomedConfig.branch` now leaves SNOMED CT disabled; add the branch of the edition your licence');
-lines.push('covers, for example `\'MAIN/SNOMEDCT-DE\'`.');
+lines.push(':::caution[Breaking change in 0.12.0 and 1.0.0-rc.3: Snowstorm needs a branch]');
+lines.push('Older versions, including 1.0.0-rc.1 and 1.0.0-rc.2, defaulted to `branch: \'MAIN\'`. Since then a');
+lines.push('`transport: \'snowstorm\'` configuration without `snomedConfig.branch` leaves SNOMED CT disabled; add');
+lines.push('the branch of the edition your licence covers, for example `\'MAIN/SNOMEDCT-DE\'`.');
 lines.push(':::');
 lines.push('');
 lines.push('## FHIR-backed code systems');
@@ -185,13 +185,14 @@ for (const entry of filteredEntries) {
   lines.push(`\`fhirProviderOverrides: [{ id: '${entry.id}', codePattern: null }]\` to show every code the value set`);
   lines.push('expands.');
   if (entry.id === 'loinc') {
-    lines.push('This default is new: earlier releases also offered LOINC Parts and Answers.');
+    lines.push('This filter is new in 0.12.0 and 1.0.0-rc.3; older versions, including 1.0.0-rc.1 and 1.0.0-rc.2,');
+    lines.push('also offered LOINC Parts and Answers.');
   }
   lines.push('');
 }
 const atcEntry = (configuredConfig.fhirProviders || []).find(entry => entry.id === 'atc');
 if (atcEntry) {
-  lines.push(':::caution[Breaking change: ATC is ATC-GM]');
+  lines.push(':::caution[Breaking change in 0.12.0 and 1.0.0-rc.3: ATC is ATC-GM]');
   lines.push(`The \`atc\` provider uses the BfArM ATC-GM, \`${atcEntry.systemUri}\` with the value set`);
   lines.push(`\`${atcEntry.valueSetUri}\`, instead of the WHO ATC (\`http://www.whocc.no/atc\`). New codings`);
   lines.push('carry the ATC-GM system URI; existing codings with the WHO ATC system URI remain valid data.');
@@ -256,7 +257,8 @@ lines.push('');
 lines.push('`serverSearchDebounceMs` and `serverSearchMinLength` apply only to providers that query a');
 lines.push('terminology server (`sourceType: \'api\'` or `remoteSearch: true`); see');
 lines.push('[Search throttling](/configuration/terminology-server/#search-throttling).');
-lines.push('Both defaults are new: earlier releases searched from the first character on every keystroke.');
+lines.push('Both options are new in 0.12.0 and 1.0.0-rc.3; older versions, including 1.0.0-rc.1 and 1.0.0-rc.2,');
+lines.push('searched from the first character on every keystroke.');
 lines.push('`serverSearchMinLength: 1` and `serverSearchDebounceMs: 0` restore that behaviour.');
 lines.push('');
 lines.push('Default `targetTypes`:');

@@ -9,33 +9,35 @@
 
 /**
  * Failures that concern a terminology server as a whole. `warning`: may pass by
- * itself. `error`: needs a change of the configuration.
+ * itself. `error`: needs a change of the configuration. The texts stand in the
+ * calls of `translate`, so that the list of translation keys is complete.
  */
 const SERVER_PROBLEMS = Object.freeze({
-  network: [ 'warning', 'Terminology server {host} could not be reached. Check your network connection and the server URL.' ],
-  timeout: [ 'warning', 'Terminology server {host} did not respond in time. Try again later.' ],
-  server: [ 'warning', 'Terminology server {host} is currently unavailable. Try again later.' ],
-  authorization: [ 'error', 'Terminology server {host} denied access. Check the server credentials and permissions.' ],
-  redirect: [ 'error', 'Terminology server {host} redirected the request. Configure a redirect-free endpoint.' ],
-  data: [ 'error', 'Terminology server {host} returned invalid terminology data. Check the server compatibility.' ]
+  network: [ 'warning', (translate, host) => translate(
+    'Terminology server {host} could not be reached. Check your network connection and the server URL.',
+    { host }
+  ) ],
+  timeout: [ 'warning', (translate, host) => translate(
+    'Terminology server {host} did not respond in time. Try again later.',
+    { host }
+  ) ],
+  server: [ 'warning', (translate, host) => translate(
+    'Terminology server {host} is currently unavailable. Try again later.',
+    { host }
+  ) ],
+  authorization: [ 'error', (translate, host) => translate(
+    'Terminology server {host} denied access. Check the server credentials and permissions.',
+    { host }
+  ) ],
+  redirect: [ 'error', (translate, host) => translate(
+    'Terminology server {host} redirected the request. Configure a redirect-free endpoint.',
+    { host }
+  ) ],
+  data: [ 'error', (translate, host) => translate(
+    'Terminology server {host} returned invalid terminology data. Check the server compatibility.',
+    { host }
+  ) ]
 });
-
-/**
- * Translate a text of a finding. A finding without a message is invalid, and a
- * host catalogue can answer an unknown text with nothing.
- *
- * @param {(text: string, replacements?: object) => string} translate
- * @param {string} text
- * @param {Record<string, string>} [replacements]
- * @returns {string}
- */
-export function translateOrFallback(translate, text, replacements = {}) {
-  const translated = translate(text, replacements);
-
-  return typeof translated === 'string' && translated.trim()
-    ? translated
-    : text.replace(/{([^}]+)}/g, (placeholder, name) => replacements[name] ?? placeholder);
-}
 
 /**
  * Describe a failed search for the search field.
@@ -46,7 +48,7 @@ export function translateOrFallback(translate, text, replacements = {}) {
  * @returns {string}
  */
 export function getSearchErrorMessage(error, provider, translate) {
-  const providerName = provider?.displayName || 'The selected terminology';
+  const providerName = provider?.displayName || translate('The selected terminology');
 
   if (error?.kind === 'authorization') {
     return translate(
@@ -120,12 +122,12 @@ export function describeServerProblem(error, translate) {
     return null;
   }
 
-  const [ severity, message ] = problem;
+  const [ severity, describe ] = problem;
 
   return {
     host,
     severity,
-    message: translateOrFallback(translate, message, { host }),
+    message: describe(translate, host),
     ...(error.status ? { detail: `HTTP ${error.status}` } : {})
   };
 }

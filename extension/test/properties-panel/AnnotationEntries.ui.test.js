@@ -8,6 +8,9 @@ import { BpmnModdle } from 'bpmn-moddle';
 import { createAnnotationCommandStack } from '../helpers/annotation-command-stack.js';
 import { setup as setupDiagnostics } from '../helpers/terminology-diagnostics.js';
 import { TerminologyRequestError } from '../../src/core/TerminologyRequestError.js';
+import { TerminologyRegistry } from '../../src/core/TerminologyRegistry.js';
+import { FhirProvider } from '../../src/providers/FhirProvider.js';
+import { StaticProvider } from '../../src/providers/StaticProvider.js';
 
 const serviceState = vi.hoisted(() => ({
   current: {}
@@ -228,6 +231,32 @@ describe('terminology properties panel UI', () => {
     fireEvent.click(screen.getByRole('checkbox'));
 
     expect(visibility.setVisible).toHaveBeenCalledWith(true);
+  });
+
+  it('reports a failed comment switch and shows the actual state again', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = new Error('synthetic failure');
+    const element = {};
+    const eventBus = { on: vi.fn(), off: vi.fn(), fire: vi.fn() };
+    serviceState.current = {
+      translate: (text) => text,
+      eventBus,
+      terminologyCommentVisibility: {
+        isVisible: () => false,
+        setVisible: () => {
+          throw error;
+        }
+      }
+    };
+    render(h(ShowAsCommentEntry, { element }));
+
+    fireEvent.click(screen.getByRole('checkbox'));
+
+    expect(screen.getByRole('checkbox').checked).toBe(false);
+    expect(eventBus.fire).toHaveBeenCalledWith('medicalTerminology.error', {
+      element, error, operation: 'toggleComments'
+    });
+    vi.restoreAllMocks();
   });
 
   it('presents the global MT badge switch with the standard inline panel layout and syncs with events', async () => {
@@ -949,11 +978,11 @@ describe('terminology properties panel UI', () => {
     });
 
     const view = render(h(AnnotationListEntry, { element: context.element }));
-    fireEvent.click(screen.getByText('+ Add annotation'));
-    fireEvent.change(getControlByLabel(view.container, 'Terminology'), {
+    fireEvent.click(screen.getByText('Translated: + Add annotation'));
+    fireEvent.change(getControlByLabel(view.container, 'Translated: Terminology'), {
       target: { value: 'loinc' }
     });
-    fireEvent.input(getControlByLabel(view.container, 'Search'), {
+    fireEvent.input(getControlByLabel(view.container, 'Translated: Search'), {
       target: { value: 'synthetic failure' }
     });
 
@@ -1675,6 +1704,54 @@ describe('terminology properties panel UI', () => {
     expect(xml).toContain('<mt:coding system="http://snomed.info/sct" version="2024-09" code="254292007" display="Tumor staging (tumor staging)"');
   });
 
+  it('stores hits of a mixed value set with their own code system and version', async () => {
+    const context = await createTestContext({
+      id: 'Task_MixedValueSet',
+      type: 'bpmn:Task',
+      name: 'Mixed Value Set Task'
+    });
+    const terminologyRegistry = new TerminologyRegistry();
+    terminologyRegistry.register(new FhirProvider({
+      id: 'mixed',
+      displayName: 'Mixed value set',
+      systemUri: 'http://snomed.info/sct',
+      valueSetUri: 'https://example.org/fhir/ValueSet/mixed',
+      baseUrl: 'https://terminology.example.test/fhir',
+      version: '2026',
+      fetchFn: vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          resourceType: 'ValueSet',
+          expansion: {
+            contains: [
+              { system: 'http://snomed.info/sct', code: '100001', display: 'Synthetic finding' },
+              { system: 'http://loinc.org', code: '12345-6', display: 'Synthetic observation' }
+            ]
+          }
+        })
+      }))
+    }));
+    // Another provider knows a release of the foreign code system.
+    terminologyRegistry.register(new StaticProvider('loinc', 'LOINC', 'http://loinc.org', [], '2.83'));
+    setServices(context, { terminologyRegistry });
+
+    const annotationView = render(h(AnnotationListEntry, { element: context.element }));
+    await createAnnotation(annotationView.container, {
+      text: 'Synthetic mixed codings',
+      codings: [
+        { providerId: 'mixed', searchTerm: 'Synthetic', resultLabel: 'Synthetic finding' },
+        { providerId: 'mixed', searchTerm: 'Synthetic', resultLabel: 'Synthetic observation' }
+      ]
+    });
+
+    const xml = await serializeXml(context.moddle, context.definitions);
+
+    expect(xml).toContain('<mt:coding system="http://snomed.info/sct" version="2026" code="100001" display="Synthetic finding"');
+    expect(xml).toContain('<mt:coding system="http://loinc.org" code="12345-6" display="Synthetic observation"');
+    expect(annotationView.container.querySelector('.coding-version-warning')).toBeNull();
+  });
+
   it('blocks duplicate terminology codes with the same system', async () => {
     const context = await createTestContext({
       id: 'Task_DuplicateCode',
@@ -1805,14 +1882,20 @@ describe('terminology properties panel UI', () => {
 
     const annotationView = render(h(AnnotationListEntry, { element: context.element }));
     await createAnnotation(annotationView.container, {
-      
-      text: 'Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV',
+      text: 'Doublet chemotherapy for inoperable lung cancer Stage III-IV',
       codings: [
         {
           providerId: 'snomed-ct',
           searchTerm: 'Chemotherapy',
           resultLabel: 'Chemotherapy (procedure)'
-        },
+        }
+      ]
+    });
+
+    // One concept per annotation: the drug gets an annotation of its own.
+    await createAnnotation(annotationView.container, {
+      text: 'Cisplatin as active substance of the doublet chemotherapy',
+      codings: [
         {
           providerId: 'atc',
           searchTerm: 'Cisplatin',
@@ -1825,9 +1908,12 @@ describe('terminology properties panel UI', () => {
     maybePrintXml('Task_Chemo', xml);
 
     expect(xml).toContain('id="Task_Chemo"');
-    expect(xml).toContain('<mt:annotation id="mt-ann-1" text="Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV">');
+    expect(xml).toContain('<mt:annotation id="mt-ann-1" text="Doublet chemotherapy for inoperable lung cancer Stage III-IV">');
     expect(xml).toContain('<mt:coding system="http://snomed.info/sct" code="367336001" display="Chemotherapy (procedure)"');
+    expect(xml).toContain('<mt:annotation id="mt-ann-2" text="Cisplatin as active substance of the doublet chemotherapy">');
     expect(xml).toContain('<mt:coding system="http://fhir.de/CodeSystem/bfarm/atc" version="2026" code="L01XA01" display="Cisplatin"');
+    expect(xml).toMatch(/<mt:annotation id="mt-ann-1" [^>]*>\s*<mt:coding [^>]*code="367336001"[^>]*\/>\s*<\/mt:annotation>/);
+    expect(xml).toMatch(/<mt:annotation id="mt-ann-2" [^>]*>\s*<mt:coding [^>]*code="L01XA01"[^>]*\/>\s*<\/mt:annotation>/);
   });
 
   it('recreates the discharge letter data object annotations via the UI', async () => {
@@ -2002,14 +2088,18 @@ describe('terminology properties panel UI', () => {
     });
 
     await addAnnotationToElement(context, 'Task_Chemo', {
-      
-      text: 'Cisplatin-based doublet chemotherapy for inoperable lung cancer Stage III-IV',
+      text: 'Doublet chemotherapy for inoperable lung cancer Stage III-IV',
       codings: [
         {
           providerId: 'snomed-ct',
           searchTerm: 'Chemotherapy',
           resultLabel: 'Chemotherapy (procedure)'
-        },
+        }
+      ]
+    });
+    await addAnnotationToElement(context, 'Task_Chemo', {
+      text: 'Cisplatin as active substance of the doublet chemotherapy',
+      codings: [
         {
           providerId: 'atc',
           searchTerm: 'Cisplatin',
@@ -2068,6 +2158,198 @@ describe('terminology properties panel UI', () => {
     expect(xml).toContain('<mt:coding system="http://fhir.de/CodeSystem/bfarm/ops" version="2026" code="5-324" display="Simple lobectomy and bilobectomy of the lung"');
     expect(xml).toContain('id="Task_Followup"');
     expect(xml).toContain('<mt:coding system="http://loinc.org" code="18776-5" display="Plan of care note"');
+  });
+
+  describe('translation through the host translate service', () => {
+    const fill = (template, replacements = {}) => template.replace(/{([^}]+)}/g, (_, key) =>
+      replacements[key] ?? `{${key}}`
+    );
+    const marked = (template, replacements) => `[de] ${fill(template, replacements)}`;
+
+    // Texts that come from the diagram and the terminologies, not from the
+    // interface: ids, free text, typed terms, provider names, codes, displays
+    // and the two glyphs.
+    function isData(text) {
+      return [ '×', '⚠', 'Synthetic free text', 'Stage', 'mt-ann-1' ].includes(text)
+        || PROVIDERS.some(provider => provider.displayName === text)
+        || Object.values(SEARCH_RESULTS).flat().some(concept =>
+          concept.code === text || concept.display === text
+        );
+    }
+
+    function collectVisibleTexts(container) {
+      const texts = [];
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent.trim();
+
+        if (text && !walker.currentNode.parentElement.closest('[aria-hidden="true"]')) {
+          texts.push(text);
+        }
+      }
+
+      for (const node of container.querySelectorAll('*')) {
+        for (const attribute of [ 'placeholder', 'title', 'aria-label', 'label' ]) {
+          if (node.getAttribute(attribute)) {
+            texts.push(node.getAttribute(attribute));
+          }
+        }
+      }
+
+      return texts;
+    }
+
+    function untranslatedTexts(container) {
+      return collectVisibleTexts(container).filter(text => !text.startsWith('[de] ') && !isData(text));
+    }
+
+    async function renderMarked(registryOverrides = {}) {
+      const context = await createTestContext({ id: 'Task_Translated', type: 'bpmn:Task' });
+
+      setServices(context, {
+        translate: marked,
+        terminologyRegistry: {
+          listProviders: () => [
+            { ...PROVIDERS[1], sourceType: 'api', sourceName: 'LOINC' },
+            { ...PROVIDERS[4], sourceType: 'package', sourceName: 'KDL' }
+          ].map(provider => ({ ...provider, displayName: provider.sourceName })),
+          search: vi.fn(async () => ({
+            items: [ SEARCH_RESULTS.loinc[0], SEARCH_RESULTS.loinc[1] ],
+            total: 42
+          })),
+          isCodeSystemVersionOutdated: () => true,
+          on: vi.fn(),
+          off: vi.fn()
+        },
+        terminologyPropertiesConfig: { serverSearchDebounceMs: 0, serverSearchMinLength: 3 },
+        ...registryOverrides
+      });
+
+      return render(h(AnnotationListEntry, { element: context.element }));
+    }
+
+    function openFormAndSelect(container, providerId) {
+      fireEvent.click(container.querySelector('.annotation-add-btn'));
+      fireEvent.change(container.querySelector('select'), { target: { value: providerId } });
+      return container.querySelector('.search-input-field');
+    }
+
+    it('passes every visible text of the list and the form to the host', async () => {
+      const { container } = await renderMarked();
+
+      expect(screen.getByText('[de] No annotations yet.')).toBeTruthy();
+      expect(untranslatedTexts(container)).toEqual([]);
+
+      fireEvent.click(container.querySelector('.annotation-add-btn'));
+      expect(screen.getByText('[de] Coding (optional)')).toBeTruthy();
+      expect(container.querySelector('optgroup').getAttribute('label')).toBe('[de] Terminology servers (API)');
+      expect(container.querySelector('textarea').getAttribute('placeholder'))
+        .toBe('[de] Description in natural language...');
+      // Provider options carry terminology names and system URIs, which are data.
+      expect(untranslatedTexts(container)).toEqual([ 'LOINC (http://loinc.org)' ]);
+
+      fireEvent.change(container.querySelector('select'), { target: { value: 'loinc' } });
+      const searchInput = container.querySelector('.search-input-field');
+      expect(searchInput.getAttribute('placeholder')).toBe('[de] Enter term');
+
+      fireEvent.focus(searchInput);
+      fireEvent.input(searchInput, { target: { value: 'Stage' } });
+      await waitFor(() => expect(screen.getByText('[de] Showing 2 of 42 results')).toBeTruthy());
+      expect(screen.getByText(
+        '[de] Press Tab or Enter to add an annotation (multiple entries allowed). [de] To submit, press Tab in the empty search field.'
+      )).toBeTruthy();
+      expect(untranslatedTexts(container)).toEqual([ 'LOINC (http://loinc.org)' ]);
+
+      fireEvent.mouseDown(container.querySelector('.search-suggestion'));
+      await waitFor(() => expect(container.querySelector('.selected-coding')).toBeTruthy());
+      expect(container.querySelector('.selected-coding__remove').getAttribute('title')).toBe('[de] Remove coding');
+      fireEvent.input(container.querySelector('textarea'), { target: { value: 'Synthetic free text' } });
+      expect(untranslatedTexts(container)).toEqual([ 'LOINC (http://loinc.org)' ]);
+
+      fireEvent.click(screen.getByText('[de] Save annotation'));
+      await waitFor(() => expect(container.querySelector('.annotation-item--saved')).toBeTruthy());
+      expect(container.querySelector('.annotation-item__edit').getAttribute('aria-label'))
+        .toBe('[de] Edit annotation mt-ann-1');
+      expect(container.querySelector('.annotation-item__remove').getAttribute('title')).toBe('[de] Remove');
+      expect(untranslatedTexts(container)).toEqual([]);
+
+      fireEvent.click(screen.getByText('[de] Edit'));
+      expect(screen.getByText('[de] Edit annotation')).toBeTruthy();
+      expect(screen.getByText('[de] Save changes')).toBeTruthy();
+      expect(screen.getByText('[de] Cancel')).toBeTruthy();
+      expect(untranslatedTexts(container)).toEqual([ 'LOINC (http://loinc.org)' ]);
+    });
+
+    it('fills the placeholders of status hints, tooltips and search errors', async () => {
+      const search = vi.fn(async () => ({ items: [] }));
+      const { container } = await renderMarked();
+      serviceState.current.terminologyRegistry.search = search;
+      const searchInput = openFormAndSelect(container, 'loinc');
+
+      fireEvent.input(searchInput, { target: { value: 'St' } });
+      expect(screen.getByText('[de] Enter at least 3 characters to search LOINC.')).toBeTruthy();
+
+      fireEvent.input(searchInput, { target: { value: 'Stage' } });
+      await waitFor(() => expect(screen.getByText('[de] No matching terminology concepts found.')).toBeTruthy());
+
+      search.mockImplementation(async () => {
+        throw new TerminologyRequestError('synthetic outage', { kind: 'server', status: 503 });
+      });
+      fireEvent.input(searchInput, { target: { value: 'Stages' } });
+      await waitFor(() => expect(screen.getAllByText(
+        '[de] LOINC is currently unavailable (HTTP 503). Please try again later.'
+      ).length).toBeGreaterThan(0));
+
+      search.mockImplementation(async () => ({ items: [ { ...SEARCH_RESULTS.loinc[0], version: '2.70' } ] }));
+      fireEvent.focus(searchInput);
+      fireEvent.input(searchInput, { target: { value: 'Stage' } });
+      await waitFor(() => expect(container.querySelector('.search-suggestion')).toBeTruthy());
+      fireEvent.mouseDown(container.querySelector('.search-suggestion'));
+      await waitFor(() => expect(container.querySelector('.selected-coding .coding-details')).toBeTruthy());
+      expect(container.querySelector('.selected-coding .coding-details').getAttribute('title'))
+        .toBe('[de] Version unavailable: "LOINC 2.70" is not installed.');
+      expect(container.querySelector('.coding-version-warning').getAttribute('aria-label'))
+        .toBe('[de] Version unavailable');
+    });
+
+    it('shows the English text, placeholders filled, for a key the host does not translate', async () => {
+      const german = { '+ Add annotation': '+ Annotation hinzufügen', 'Terminology': '' };
+      const { container } = await renderMarked({
+        // A lookup without a fallback of its own: undefined for unknown keys.
+        translate: (template) => german[template]
+      });
+
+      expect(screen.getByText('+ Annotation hinzufügen')).toBeTruthy();
+      expect(screen.getByText('No annotations yet.')).toBeTruthy();
+
+      const searchInput = openFormAndSelect(container, 'loinc');
+      expect(findLabel(container, 'Terminology')).toBeTruthy();
+      fireEvent.input(searchInput, { target: { value: 'St' } });
+      expect(screen.getByText('Enter at least 3 characters to search LOINC.')).toBeTruthy();
+    });
+
+    it('stays English when the host has no translate service', async () => {
+      const { container } = await renderMarked({ translate: undefined });
+
+      expect(screen.getByText('+ Add annotation')).toBeTruthy();
+      const searchInput = openFormAndSelect(container, 'loinc');
+      fireEvent.input(searchInput, { target: { value: 'St' } });
+      expect(screen.getByText('Enter at least 3 characters to search LOINC.')).toBeTruthy();
+    });
+
+    it('translates the switches with the same fallback', () => {
+      serviceState.current = {
+        translate: (template) => ({ 'Show MT badges': 'MT-Badges anzeigen' })[template],
+        terminologyBadgeRenderer: { isVisible: () => true, setVisible: vi.fn() },
+        terminologyCommentVisibility: { isVisible: () => false, setVisible: vi.fn() }
+      };
+      render(h(ShowBadgesEntry, { element: {} }));
+      render(h(ShowAsCommentEntry, { element: {} }));
+
+      expect(screen.getByText('MT-Badges anzeigen')).toBeTruthy();
+      expect(screen.getByText('Show terminology as BPMN comments')).toBeTruthy();
+    });
   });
 
   describe('server search throttling', () => {

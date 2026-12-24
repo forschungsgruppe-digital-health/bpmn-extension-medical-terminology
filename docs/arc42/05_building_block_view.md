@@ -170,9 +170,11 @@ panel adapter of that library, which is the only sender of panel errors. See
 
 `TerminologyBadgeRenderer` displays a badge on annotated elements. The
 `TerminologyCommentVisibility` service exposes a global switch that creates or
-removes standard BPMN text annotations and associations. The terminology
-services module depends on this diagram module, so hosts do not register it
-separately. Generated comments carry the `mt:GeneratedComment` marker and are
+removes standard BPMN text annotations and associations. It plans every change
+on a copy of the geometry (`diagram-layout`, `comment-placement`), applies it as
+a whole or not at all (`comment-changes`), and puts it on the command stack as
+one command. The terminology services module depends on this diagram module, so
+hosts do not register it separately. Generated comments carry the `mt:GeneratedComment` marker and are
 refreshed from the `mt:` source data.
 
 ### Providers and defaults

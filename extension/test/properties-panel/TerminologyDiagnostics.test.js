@@ -6,6 +6,7 @@ import { TerminologyRequestError } from '../../src/core/TerminologyRequestError.
 import { FallbackProvider } from '../../src/providers/FallbackProvider.js';
 import { StaticProvider } from '../../src/providers/StaticProvider.js';
 import { TERMINOLOGY_FINDINGS_SOURCE } from '../../src/properties-panel/TerminologyDiagnostics.js';
+import { formatTemplate } from '../../src/services/Translate.js';
 
 const requestError = (kind, status, host = 'tx.example.test') =>
   new TerminologyRequestError('Synthetic failure', { kind, host, status });
@@ -235,6 +236,24 @@ describe('TerminologyDiagnostics', () => {
     expect(store.getAll()).toEqual([ expect.objectContaining({
       message: 'Terminology server tx.example.test could not be reached. Check your network connection and the server URL.',
       action: expect.objectContaining({ label: 'Dismiss' })
+    }) ]);
+  });
+
+  it('reports a server problem in the language of the host', () => {
+    const german = {
+      'Terminology server {host} did not respond in time. Try again later.':
+        'Terminologieserver {host} hat nicht rechtzeitig geantwortet. Später erneut versuchen.',
+      Dismiss: 'Ausblenden'
+    };
+    const { store, diagnostics } = setup({
+      translate: (template, replacements) => formatTemplate(german[template] || template, replacements)
+    });
+
+    diagnostics.reportSearchFailure(requestError('timeout'), 'loinc');
+
+    expect(store.getAll()).toEqual([ expect.objectContaining({
+      message: 'Terminologieserver tx.example.test hat nicht rechtzeitig geantwortet. Später erneut versuchen.',
+      action: expect.objectContaining({ label: 'Ausblenden' })
     }) ]);
   });
 

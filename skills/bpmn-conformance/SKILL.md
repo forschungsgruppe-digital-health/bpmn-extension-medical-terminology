@@ -48,6 +48,12 @@ A path that does not exist or holds no diagram fails the check.
   element the moddle model does **not** define (e.g. `mt:target`). That content
   is silently dropped on save (data loss). Decide: extend the moddle descriptor, or
   remove the stale content. Non-fatal by default; `--strict` makes it block.
+- **roundtrip warning `unknown attribute <…>`** → the attribute is kept on save,
+  but the moddle model does not define it. Non-fatal by default; `--strict`
+  makes it block.
+- Both warnings mean a typo, or a diagram from a newer version of the format
+  ([Changing the format later](../../docs-site/src/content/docs/schema.md#changing-the-format-later)).
+  `npm run lint:bpmn` reports both as errors (`Import warning: …`).
 - **XSD `fails to validate`** → a BPMN-core issue (e.g. a `dataInputAssociation`
   missing its `targetRef`). Informational because the standard XSD cannot see
   extension content (it passes via `processContents="lax"`). A green XSD does **not**

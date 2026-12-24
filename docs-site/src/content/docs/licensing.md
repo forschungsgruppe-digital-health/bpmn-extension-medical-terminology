@@ -40,6 +40,11 @@ source is connected, different licensing duties apply:
 | **KDL** (`dvmd.kdl.r4` 2026.0.0) | Imported from a dependency and searchable offline | [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html), as stated by DVMD e.V. in the KDL 2026 guide (the package manifest declares no licence). If you ship a bundle that contains it, include the GPL text, the DVMD copyright and no-warranty notice, and a pointer to the source |
 | **Custom packages or servers added by the host** | Configured by the integrating application | Access, redistribution, and bundling rights for every added source |
 
+**Older versions.** This page describes 0.12.0 and 1.0.0-rc.3. In older versions, including
+1.0.0-rc.1 and 1.0.0-rc.2, the HL7 bundle still contains SNODENT (166 concepts) and two code systems
+with ADA tooth codes (100 concepts), and the KDL is release 2025.0.1. See
+[Installation](/compatibility/#installation) for how to check your version.
+
 **Excerpts from other standards in HL7 Terminology.** These bundled code systems (all under
 `http://terminology.hl7.org/CodeSystem/`) excerpt or adapt other standards. Each keeps its
 copyright statement unchanged in `CodeSystem.copyright`:
@@ -69,6 +74,11 @@ makes it freely available under the GNU General Public License, version 3 or (at
 any later version, without any warranty. The GPL covers only the KDL content; this extension's
 source code is MIT-licensed. Unmodified source:
 <https://packages.simplifier.net/dvmd.kdl.r4/2026.0.0>.
+
+**Building without IHE XDS and KDL.** Switching the providers off with `disabledProviderIds` or
+`enablePackageDefaults: false` leaves their content in the bundle. See
+[Keep IHE XDS and KDL out of the bundle](/configuration/#keep-ihe-xds-and-kdl-out-of-the-bundle)
+for the build configuration that removes it.
 
 ### Publisher copyright and trademark notices
 
@@ -161,8 +171,8 @@ only as XML comments, which do not survive an import (see
 - **KDL:** Copyright 2013–2018 DMI GmbH & Co. KG; since 2018 DVMD e.V. GPL-3.0-or-later; the
   KDL is provided without any warranty.
 
-:::note[ATC default changed to ATC-GM]
-The built-in `atc` provider now uses the German ATC-GM published by BfArM instead of the WHO ATC
+:::note[ATC default changed to ATC-GM in 0.12.0 and 1.0.0-rc.3]
+The built-in `atc` provider uses the German ATC-GM published by BfArM instead of the WHO ATC
 (`http://www.whocc.no/atc`). This is a breaking change for new codings, which carry the ATC-GM
 system URI. Codings already stored with the WHO system remain valid data; for them, and if you
 configure WHO ATC yourself, the terms of the WHO Collaborating Centre for Drug Statistics

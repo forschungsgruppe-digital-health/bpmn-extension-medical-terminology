@@ -23,9 +23,10 @@ import {
   MEDICAL_TERMINOLOGY_ENTRY_ID,
   TERMINOLOGY_ERROR_EVENT
 } from '../error-contract.js';
-import { getSearchErrorMessage, translateOrFallback } from '../search-errors.js';
+import { getSearchErrorMessage } from '../search-errors.js';
 import { PropertiesPanelErrorEntry } from './PropertiesPanelErrorEntry.js';
 import { DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG } from '../config.js';
+import { useTranslate } from '../useTranslate.js';
 
 /**
  * Whether a search with this provider may be sent to a terminology server.
@@ -50,9 +51,7 @@ export function AnnotationListEntry(props) {
   } = props;
   const moddle = useService('moddle');
   const modeling = useService('modeling');
-  const hostTranslate = useService('translate');
-  // An error without a text would count as no error.
-  const translate = (text, replacements) => translateOrFallback(hostTranslate, text, replacements);
+  const translate = useTranslate();
   const eventBus = useService('eventBus', false);
   const elementRegistry = useService('elementRegistry', false);
   const terminologyRegistry = useService('terminologyRegistry', false);
@@ -408,10 +407,15 @@ export function AnnotationListEntry(props) {
 
   function createCodingFromConcept(c) {
     const selectedProvider = getSelectedProvider();
+    const system = c.system || selectedProvider?.systemUri || '';
+    // The provider's version says nothing about the code system of another hit.
+    const providerVersion = system === selectedProvider?.systemUri
+      ? selectedProvider?.version
+      : undefined;
 
     return {
-      system: c.system || getSelectedProvider()?.systemUri || '',
-      version: c.version || selectedProvider?.version || undefined,
+      system,
+      version: c.version || providerVersion || undefined,
       code: c.code || '',
       display: c.display || ''
     };
@@ -756,7 +760,7 @@ export function AnnotationListEntry(props) {
     displayedCount: searchResults.length,
     total: searchResultFilteredOut === undefined ? searchResultTotal : undefined,
     offset: searchResultOffset
-  });
+  }, translate);
   const selectedProvider = getSelectedProvider();
   const normalizedSearchTerm = searchTerm.trim();
   const searchTermTooShort = isServerSearchProvider(selectedProvider) &&
@@ -775,6 +779,13 @@ export function AnnotationListEntry(props) {
   const showAllSearchResultsHidden = showNoSearchResults &&
     searchResultFilteredOut > 0 &&
     searchMayHaveMoreMatches;
+  // Two sentences, two keys: the first depends on the form's mode.
+  const searchUsageHint = [
+    editingAnnotation
+      ? translate('Select search results to add codings to this annotation.')
+      : translate('Press Tab or Enter to add an annotation (multiple entries allowed).'),
+    translate('To submit, press Tab in the empty search field.')
+  ].join(' ');
   const resolvedId = getResolvedId(formData);
   const idError = showForm ? validateId(resolvedId) : undefined;
   // The panel keeps this component when the selection changes. Until the form
@@ -866,13 +877,15 @@ export function AnnotationListEntry(props) {
                 <button
                   type="button"
                   class="annotation-item__edit"
-                  aria-label=${`Edit annotation ${ann.id || ''}`}
+                  aria-label=${ann.id
+                    ? translate('Edit annotation {id}', { id: ann.id })
+                    : translate('Edit annotation')}
                   onClick=${() => handleEdit(ann)}
-                >Edit</button>
+                >${translate('Edit')}</button>
                 <button
                   type="button"
                   class="annotation-item__remove"
-                  title="Remove"
+                  title=${translate('Remove')}
                   onClick=${() => handleRemove(ann)}
                 >×</button>
               </div>
@@ -884,6 +897,7 @@ export function AnnotationListEntry(props) {
                   <${CodingDetails}
                     coding=${c}
                     registry=${terminologyRegistry}
+                    translate=${translate}
                     outdated=${isCodingVersionOutdated(c)}
                   />
                 </div>
@@ -894,7 +908,7 @@ export function AnnotationListEntry(props) {
       `}
 
       ${annotations.length === 0 && !showForm && html`
-        <div class="annotation-empty">No annotations yet.</div>
+        <div class="annotation-empty">${translate('No annotations yet.')}</div>
       `}
 
       <!-- Add button -->
@@ -905,18 +919,18 @@ export function AnnotationListEntry(props) {
           class="annotation-add-btn"
           onClick=${() => setShowForm(true)}
         >
-          + Add annotation
+          ${translate('+ Add annotation')}
         </button>
       `}
 
       <!-- Annotation form -->
       ${showForm && html`
         <div class="annotation-form" onKeyDown=${handleFormKeyDown}>
-          ${editingAnnotation && html`<div class="form-hint">Edit annotation</div>`}
+          ${editingAnnotation && html`<div class="form-hint">${translate('Edit annotation')}</div>`}
           <${TextFieldEntry}
             element=${bo}
             id=${ANNOTATION_ID_ENTRY_ID}
-            label="ID"
+            label=${translate('ID')}
             placeholder=${resolvedId}
             debounce=${(fn) => fn}
             getValue=${() => formData.id}
@@ -927,8 +941,8 @@ export function AnnotationListEntry(props) {
           <${TextAreaEntry}
             element=${bo}
             id="annotation-text"
-            label="Free text"
-            placeholder="Description in natural language..."
+            label=${translate('Free text')}
+            placeholder=${translate('Description in natural language...')}
             debounce=${(fn) => fn}
             rows=${2}
             getValue=${() => formData.text}
@@ -936,32 +950,32 @@ export function AnnotationListEntry(props) {
           />
 
           <fieldset class="form-fieldset">
-            <legend>Coding (optional)</legend>
+            <legend>${translate('Coding (optional)')}</legend>
             ${!hasSearchableProviders ? html`
              <div class="form-row">
                <div class="form-hint">
-                 No terminology systems are available right now.
+                 ${translate('No terminology systems are available right now.')}
                </div>
              </div>
             ` : html`
              <div class="form-row">
-               <label class="bio-properties-panel-label">Terminology</label>
+               <label class="bio-properties-panel-label">${translate('Terminology')}</label>
                <select
                  class="bio-properties-panel-input"
                  value=${selectedProviderValue}
                  onChange=${handlePreset}
                  onKeyDownCapture=${!selectedProviderId ? handleSubmitOnTab : undefined}
                >
-                 <option value="">– select –</option>
+                 <option value="">${translate('– select –')}</option>
                  ${providerGroups.api.length > 0 && html`
-                   <optgroup label="Terminology servers (API)">
+                   <optgroup label=${translate('Terminology servers (API)')}>
                      ${providerGroups.api.map(provider =>
                        html`<option value=${provider.id}>${getProviderOptionLabel(provider)}</option>`
                      )}
                    </optgroup>
                  `}
                  ${providerGroups.package.length > 0 && html`
-                   <optgroup label="Installed terminology packages">
+                   <optgroup label=${translate('Installed terminology packages')}>
                      ${providerGroups.package.map(provider =>
                        html`<option value=${provider.id}>${getProviderOptionLabel(provider)}</option>`
                      )}
@@ -972,7 +986,7 @@ export function AnnotationListEntry(props) {
             `}
             ${formData.codings.length > 0 && html`
              <div class="form-row">
-               <label class="bio-properties-panel-label">Selected codings</label>
+               <label class="bio-properties-panel-label">${translate('Selected codings')}</label>
                <div class="selected-codings">
                   ${formData.codings.map((coding, index) => html`
                     <div class="selected-coding ${isCodingVersionOutdated(coding) ? 'selected-coding--outdated' : ''}">
@@ -980,13 +994,14 @@ export function AnnotationListEntry(props) {
                         <${CodingDetails}
                           coding=${coding}
                           registry=${terminologyRegistry}
+                          translate=${translate}
                           outdated=${isCodingVersionOutdated(coding)}
                         />
                       </div>
                       <button
                         type="button"
                         class="selected-coding__remove"
-                        title="Remove coding"
+                        title=${translate('Remove coding')}
                         onClick=${() => handleRemoveCoding(index)}
                       >×</button>
                     </div>
@@ -1000,7 +1015,9 @@ export function AnnotationListEntry(props) {
                 className="form-row"
                 localError=${searchError}
               >
-               <label class="bio-properties-panel-label">Search ${searchBusy ? '(searching...)' : ''}</label>
+               <label class="bio-properties-panel-label">${searchBusy
+                 ? translate('Search (searching...)')
+                 : translate('Search')}</label>
                 <div class="search-field">
                   <div class="search-input-shell bio-properties-panel-input ${searchFocused ? 'search-input-shell--focused' : ''}">
                     <div class="search-input-ghost" aria-hidden="true">
@@ -1010,7 +1027,7 @@ export function AnnotationListEntry(props) {
                       inputRef=${searchInputRef}
                       class="search-input-field"
                       type="text"
-                      placeholder="Enter term"
+                      placeholder=${translate('Enter term')}
                       value=${searchTerm}
                       onInput=${handleSearchInput}
                       onFocus=${handleSearchFocus}
@@ -1068,14 +1085,11 @@ export function AnnotationListEntry(props) {
                 )}</div>
               `}
               ${showNoSearchResults && !showAllSearchResultsHidden && html`
-                <div class="form-hint">No matching terminology concepts found.</div>
+                <div class="form-hint">${translate('No matching terminology concepts found.')}</div>
               `}
               <div class="form-row">
                 <div class="form-hint">
-                  ${editingAnnotation
-                    ? 'Select search results to add codings to this annotation.'
-                    : 'Press Tab or Enter to add an annotation (multiple entries allowed).'}
-                  To submit, press Tab in the empty search field.
+                  ${searchUsageHint}
                 </div>
               </div>
             `}
@@ -1095,12 +1109,12 @@ export function AnnotationListEntry(props) {
               type="button"
               class="annotation-submit-btn bio-properties-panel-button"
               onClick=${() => handleSave()}
-            >${editingAnnotation ? 'Save changes' : 'Save annotation'}</button>
+            >${editingAnnotation ? translate('Save changes') : translate('Save annotation')}</button>
             <button
               type="button"
               class="annotation-cancel-btn bio-properties-panel-button"
               onClick=${() => closeForm({ restoreFocus: true })}
-            >Cancel</button>
+            >${translate('Cancel')}</button>
           </div>
         </div>
       `}
@@ -1126,9 +1140,12 @@ function SearchInput({ inputRef, ...props }) {
   `;
 }
 
-function CodingDetails({ coding, registry, outdated }) {
+function CodingDetails({ coding, registry, outdated, translate }) {
   const unavailableMessage = outdated
-    ? `Version unavailable: "${getSystemShortName(coding.system, registry)} ${coding.version}" is not installed.`
+    ? translate('Version unavailable: "{system} {version}" is not installed.', {
+      system: getSystemShortName(coding.system, registry),
+      version: coding.version
+    })
     : '';
 
   return html`
@@ -1141,7 +1158,7 @@ function CodingDetails({ coding, registry, outdated }) {
       <code class="coding-code">${coding.code}</code>
       ${coding.display && html`<span class="coding-display">${coding.display}</span>`}
       ${outdated && html`
-        <span class="coding-version-warning" role="img" aria-label="Version unavailable">⚠</span>
+        <span class="coding-version-warning" role="img" aria-label=${translate('Version unavailable')}>⚠</span>
       `}
     </div>
   `;

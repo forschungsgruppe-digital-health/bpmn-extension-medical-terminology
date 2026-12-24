@@ -1,6 +1,6 @@
-// Guard for the token rights in .github/workflows/ (CONTRIBUTING.md, GitHub
-// workflows): every workflow starts with exactly this block, so a job gets more
-// only by listing it.
+// Guard for the token rights in .github/workflows/
+// (docs/continuous-integration.md#rules-for-workflows): every workflow starts
+// with exactly this block, so a job gets more only by listing it.
 //
 //   permissions:
 //     contents: read

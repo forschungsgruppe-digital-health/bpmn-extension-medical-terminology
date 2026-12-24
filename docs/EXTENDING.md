@@ -338,7 +338,9 @@ const modeler = new BpmnModeler({
 
 The descriptor is the source of truth. Do not document or emit properties
 that are not present there. A descriptor change that renames or removes a type
-or property is a breaking change and requires human sign-off.
+or property is a breaking change and requires human sign-off. A new type, a new
+child element in a type and a new or changed default need it too: see
+[Changing the format later](../docs-site/src/content/docs/schema.md#changing-the-format-later).
 
 ### (b) bpmn-js module: renderer, rules, palette, and context pad
 
@@ -581,11 +583,12 @@ npm run check:namespace       # consistent mt: namespace URI across repo
 npm run check:demo-gates      # no gated demo terminology variables in CI/env
 npm run check:conformance     # all conformance checks above
 npm run check:packages        # npm/bpmn.io publishing conventions
-npm run check:versions        # coupled release metadata & lockfile versions
+npm run versions              # coupled release metadata & lockfile versions
+npm run test:tools            # release workflow, gate contract and release tools
 npm run generate:hl7:check    # generated HL7 CodeSystems match dependency
 npm test                      # Vitest workspaces
 npm run test:coverage         # Vitest with coverage floors
-npm run verify                # packages + versions + HL7 + conformance + tests with coverage
+npm run validate              # all of the above (npm run verify is the same)
 ```
 
 ### bpmnlint — BPMN structure and terminology rules

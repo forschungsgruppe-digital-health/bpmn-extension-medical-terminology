@@ -14,9 +14,17 @@ export interface PackageMetadata {
 export interface Concept {
   code: string;
   display?: string;
+  /**
+   * CodeSystem URI. A FHIR value set can hold several code systems, so it can
+   * differ from the `systemUri` of the provider that returned the concept.
+   */
   system: string;
   /** Version of the concrete CodeSystem; packageVersion is separate metadata. */
   version?: string;
+  /**
+   * `undefined` when the source does not report whether the concept is active.
+   * A FHIR search result without an `inactive` flag counts as active.
+   */
   active?: boolean;
   properties?: Record<string, unknown>;
 }
@@ -191,6 +199,11 @@ export declare class TerminologyProvider {
   get capabilities(): TerminologyCapabilities;
   search(term: string, options?: SearchOptions): Promise<SearchResult>;
   lookup(code: string): Promise<Concept | null>;
+  /**
+   * Whether the code exists and is not reported as inactive. A code whose
+   * status the source does not report counts as valid; `message` says why a
+   * code is not valid.
+   */
   validate(code: string): Promise<{ valid: boolean; message?: string }>;
   getHierarchy(code: string): Promise<{ parents: Concept[]; children: Concept[] }>;
   /** Locally known versions for the requested CodeSystem URI, when available. */
@@ -250,6 +263,7 @@ export interface PackageProviderOptions {
 export interface FhirProviderConfig {
   id: string;
   displayName: string;
+  /** CodeSystem URI of the results for which the server reports no code system. */
   systemUri: string;
   valueSetUri?: string;
   /**
@@ -262,6 +276,7 @@ export interface FhirProviderConfig {
   version?: string;
   maxResults?: number;
   auth?: FhirAuthConfig;
+  /** Takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`. */
   fetchFn?: typeof fetch;
   headers?: Record<string, string>;
   requestTimeoutMs?: number;
@@ -344,6 +359,7 @@ export interface PackageAutoDiscoveryConfig {
 
 export interface LoaderConfig {
   fhirBaseUrl?: string;
+  /** Takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`. */
   fetchFn?: typeof fetch;
   /**
    * Replaces how the loader creates a provider for a code system. The default
@@ -386,6 +402,7 @@ export interface SnomedProviderConfig {
   expandParameters?: Record<string, string>;
   lookupParameters?: Record<string, string>;
   displayName?: string;
+  /** Takes precedence over the shared `fetchFn` of `DefaultTerminologyConfig`. */
   fetchFn?: typeof fetch;
   /**
    * Snowstorm edition branch, without the `/concepts` path, for example
@@ -431,6 +448,13 @@ export interface TerminologyPropertiesPanelConfig {
 export interface DefaultTerminologyConfig {
   serverConfig?: ServerConfig;
   snomedConfig?: SnomedProviderConfig;
+  /**
+   * Shared `fetch` wrapper for every request of the providers built from this
+   * configuration (SNOMED CT, built-in and additional FHIR providers, FHIR
+   * fallbacks of package providers) and of the dynamic loader. A `fetchFn` set
+   * on one of them takes precedence; ready-made provider instances are not
+   * changed.
+   */
   fetchFn?: typeof fetch;
   enableSnomed?: boolean;
   enableFhirDefaults?: boolean;
@@ -476,10 +500,26 @@ export interface TerminologyServicesConfig {
   loaderConfig?: false | LoaderConfig;
 }
 
+/**
+ * Global switch for BPMN text annotations generated from terminology data.
+ * Get it with `modeler.get('terminologyCommentVisibility')`. The `eventBus`
+ * fires `terminology.comments.changed` with `{ visible }` when it changes.
+ */
+export interface TerminologyCommentVisibility {
+  /** Whether the switch is on. It is off until comments are generated or imported. */
+  isVisible(): boolean;
+  /**
+   * Generate the comments, or remove them and give back the space inserted for
+   * them. This is one undo step. If it fails, the diagram and the switch stay
+   * as they were and the error is thrown.
+   */
+  setVisible(visible: boolean): void;
+}
+
 export interface TerminologyBadgeModuleDefinition {
   __init__: string[];
   terminologyBadgeRenderer: [string, unknown];
-  terminologyCommentVisibility: [string, unknown];
+  terminologyCommentVisibility: [string, new (...args: any[]) => TerminologyCommentVisibility];
 }
 
 export interface TerminologyModuleDefinition {
@@ -736,6 +776,7 @@ export declare function createDefaultServerConfig(
 ): ServerConfig;
 export declare function createDefaultFhirProviderConfigs(config?: {
   fhirBaseUrl?: string;
+  /** Applied to every configuration without its own `fetchFn`; instances are not changed. */
   fetchFn?: typeof fetch;
   fhirProviderOverrides?: Array<Partial<FhirProviderConfig> & { id: string }>;
   additionalFhirProviders?: Array<TerminologyProvider | FhirProviderConfig>;

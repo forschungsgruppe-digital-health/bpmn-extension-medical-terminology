@@ -4,7 +4,10 @@
     ".claude",
     ".devcontainer",
     ".gitattributes",
-    ".github",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/workflows/pr-title.yml",
+    ".github/workflows/release-please.yml",
+    ".github/workflows/template-status.yml",
     ".gitignore",
     ".npmrc",
     ".nvmrc",
@@ -16,7 +19,8 @@
     "extension/README.md",
     "release-please-config.json",
     "skills",
-    "tools"
+    "tools",
+    "vitest.config.js"
   ],
   "notRenamed": [
     "docs/using-the-template.md",

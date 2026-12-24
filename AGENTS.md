@@ -6,10 +6,12 @@ This repository publishes one raw-ESM bpmn-js extension:
 
 ## Quality gate
 
-Run `npm run verify` before release work. It combines:
+Run `npm run validate` before you propose a commit or a pull request
+(`npm run verify` is the same). It combines:
 
 - `npm run check:packages` — publish conventions for `extension/package.json`
-- `npm run check:versions` — coupled release metadata and lockfile versions
+- `npm run versions` — coupled release metadata and lockfile versions
+- `npm run test:tools` — the template's tests of the release tools and workflows
 - `npm run generate:hl7:check` — generated bundled terminology data is current
 - `npm run check:conformance` — BPMN linting, terminology moddle roundtrip,
   informational BPMN-core XSD validation, and the demo build gates
@@ -35,6 +37,11 @@ Install dependencies with `npm install --legacy-peer-deps`.
 - Commit only obviously synthetic clinical data.
 - Renaming or removing a terminology moddle type or property is a breaking
   change and requires human sign-off.
+- Ask first before you add a moddle type, add a child element to a type, or add
+  or change a default in the descriptor. Older installations lose such data on
+  save, or stored files change their meaning
+  ([Changing the format later](docs-site/src/content/docs/schema.md#changing-the-format-later)).
+  Adding an optional attribute without a default needs no question.
 - Keep the package ESM-only and preserve the
   `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` package name.
 
@@ -50,9 +57,28 @@ Install dependencies with `npm install --legacy-peer-deps`.
 
 Repository skills live in [`skills/`](skills/README.md) (symlinked into `.agents/skills` and `.claude/skills`).
 
-Changes land through pull requests into `dev`; releases are promoted with a
-separate `dev` to `main` pull request.
+## Pull requests and releases
 
-`CONTRIBUTING.md` has the rules for `.github/workflows/` (*GitHub workflows*) and
-for taking over changes of the template (*Changes of the template*). Never edit
-`.template.json` by hand.
+- Open pull requests against `dev`. They are squash-merged, so the **title** is
+  the Conventional Commit that Release Please reads:
+  `<type>[(scope)][!]: <description>`
+  ([Pull requests](CONTRIBUTING.md#pull-requests)). Fix a failing `pr-title` check
+  by editing the title.
+- A pull request from `dev` into `main` carries the commit override of
+  `npm run -s release:changes` in its description. Right after its merge, and
+  again after a release, run `npm run release:sync`. Follow
+  [Releasing](docs/releasing.md); never use `git merge -s ours` by hand.
+- Never edit what Release Please owns: `.release-please-manifest.json`,
+  `extension/CHANGELOG.md` and every version `npm run versions` lists. Never
+  write `release-as` into `release-please-config.json`. If `npm run versions`
+  fails, report which file differs.
+- Never publish by hand or outside `release-please.yml`. Never set the variables
+  `NPM_PUBLISH` or `GH_PACKAGES_PUBLISH`, add `NPM_TOKEN`, or create or change
+  the environments `npm` and `github-packages` without an explicit request
+  ([Publishing](docs/publishing.md)).
+- Keep the publish jobs of `release-please.yml` free of repository code, and
+  the file itself as the template has it. The rules for `.github/workflows/` are
+  in [Continuous integration](docs/continuous-integration.md#rules-for-workflows),
+  the way to take over changes of the template in
+  [Changes of the template](CONTRIBUTING.md#changes-of-the-template). Never edit
+  `.template.json` by hand.

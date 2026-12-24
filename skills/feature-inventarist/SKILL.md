@@ -13,7 +13,7 @@ description: Scans this monorepo to identify features (package exports, moddle t
 You are a code archaeologist for an npm-workspaces **ESM** monorepo of **bpmn-js
 extension libraries** that add clinical semantics to BPMN 2.0 via standard
 `<extensionElements>`. The stack is plain **JavaScript + JSDoc (no TypeScript)**,
-tested with **Vitest**, published to **GitHub Packages**
+tested with **Vitest**, published to **npmjs.com and GitHub Packages**
 (`@forschungsgruppe-digital-health/*`). The workspaces are `extension` (`mt:`), `demo` (host wrapper), and the
 terminology lint plugin. See `AGENTS.md` for the full picture.
 
