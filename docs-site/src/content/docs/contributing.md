@@ -22,7 +22,8 @@ Before you start, two rules apply to every change without exception:
 
 ### Prerequisites
 
-- **Node.js 24 or later.** The root `package.json` declares `"engines": { "node": ">=24" }`.
+- **Node.js 24.** The root `package.json` declares `"engines": { "node": ">=24" }`, and its
+  `devEngines` names Node.js 24, the version CI tests: npm stops on any other major version.
   The [version matrix](/version-matrix/) records the Node major used by CI.
 - **`xmllint`** (from `libxml2-utils` on Debian and Ubuntu) for the XSD validation steps. Without
   it, `npm run check:xsd` and `npm run xsd:ext` cannot run.
@@ -151,7 +152,7 @@ report is attached there as the `coverage-report` artifact.
 
 | Test | Protects | On an intended change |
 |---|---|---|
-| `public-api.test.js` | Exports of every `exports` subpath, declared types and moddle types | An addition, also of a type, only needs the updated file. Removing or renaming something is a breaking change and needs sign-off. |
+| `public-api.test.js` | Exports of every `exports` subpath, declared types and moddle types | An added export or declared type only needs the updated file. Removing or renaming something is a breaking change and needs sign-off. So does a new moddle type or a new child element in one: see [Changing the format later](/schema/#changing-the-format-later). |
 | `annotation-xml.golden.test.js` | Exported BPMN XML after adding, editing and removing an annotation | Diagrams saved by users change. Explain why in the pull request. |
 | `*.property.test.js` | Round trip and URL building for arbitrary text, with fast-check | Fix the code or narrow the property with a reason. |
 
@@ -316,6 +317,10 @@ Some changes need more than a review:
   namespace `uri` is a deliberate breaking change that needs its own decision record. The current
   authority and versioning rules are fixed by
   [ADR-0004](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0004-namespace-authority-and-versioning.md).
+- **Adding a moddle type or a child element to a type, or adding or changing a default** needs explicit human sign-off too.
+  Older installations drop such data on save, or stored files change their meaning. Only a new
+  optional attribute without a default is safe: see
+  [Changing the format later](/schema/#changing-the-format-later).
 - **A non-trivial architectural decision** gets a record in `docs/adr/`, using the template in
   that directory. Existing records cover versioning and release automation, the bundled
   terminology defaults, the bounds on automatic package discovery, and namespace authority and
