@@ -1,15 +1,21 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkDemoGates } from '../../../tools/check-demo-gates.mjs';
+import { withoutGitLocalEnv } from '../../../tools/git-env.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const workflowsDir = '.github/workflows';
 const gate = 'CONTRIBUTING.md';
 const optInExpression = '${{ vars.DEMO_OPT_IN_FHIR_BASE_URL }}';
+const optInSctFallbackUrlExpression =
+  "${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || (vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && 'https://tx.fhir.de/fhir' || '') }}";
+const snomedOptInExpression = "${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '' }}";
 const hasGit = spawnSync('git', ['--version']).status === 0;
 
 const workflow = env => [
@@ -50,7 +56,10 @@ describe('demo build gates', () => {
     root = mkdtempSync(join(tmpdir(), 'terminology-demo-gates-'));
   });
 
-  afterEach(() => rmSync(root, { recursive: true, force: true }));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  });
 
   it('accepts the workflows and committed env files of this checkout', () => {
     for (const file of readdirSync(join(repoRoot, workflowsDir))) {
@@ -102,6 +111,49 @@ describe('demo build gates', () => {
     ]));
 
     expect(checkDemoGates(root).errors).toEqual([]);
+  });
+
+  it('accepts the SNOMED CT opt-in edition gated by ALLOW_GH_PAGES_SCT_PREVIEW with empty fallback', () => {
+    write(`${workflowsDir}/a.yml`, workflow([
+      `VITE_OPT_IN_FHIR_BASE_URL: ${optInSctFallbackUrlExpression}`,
+      `VITE_OPT_IN_SNOMED_EDITION: ${snomedOptInExpression}`
+    ]));
+    write(`${workflowsDir}/b.yaml`, workflow([`"VITE_OPT_IN_SNOMED_EDITION": "${snomedOptInExpression}"`]));
+    write(`${workflowsDir}/c.yml`, `env: { BASE_PATH: /demo/, VITE_OPT_IN_FHIR_BASE_URL: ${optInSctFallbackUrlExpression}, VITE_OPT_IN_SNOMED_EDITION: ${snomedOptInExpression}, CI: true }\n`);
+    write(`${workflowsDir}/d.yml`, runStep([
+      `VITE_OPT_IN_FHIR_BASE_URL="${optInSctFallbackUrlExpression}" npm run build`,
+      `VITE_OPT_IN_SNOMED_EDITION="${snomedOptInExpression}" npm run build`,
+      `echo "VITE_OPT_IN_SNOMED_EDITION=${snomedOptInExpression}" >> "$GITHUB_ENV"`
+    ]));
+
+    expect(checkDemoGates(root).errors).toEqual([]);
+  });
+
+  it.each([
+    ['the raw boolean variable without mapping', 'VITE_OPT_IN_SNOMED_EDITION: ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW }}'],
+    ['a non-empty fallback', "VITE_OPT_IN_SNOMED_EDITION: ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || 'false' }}"],
+    ['an enabled fallback', "VITE_OPT_IN_SNOMED_EDITION: ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '11000274103' || '11000274103' }}"],
+    ['another SNOMED edition', "VITE_OPT_IN_SNOMED_EDITION: ${{ vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && '900000000000207008' || '' }}"],
+    ['another repository variable', "VITE_OPT_IN_SNOMED_EDITION: ${{ vars.OTHER_FLAG == 'true' && '11000274103' || '' }}"],
+    ['an empty value', "VITE_OPT_IN_SNOMED_EDITION: ''"]
+  ])('rejects VITE_OPT_IN_SNOMED_EDITION with %s', (_, line) => {
+    write(`${workflowsDir}/pages.yml`, workflow([line]));
+    const { errors } = checkDemoGates(root);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('ALLOW_GH_PAGES_SCT_PREVIEW');
+  });
+
+  it('rejects opt-in GitHub expressions inside committed env files or package scripts', () => {
+    write('demo/.env.example', `VITE_OPT_IN_SNOMED_EDITION=${snomedOptInExpression}\n`);
+    write('demo/package.json', JSON.stringify({
+      name: 'demo',
+      scripts: { build: `VITE_OPT_IN_FHIR_BASE_URL="${optInExpression}" vite build` }
+    }, null, 2));
+
+    expect(checkDemoGates(root).errors.map(error => error.split(': ')[0])).toEqual([
+      'demo/package.json:4',
+      'demo/.env.example:1'
+    ]);
   });
 
   it.each([
@@ -188,6 +240,8 @@ describe('demo build gates', () => {
 
   it.each([
     ['a fallback in the expression', `VITE_OPT_IN_FHIR_BASE_URL: \${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || 'https://tx.fhir.de/fhir' }}`],
+    ['a non-tx.fhir.de SCT preview fallback', "VITE_OPT_IN_FHIR_BASE_URL: ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || (vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && 'https://terminology.example.org/fhir' || '') }}"],
+    ['an SCT preview fallback without empty default', "VITE_OPT_IN_FHIR_BASE_URL: ${{ vars.DEMO_OPT_IN_FHIR_BASE_URL || (vars.ALLOW_GH_PAGES_SCT_PREVIEW == 'true' && 'https://tx.fhir.de/fhir' || 'https://tx.fhir.de/fhir') }}"],
     ['another variable', 'VITE_OPT_IN_FHIR_BASE_URL: ${{ vars.SOME_OTHER_URL }}'],
     ['an empty value', "VITE_OPT_IN_FHIR_BASE_URL: ''"]
   ])('rejects the opt-in URL with %s', (_, line) => {
@@ -519,18 +573,44 @@ describe('demo build gates', () => {
     expect(errors.every(error => error.includes(gate))).toBe(true);
   });
 
-  it.skipIf(!hasGit)('reads only env files that git tracks in a git checkout', () => {
-    const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  /** A git checkout in `root` that tracks demo/.env.example but not demo/.env.local. */
+  const trackExampleOnly = () => {
+    const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', env: withoutGitLocalEnv() });
     expect(git('init', '-q').status).toBe(0);
     write('demo/.env.example', 'VITE_SNOMED_EDITION=11000274103\n');
     write('demo/.env.local', 'VITE_FHIR_BASE_URL=https://terminology.example.org/fhir\n');
     expect(git('add', '-f', 'demo/.env.example').status).toBe(0);
+  };
+
+  it.skipIf(!hasGit)('reads only env files that git tracks in a git checkout', () => {
+    trackExampleOnly();
 
     const { files, errors } = checkDemoGates(root);
 
     expect(files).toEqual(['demo/.env.example']);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('demo/.env.example:1:');
+  });
+
+  it.skipIf(!hasGit)('keeps to the checkout in root when a git hook passes on GIT_DIR', () => {
+    // In a linked worktree, git hands its hooks an absolute GIT_DIR, and pre-commit also
+    // GIT_INDEX_FILE. Here they name a decoy repository, which nothing may change or read.
+    const decoy = mkdtempSync(join(tmpdir(), 'terminology-demo-gates-decoy-'));
+    try {
+      expect(spawnSync('git', ['init', '-q'], { cwd: decoy, env: withoutGitLocalEnv() }).status).toBe(0);
+      const decoyConfig = readFileSync(join(decoy, '.git', 'config'), 'utf8');
+      vi.stubEnv('GIT_DIR', join(decoy, '.git'));
+      vi.stubEnv('GIT_INDEX_FILE', join(decoy, '.git', 'index'));
+
+      trackExampleOnly();
+
+      expect(checkDemoGates(root).files).toEqual(['demo/.env.example']);
+      expect(readFileSync(join(decoy, '.git', 'config'), 'utf8')).toBe(decoyConfig);
+      expect(existsSync(join(decoy, '.git', 'index'))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(decoy, { recursive: true, force: true });
+    }
   });
 
   it('returns failure from the command line when started through a symlinked path', () => {

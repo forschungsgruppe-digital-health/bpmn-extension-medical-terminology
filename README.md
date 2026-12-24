@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/actions/workflows/validate.yml/badge.svg)](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/actions/workflows/validate.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A524-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` adds machine-readable medical
 terminology to BPMN process models. It provides a `mt:`
@@ -116,7 +116,7 @@ for npm release candidates, bundler requirements, and Yarn 4 caveats.
 
 ### Prerequisites
 
-- Node.js 24 or later for development
+- Node.js 24 for development
 - An application using bpmn-js 15 or later
 - `bpmn-js-properties-panel` 5 or later when using the properties panel
 
@@ -255,7 +255,8 @@ ship a proxy or require one.
 
 By default the public demo contacts no terminology server and searches only the
 bundled code systems (with optional consent-gated live search against `tx.fhir.de`
-when the repository variable `DEMO_OPT_IN_FHIR_BASE_URL` is configured). To try
+when the repository variable `DEMO_OPT_IN_FHIR_BASE_URL` or
+`ALLOW_GH_PAGES_SCT_PREVIEW=true` is configured). To try
 the demo locally against a terminology server you are licensed to use, copy
 `demo/.env.example` to `demo/.env.local`, set `VITE_FHIR_BASE_URL`, and restart
 `npm run dev`. See
