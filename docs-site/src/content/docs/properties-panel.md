@@ -69,6 +69,36 @@ Other elements may contain `mt:` data in XML, but the panel does not expose an e
 them by default. Hosts can customise supported element types through
 `createTerminologyPropertiesPanelModule()` (see [Options](#options)).
 
+### Custom element types
+
+A host that defines element types of its own, shapes or connections, enables them with the same
+options:
+
+```js
+const TerminologyPanelModule = createTerminologyPropertiesPanelModule({
+  includeTypes: ['custom:ClinicalNode', 'custom:CareLink'],
+  excludeTypes: ['custom:InternalNode']
+});
+```
+
+- A name has the form `prefix:Name`. Each part starts with a letter or an underscore and continues
+  with letters, digits, dots, underscores and hyphens, for example `custom:ClinicalNode` or
+  `my-ext:Special_Flow`.
+- A name matches an element whose business object has exactly this Moddle type, and an element
+  whose diagram type (`element.type`) is exactly this name, as an element factory of the host may
+  set it.
+- Inheritance counts within one namespace: `custom:ClinicalNode` also matches
+  `custom:SpecialClinicalNode` if the descriptor of the host derives it from `custom:ClinicalNode`.
+  It does not cross namespaces: `bpmn:Task` in the defaults does not enable a custom type that
+  derives from `bpmn:Task`; name the custom type.
+- The editor needs a place for the data. It appears only for an element whose business object is a
+  Moddle element that derives from `bpmn:BaseElement`, because annotations are stored under its
+  `bpmn:extensionElements`. A diagram element without a business object gets the group with the
+  two switches, but no editor.
+
+Annotated custom shapes and connections get the `MT` badge and generated comments like BPMN
+elements ([Diagram badges and generated comments](#diagram-badges-and-generated-comments)).
+
 ## Add an annotation
 
 1. Select a supported BPMN element.
@@ -143,6 +173,9 @@ const TerminologyPanelModule = createTerminologyPropertiesPanelModule({
   `cp:QualityIndicator`) on top of the defaults (or `targetTypes`).
 - `excludeTypes` removes qualified Moddle types after applying defaults, `targetTypes`, and
   `includeTypes`.
+
+  The three lists take names of the form `prefix:Name`, for BPMN types and for element types of the
+  host ([Custom element types](#custom-element-types)). Any other value throws a `TypeError`.
 - `serverSearchDebounceMs` (`300` by default, an integer `>= 0`) is the delay after the last
   keystroke before a search reaches a provider that queries a terminology server; `0` searches
   on every keystroke.
@@ -237,18 +270,31 @@ The same event reports two problems with [generated comments](#generated-comment
 ## Diagram badges and generated comments
 
 The terminology services module renders an `MT` badge on annotated BPMN shapes (such as tasks,
-events, gateways, and data objects) and on generated BPMN comment shapes by default
-(`showBadges: true`). The badge is a visual indicator, not stored terminology data, and can be
-toggled globally with the **Show MT badges** switch (or initialized with `showBadges: false` in
+events, gateways, and data objects), on annotated connections (such as `SequenceFlow`), and on
+generated BPMN comment shapes by default (`showBadges: true`). The badge is a visual indicator, not
+stored terminology data: it is part of the SVG export and never of the BPMN XML. It can be toggled
+globally with the **Show MT badges** switch (or initialized with `showBadges: false` in
 `createTerminologyPropertiesPanelModule`).
+
+On a shape the badge sits at the top-right corner. On a connection it sits on the longest straight
+segment, 14 diagram units to the right of the middle of that segment (further along a vertical
+segment). On a short segment it moves as far as needed to keep clear of the arrowhead (22 units),
+the start of the connection and a bend (16 units each), and the marker of a conditional or default
+flow (28 units). If the segment is too short for that, the badge takes the middle of the remaining
+range. The label of a connection gets no badge of its own.
+
+The badge does not replace a renderer. It is added after the other renderers have drawn the
+element, at priority 2000, above the bpmn-js renderer (1000) and above a custom renderer of the
+host at the usual priority of 1500. Custom shapes and connections of the host therefore get the
+badge on top of their own drawing. A diagram element without a business object is drawn as before
+and gets no badge and no comment.
 
 ### Generated comments
 
 The properties panel's **Show terminology as BPMN comments** switch operates independently and
 creates linked standard BPMN text annotations and associations for annotated shapes and
-connections (including `SequenceFlow`) even when `MT` badges are turned off. Connections such as
-`SequenceFlow` do not render an `MT` badge directly on the edge, but their generated comment carries
-the badge when `MT` badges are enabled.
+connections (including `SequenceFlow`) even when `MT` badges are turned off. The comment of a
+connection is linked to the middle of its longest segment, next to the connection's `MT` badge.
 
 Generated comments carry an empty `<mt:generatedComment>` element (moddle type
 `mt:GeneratedComment`) and are refreshed from the complete `mt:` data when annotations change
@@ -440,8 +486,6 @@ example above.
 ## Known limitations
 
 - The list requests at most 15 search results and has no paging control.
-- Diagram `MT` badges are drawn on annotated shapes and generated comments, not directly on
-  connections such as `SequenceFlow`.
 
 These limitations are tracked in the repository's
 [issue tracker](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues).

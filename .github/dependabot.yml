@@ -35,6 +35,13 @@ updates:
       - dependency-name: hl7.fhir.uv.extensions.r4
       - dependency-name: dvmd.kdl.r4
       - dependency-name: de.ihe-d.terminology
+      # TypeScript is here for TypeDoc (`npm run docs:api`) and the type check
+      # of the documentation (`npm run docs:types`). TypeDoc uses its JavaScript
+      # API and names the TypeScript versions it supports as a peer: 0.28 ends
+      # at 6.0.x and fails with TypeScript 7. Remove this once a TypeDoc that
+      # supports TypeScript 7 is installed.
+      - dependency-name: typescript
+        versions: [">=7"]
     groups:
       # `@vitest/coverage-istanbul` works only with the same version of `vitest`
       # (extension/vitest.config.js), so both come in one pull request, major

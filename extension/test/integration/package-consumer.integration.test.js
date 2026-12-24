@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import {
   existsSync,
   mkdirSync,
@@ -16,7 +17,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 const ROOT_NODE_MODULES = join(REPO_ROOT, 'node_modules');
-const VITE_BIN = join(REPO_ROOT, 'demo/node_modules/vite/bin/vite.js');
+// The Vite of the demo workspace, wherever npm installed it: in
+// demo/node_modules, or hoisted to the root when the root has the same version.
+const VITE_BIN = join(
+  dirname(createRequire(join(REPO_ROOT, 'demo/package.json')).resolve('vite/package.json')),
+  'bin/vite.js'
+);
 const PACKAGE_NAME = '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology';
 const DIAGNOSTICS_NAME = '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
 

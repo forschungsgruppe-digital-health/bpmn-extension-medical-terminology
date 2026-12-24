@@ -168,7 +168,9 @@ panel adapter of that library, which is the only sender of panel errors. See
 
 ### Diagram indicators and comments
 
-`TerminologyBadgeRenderer` displays a badge on annotated elements. The
+`TerminologyBadgeRenderer` displays a badge on annotated shapes and connections;
+`connection-geometry` finds the longest segment of a connection, where the badge
+sits and the association of a generated comment docks. The
 `TerminologyCommentVisibility` service exposes a global switch that creates or
 removes standard BPMN text annotations and associations. It plans every change
 on a copy of the geometry (`diagram-layout`, `comment-placement`), applies it as

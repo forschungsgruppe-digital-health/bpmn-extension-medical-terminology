@@ -591,7 +591,10 @@ describe('terminologyVitePlugin', () => {
       );
       const response = await fetch(`http://127.0.0.1:${address.port}/`);
       const html = await response.text();
-      const htmlProxyPath = html.match(/src="([^"]*html-proxy[^"]*)"/)?.[1];
+      // The attribute value is HTML: Vite 8 writes `&` as `&amp;`, which a
+      // browser decodes before it requests the module.
+      const htmlProxyPath = html.match(/src="([^"]*html-proxy[^"]*)"/)?.[1]
+        ?.replaceAll('&amp;', '&');
 
       expect(registry.default['acme.terminology']).toHaveLength(1);
       expect(registry.packageMetadata['acme.terminology']).toMatchObject({

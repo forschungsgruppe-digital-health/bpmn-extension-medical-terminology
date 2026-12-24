@@ -161,14 +161,16 @@ CSS variables.
 The terminology services module also provides round `MT` badges and terminology
 comments; no separate diagram module is needed. Badges are shown from the
 start, comments only after the user or the host application switches them on.
-The module renders SVG alongside the standard bpmn-js shapes. The
+The module renders SVG alongside the standard bpmn-js shapes and connections:
+an annotated shape carries its badge at the top-right corner, an annotated
+connection such as a `SequenceFlow` next to the middle of its longest segment. The
 **Show MT badges** switch toggles `MT` badges globally (`showBadges: true` by
 default; pass `showBadges: false` to
 `createTerminologyPropertiesPanelModule` to start with badges hidden).
 Independently, the **Show terminology as BPMN comments** switch creates
 standard `bpmn:TextAnnotation` and `bpmn:Association` elements for annotated
-shapes (even when `MT` badges are turned off). Generated comments contain a plain-text rendering of the connected
-shape's `mt:` data in `<bpmn:text>`, so editors without this extension can
+shapes and connections (even when `MT` badges are turned off). Generated comments contain a plain-text rendering of the connected
+element's `mt:` data in `<bpmn:text>`, so editors without this extension can
 display them as ordinary BPMN comments. All annotations are rendered, with
 wrapping as needed and no line limit; comment width remains capped at 350
 diagram units. The full data remains in `mt:`. An `mt:GeneratedComment`
@@ -183,7 +185,8 @@ for the initial state, control from code, and limits. The Medical terminology pr
 group is available for all selected elements; only configured target types show
 the annotation editor in addition to the global switches.
 
-To add, exclude, or replace annotatable BPMN element types, pass `includeTypes`,
+To add, exclude, or replace annotatable element types, BPMN types or types of
+the host such as `custom:ClinicalNode`, pass `includeTypes`,
 `excludeTypes`, or `targetTypes` to `createTerminologyPropertiesPanelModule`. See
 the [Properties panel guide](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/properties-panel/)
 for all panel options and behavior.

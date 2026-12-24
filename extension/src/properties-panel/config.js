@@ -29,7 +29,11 @@ function resolveInteger(config, name, minimum) {
   return value;
 }
 
-const MODDLE_QNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z][A-Za-z0-9]*$/;
+// `prefix:Name`, each part an XML name of ASCII characters: it starts with a
+// letter or an underscore and continues with letters, digits, dots,
+// underscores and hyphens (`bpmn:Task`, `my-ext:Special_Flow`).
+const TYPE_NAME_PART = '[A-Za-z_][A-Za-z0-9_.-]*';
+const MODDLE_QNAME_PATTERN = new RegExp(`^${TYPE_NAME_PART}:${TYPE_NAME_PART}$`);
 
 export function resolveTerminologyPropertiesConfig(config = {}) {
   const targetTypes = config?.targetTypes
