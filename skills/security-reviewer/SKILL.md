@@ -20,7 +20,7 @@ library plus the data files and CI/publishing pipeline around it.
 ## Check for
 
 - **Secrets / tokens.** Any committed credential — npm/GitHub Packages tokens,
-  `NODE_AUTH_TOKEN`, `NPM_TOKEN`, `GITHUB_TOKEN`, PATs (`ghp_`/`github_pat_`),
+  `NODE_AUTH_TOKEN`, `NPM_TOKEN`, `GITHUB_TOKEN`, PATs (`ghp_` and the fine-grained prefix in the command below),
   private keys, `_authToken` lines. A committed `.npmrc` with an inline token (the
   registry URL itself is fine; a token is not). `.env`/`.env.*` are gitignored —
   flag any that are nonetheless tracked.
@@ -60,7 +60,7 @@ Survey, do not modify. Useful starting points:
 ```bash
 git diff --stat                          # scope of the change under review
 # secrets / tokens
-grep -rInE '(_authToken|NODE_AUTH_TOKEN|NPM_TOKEN|ghp_|github_pat_|BEGIN [A-Z ]*PRIVATE KEY)' . \
+grep -rInE '(_authToken|NODE_AUTH_TOKEN|NPM_TOKEN|ghp_|github[_]pat_|BEGIN [A-Z ]*PRIVATE KEY)' . \
   --exclude-dir=node_modules
 git ls-files | grep -E '(^|/)\.npmrc$|(^|/)\.env(\..*)?$'   # tracked secret-bearing files
 # dependency / publish surface

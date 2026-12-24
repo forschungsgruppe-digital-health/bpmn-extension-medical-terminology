@@ -44,7 +44,7 @@ descriptor, CSS, and Vite plugin.
 | Constraint | Evidence |
 |---|---|
 | The package name is `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` | `extension/package.json`; enforced by `tools/check-package-conventions.mjs` |
-| Publication targets npmjs.com (staged, approved by a maintainer) and GitHub Packages, chosen by the repository variables `NPM_PUBLISH` and `GITHUB_PACKAGES_PUBLISH` | `docs/publishing.md`; `.github/workflows/release-please.yml` |
+| Publication targets npmjs.com (staged, approved by a maintainer) and GitHub Packages, chosen by the repository variables `NPM_PUBLISH` and `GH_PACKAGES_PUBLISH` | `docs/publishing.md`; `.github/workflows/release-please.yml` |
 | Release Please tracks the `extension` workspace and updates the extension, lint plugin, descriptor version, XSD, `CITATION.cff`, `codemeta.json`, and `package-lock.json` | `release-please-config.json`; `.release-please-manifest.json` |
 | Only `release-please.yml` publishes: it packs once, and the jobs that publish run no code of the repository | `.github/workflows/release-please.yml`; `tools/test/release-workflow.test.mjs` |
 | Changes land through squash-merged pull requests into `dev`; releases are promoted through `main` | `CONTRIBUTING.md`; `docs/releasing.md` |
