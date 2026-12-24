@@ -1,5 +1,10 @@
 import { getDi, is } from 'bpmn-js/lib/util/ModelUtil.js';
 import { hasBounds, samePoint } from './diagram-layout.js';
+import {
+  getPointOnSegment,
+  hasConnectionPath,
+  selectLongestConnectionSegment
+} from './connection-geometry.js';
 
 const COMMENT_GAP = 30;
 const COMMENT_PADDING = 10;
@@ -23,49 +28,26 @@ for (let stepX = 0; stepX <= MAX_SEARCH_STEPS_X; stepX++) {
 }
 SEARCH_OFFSETS.sort((first, second) => first.cost - second.cost);
 
-function isConnectionTarget(target) {
-  return Boolean(
-    Array.isArray(target?.waypoints)
-      && target.waypoints.length >= 2
-      && target.waypoints.every(point => Number.isFinite(point?.x) && Number.isFinite(point?.y))
-  );
-}
+/**
+ * Where the association of a generated comment docks on a connection: the
+ * middle of its longest segment, next to the `MT` badge and away from the
+ * bends.
+ */
+function getConnectionAnchor(waypoints) {
+  const selected = selectLongestConnectionSegment(waypoints);
 
-function getConnectionMidpoint(waypoints) {
-  const segments = [];
-  let totalLength = 0;
-
-  for (let index = 1; index < waypoints.length; index++) {
-    const start = waypoints[index - 1];
-    const end = waypoints[index];
-    const length = Math.hypot(end.x - start.x, end.y - start.y);
-    segments.push({ start, end, length });
-    totalLength += length;
-  }
-
-  if (totalLength === 0) {
+  if (!selected) {
     return { x: waypoints[0].x, y: waypoints[0].y };
   }
 
-  let remaining = totalLength / 2;
-  for (const segment of segments) {
-    if (remaining <= segment.length) {
-      const ratio = segment.length > 0 ? remaining / segment.length : 0;
-      return {
-        x: Math.round(segment.start.x + (segment.end.x - segment.start.x) * ratio),
-        y: Math.round(segment.start.y + (segment.end.y - segment.start.y) * ratio)
-      };
-    }
-    remaining -= segment.length;
-  }
+  const point = getPointOnSegment(selected.segment, selected.segment.length / 2);
 
-  const last = waypoints[waypoints.length - 1];
-  return { x: last.x, y: last.y };
+  return { x: Math.round(point.x), y: Math.round(point.y) };
 }
 
 function getTargetAnchor(target, geometry) {
-  if (isConnectionTarget(geometry)) {
-    return getConnectionMidpoint(geometry.waypoints);
+  if (hasConnectionPath(geometry)) {
+    return getConnectionAnchor(geometry.waypoints);
   }
 
   if (isVerticalLane(target)) {

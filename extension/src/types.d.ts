@@ -418,7 +418,7 @@ export interface SnomedProviderConfig {
 export interface TerminologyPropertiesPanelConfig {
   /** Show or hide the terminology annotation entry on matching elements. */
   showAnnotations?: boolean;
-  /** Show or hide `MT` badges on annotated shapes and on generated comment shapes. */
+  /** Show or hide `MT` badges on annotated shapes, on annotated connections and on generated comment shapes. */
   showBadges?: boolean;
   /** Replace the package's default annotatable BPMN types. */
   targetTypes?: string[];

@@ -17,7 +17,7 @@
 
 ## 3. Anzeige im Diagramm
 
-- [ ] **`MT`-Symbole:** Annotierte Elemente zeigen ein rundes `MT`-Symbol. Schalte es über „Show MT badges“ global aus und wieder ein.
+- [ ] **`MT`-Symbole:** Annotierte Elemente zeigen ein rundes `MT`-Symbol, Sequenzflüsse neben der Mitte ihres längsten Abschnitts. Schalte es über „Show MT badges“ global aus und wieder ein.
 - [ ] **BPMN-Kommentare:** Schalte „Show terminology as BPMN comments“ ein. Neben annotierten Elementen erscheinen lesbare Kommentar-Boxen mit Freitext und Codes, ohne das Diagramm zu überdecken.
 - [ ] **Längere Texte & mehrere Annotationen:** Versehe eine Aufgabe mit einem längeren Freitext und mehreren Codes und prüfe im Kommentar, dass der Text sauber umbricht, nichts abgeschnitten wird und Nachbarelemente lesbar bleiben.
 - [ ] **Unabhängigkeit von `MT`-Symbolen:** Schalte bei aktiven Kommentaren „Show MT badges“ aus – die Kommentar-Boxen bleiben sichtbar und aktualisieren sich weiter, wenn du eine Annotation änderst.
