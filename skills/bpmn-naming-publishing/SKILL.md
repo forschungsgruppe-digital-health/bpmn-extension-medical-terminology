@@ -26,9 +26,11 @@ passes them; locally it reports that publishing is off.
   and `exports` targets that are in the tarball, imports that resolve, the
   bpmn.io UI stack as `peerDependencies`. The private lint plugin is named and
   not checked.
-- **`versions`:** every file that carries the release version agrees with
-  `.release-please-manifest.json`, and `release-please-config.json` lists each
-  of them under `extra-files`.
+- **`versions`:** every file that `release-please-config.json` lists under
+  `extra-files` agrees with `.release-please-manifest.json`, and the descriptor
+  and the lint plugin are listed. That the list keeps all nine places
+  (`CITATION.cff`, `codemeta.json` and the XSD included) is checked by
+  `extension/test/tools/release-setup.test.js`.
 - **`publish:check`:** everything in the repository that would stop a release:
   an unknown value of `NPM_PUBLISH` or `GITHUB_PACKAGES_PUBLISH`, a version
   without a usable dist-tag, a `repository.url` other than this repository, a

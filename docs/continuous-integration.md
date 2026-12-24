@@ -100,8 +100,9 @@ CI fails on a known vulnerability rated high or critical in a dependency the
 package ships (`npm audit --omit=dev`). It can fail without any change here, and
 it also stops a release. One finding is left out: npm reports the FHIR package
 `hl7.fhir.r4.core` as malicious, because a package of that name on npmjs.com
-is. This repository installs the one from Simplifier, and the step checks that
-the lockfile still says so.
+is. This repository installs the one from Simplifier, and
+`tools/check-audit.mjs`, which decides the step, checks that the lockfile still
+says so.
 
 Run `npm audit --omit=dev` to see what it is, then take the first of these that
 works:
@@ -144,6 +145,11 @@ The root `package.json` has two limits:
   if the two lists differ.
 - **`engines.node`** is the oldest version, `>=24`. `.npmrc` makes it binding
   here. The published package names no Node.js version.
+
+A run of `pages.yml` by hand takes Node.js from the `.nvmrc` of the commit named
+in `build_ref`. A commit from before the file existed (up to
+`terminology-v1.0.0-rc.3`) has none and fails at the Node.js setup: build such a
+commit from a branch that adds the file.
 
 `.nvmrc` holds the version this repository runs on (24). To work on a new version,
 add it to `devEngines` and to the versions in `validate.yml`. To run the

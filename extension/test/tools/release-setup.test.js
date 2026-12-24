@@ -3,7 +3,8 @@
 // bpmn-extension-template, which has their full tests). One case for each thing
 // this repository relies on:
 //   - every file that carries the release version is compared, and a file that
-//     differs fails the check;
+//     differs fails the check; the nine places are fixed here, because the tool
+//     compares only what `extra-files` lists;
 //   - the publish check accepts the package for npmjs.com (staged) and GitHub
 //     Packages, and packs exactly one tarball with the dist-tag of its version;
 //   - the tarball holds the licence texts and the source, and nothing else.
@@ -61,6 +62,11 @@ describe('npm run versions', () => {
     const { status, out } = tool('check-versions.mjs', ['--root', copy]);
     expect(status).toBe(1);
     expect(out).toMatch(/0\.0\.1\s+codemeta\.json "version"\s+<- differs/);
+  });
+
+  it('leaves the demo its own version, which its lock entry follows', () => {
+    // The version check does not read the private demo.
+    expect(JSON.parse(read('package-lock.json')).packages.demo.version).toBe(JSON.parse(read('demo/package.json')).version);
   });
 });
 

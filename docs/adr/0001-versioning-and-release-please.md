@@ -52,8 +52,10 @@ update the root lockfile of a workspace by itself.
 
 `npm run versions` reads the same `extra-files` list, compares all these values
 with `.release-please-manifest.json` in the current checkout and rejects a
-missing or mismatched version, and a file that carries the version but is not
-listed. It runs in `validate`, in every pull request and before each tag. The
+missing or mismatched version. It requires the descriptor and the lint plugin
+to be listed, but not `CITATION.cff`, `codemeta.json` or the XSD in `schema/`:
+`extension/test/tools/release-setup.test.js` fixes all nine places, so removing
+an entry fails `npm run validate` too. It runs in `validate`, in every pull request and before each tag. The
 check needs no network access and accepts a consistent future release PR
 before that release exists. `xsd:gen:check` continues to validate the full
 generated schema, including its namespace and structure.

@@ -156,6 +156,13 @@ template, so fix problems there first: `release-please.yml`, `pr-title.yml`,
 of the release tools and workflows. `npm test` covers the main cases of the other
 tools and what is specific to this repository (`extension/test/tools/`).
 
+Because they are unchanged, some messages of these tools name pages and scripts
+of the template that this repository does not have: `docs/using-the-template.md`,
+`docs/validation.md`, `docs/packaging.md`, `npm run version:reset` and
+`npm run package:smoke`. Read the pages in the
+[template's `docs/`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-template/tree/main/docs);
+the two scripts do not apply here.
+
 ## Terminology extension rules
 
 Clinical data belongs only in `mt:` elements under

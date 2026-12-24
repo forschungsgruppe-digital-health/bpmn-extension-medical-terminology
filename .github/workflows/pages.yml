@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       build_ref:
-        description: 'Branch or commit to build (empty uses the workflow branch)'
+        description: 'Branch or commit to build, not older than the commit that added .nvmrc (empty uses the workflow branch)'
         required: false
         default: ''
 

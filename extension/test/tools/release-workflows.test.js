@@ -132,20 +132,32 @@ describe('validate.yml', () => {
     expect(validate.text).toMatch(/^ {4}if: \$\{\{ always\(\) \}\}$/m);
   });
 
+  it('runs on every pull request, whatever its base branch', () => {
+    const on = all.slice(all.indexOf('\non:\n'), all.indexOf('\npermissions:'));
+    expect(on).toMatch(/^ {2}pull_request:\n {2}workflow_call:$/m);
+    expect(on).toMatch(/^ {2}push:\n {4}branches: \[dev, main\]$/m);
+  });
+
   it('runs every part of `npm run validate`', () => {
     const { scripts } = readJson('package.json');
     const parts = scripts.validate.split('&&').map(part => part.trim());
-    expect(parts.length).toBeGreaterThan(4);
+    // A fixed list: a part dropped from the script and from the workflow fails here.
+    expect(parts).toEqual([
+      'npm run check:packages', 'npm run versions', 'npm run test:tools', 'npm run generate:hl7:check',
+      'npm run check:conformance', 'npm run test:coverage'
+    ]);
     for (const part of parts) {
-      expect(part).toMatch(/^npm run [\w:-]+$/);
       expect(all, `validate.yml does not run "${part}"`).toMatch(new RegExp(`^\\s+run: ${part}$`, 'm'));
     }
     expect(scripts.verify).toBe('npm run validate');
   });
 
-  it('audits the shipped dependencies, with the one known exception', () => {
-    expect(all).toMatch(/npm audit --omit=dev --audit-level=high --json/);
-    expect(all.match(/GHSA-[\w-]+/g)).toEqual(['GHSA-qg8x-2hq5-hwf3']);
+  it('audits the shipped dependencies, and tools/check-audit.mjs decides', () => {
+    // The script's own cases: check-audit.test.js.
+    expect(gate.conformance.text).toMatch(
+      /^ {8}run: \|\n {10}npm audit --omit=dev --audit-level=high --json > audit\.json \|\| true\n {10}node tools\/check-audit\.mjs audit\.json$/m
+    );
+    expect(all.match(/\bnpm audit\b/g)).toHaveLength(1);
   });
 });
 
