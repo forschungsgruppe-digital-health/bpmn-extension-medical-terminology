@@ -35,6 +35,11 @@ Install dependencies with `npm install --legacy-peer-deps`.
 - Commit only obviously synthetic clinical data.
 - Renaming or removing a terminology moddle type or property is a breaking
   change and requires human sign-off.
+- Ask first before you add a moddle type, add a child element to a type, or add
+  or change a default in the descriptor. Older installations lose such data on
+  save, or stored files change their meaning
+  ([Changing the format later](docs-site/src/content/docs/schema.md#changing-the-format-later)).
+  Adding an optional attribute without a default needs no question.
 - Keep the package ESM-only and preserve the
   `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` package name.
 

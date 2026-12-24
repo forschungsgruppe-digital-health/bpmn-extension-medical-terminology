@@ -132,6 +132,55 @@ const moddle = new BpmnModdle({
 });
 ```
 
+## Changing the format later
+
+Files from different versions of the package meet. An older installation opens a
+diagram from a newer one, and the other way round. Some changes of the descriptor
+then lose data or change what a stored file means. This cannot be repaired later,
+because the older versions are already in use.
+
+Measured with the `mt:` descriptor and bpmn-moddle 10. First, an **older
+installation** loads and saves a diagram from a newer version:
+
+| The newer version added | Warning on load | After saving |
+| --- | --- | --- |
+| an attribute on `mt:annotation` or `mt:coding` | `unknown attribute` | kept |
+| a child element in `mt:annotations`, `mt:annotation` or `mt:coding` | `unparsable content` | gone |
+| another `mt:` element directly in `bpmn:extensionElements` | `unparsable content` | gone |
+| an element in a new namespace of its own, directly in `bpmn:extensionElements` | none | kept, with its children |
+| the same element inside `mt:annotation` | `unparsable content` | gone |
+
+`npm run lint:bpmn` of the older version reports each of these warnings as an
+error. Only the fourth row passes its checks.
+
+Then a **newer installation** loads a diagram from an older version:
+
+| The newer version | Effect |
+| --- | --- |
+| renamed an attribute, such as `text` of `mt:annotation`, or removed it | Warning `unknown attribute`. The new attribute is empty. The old `text` stays in the file, but nothing reads it. |
+| renamed or removed a type, such as `mt:coding` | Warning `unparsable content`. The element is gone after saving. |
+| gave an attribute a default, such as `version` of `mt:coding` | No warning. Every coding without the attribute now has this value. |
+
+The descriptor has no defaults today. A default also hits values that someone set
+on purpose: moddle does not write a value that equals the default, so the
+attribute is missing after saving.
+
+The rules that follow from this:
+
+- **Safe for consumers based on bpmn-moddle:** add an optional attribute without
+  a default. Older installations warn and keep it. Consumers that validate with
+  an older XSD must update it first.
+- **Not safe:** add a child element to a type, add a type, rename or remove a
+  type or property, or add or change a default. Older installations drop the
+  element, or stored files change their meaning.
+- **Need more structure later?** Put it in a new element with its own namespace
+  and its own descriptor, next to `mt:annotations` in `bpmn:extensionElements`.
+  Do not nest it in an `mt:` element.
+
+If none of this fits, break the format on purpose: a new namespace such as `/v2`.
+[ADR-0004](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0004-namespace-authority-and-versioning.md)
+has the rules for that.
+
 ## Validation
 
 The generated XSD is available from the

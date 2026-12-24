@@ -338,7 +338,9 @@ const modeler = new BpmnModeler({
 
 The descriptor is the source of truth. Do not document or emit properties
 that are not present there. A descriptor change that renames or removes a type
-or property is a breaking change and requires human sign-off.
+or property is a breaking change and requires human sign-off. A new type, a new
+child element in a type and a new or changed default need it too: see
+[Changing the format later](../docs-site/src/content/docs/schema.md#changing-the-format-later).
 
 ### (b) bpmn-js module: renderer, rules, palette, and context pad
 
