@@ -40,6 +40,9 @@ npm-debug.log*
 # Coverage reports
 coverage/
 
+# Traces of failed browser tests
+/e2e/results/
+
 # Package tarballs
 *.tgz
 

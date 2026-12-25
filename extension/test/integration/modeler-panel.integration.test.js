@@ -240,7 +240,7 @@ describe('lib integration: BpmnModeler + BpmnPropertiesPanelModule + terminology
       'ihe-xds-type',
       'kdl'
     ]);
-    expect(modeler.get('terminologyProviderLoader', false)).toBeNull();
+    expect(modeler.get('terminologyProviderLoader', false)).toBeFalsy();
 
     // Collaboration root and Participant show global switches only; default targets also show editor.
     expect(getTerminologyEntryIds(modeler, elementRegistry.get('Collab_1'))).toEqual([
@@ -553,7 +553,7 @@ describe('lib integration: BpmnModeler + BpmnPropertiesPanelModule + terminology
       })
     });
     expect(emptyModeler.get('terminologyRegistry').listProviders()).toEqual([]);
-    expect(emptyModeler.get('terminologyProviderLoader', false)).toBeNull();
+    expect(emptyModeler.get('terminologyProviderLoader', false)).toBeFalsy();
   });
 
   it('propagates provider search errors to TERMINOLOGY_ERROR_EVENT on the live modeler eventBus and recovers on retry', async () => {

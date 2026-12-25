@@ -269,6 +269,21 @@ describe('AnnotationHelper', () => {
       expect(first.id).toBe('mt-ann-1');
       expect(second.id).toBe('mt-ann-2');
     });
+
+    it('removes characters that XML forbids from text and display', () => {
+      const annotation = addAnnotation(createBusinessObject(), moddle, {
+        text: 'one\u000B two\u0000\uFFFF\tthree\r\nfour\rfive\nsix 😀\uD83D',
+        codings: [{ system: 'https://example.invalid/cs', code: 'TEST', display: 'Synthetic\u000C\tcode\uFFFE' }]
+      });
+
+      expect(annotation.text).toBe('one two three\nfour\nfive\nsix 😀');
+      expect(annotation.codings[0].display).toBe('Synthetic code');
+    });
+
+    it('leaves the text out when only forbidden characters were given', () => {
+      const annotation = addAnnotation(createBusinessObject(), moddle, { text: '\u0001\u001F' });
+      expect(annotation).not.toHaveProperty('text');
+    });
   });
 
   // ─── removeAnnotation ─────────────────────────────────────
@@ -304,6 +319,40 @@ describe('AnnotationHelper', () => {
     it('should handle missing container gracefully', () => {
       const bo = createBusinessObject();
       expect(() => removeAnnotation(bo, 0)).not.toThrow();
+    });
+
+    it('removes the containers with the last annotation', () => {
+      const bo = createBusinessObject();
+      addAnnotation(bo, moddle, { text: 'First' });
+      addAnnotation(bo, moddle, { text: 'Second' });
+
+      removeAnnotation(bo, 0);
+      expect(getAnnotationsContainer(bo).values).toHaveLength(1);
+      removeAnnotation(bo, 0);
+      expect(bo).not.toHaveProperty('extensionElements');
+
+      expect(addAnnotation(bo, moddle, { text: 'Third' }).id).toBe('mt-ann-1');
+      expect(getAnnotations(bo)).toHaveLength(1);
+    });
+
+    it('keeps other extension elements when the last annotation goes', () => {
+      const foreign = { $type: 'test:metadata' };
+      const bo = createBusinessObject({ $type: 'bpmn:ExtensionElements', values: [foreign] });
+      addAnnotation(bo, moddle, { text: 'Only' });
+
+      removeAnnotation(bo, 0);
+      expect(bo.extensionElements.values).toEqual([foreign]);
+    });
+
+    it('keeps a container that carries foreign attributes', () => {
+      const bo = createBusinessObject();
+      addAnnotation(bo, moddle, { text: 'Only' });
+      const container = getAnnotationsContainer(bo);
+      container.$attrs = { 'xmlns:test': 'https://example.invalid/test', 'test:flag': 'keep' };
+
+      removeAnnotation(bo, 0);
+      expect(getAnnotationsContainer(bo)).toBe(container);
+      expect(container.values).toEqual([]);
     });
 
   });

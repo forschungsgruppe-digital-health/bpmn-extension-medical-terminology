@@ -62,7 +62,8 @@ sequenceDiagram
 ```
 
 `AnnotationModeling` creates `bpmn:ExtensionElements` and `mt:Annotations`
-lazily. Created objects receive `$parent` links. bpmn-js therefore owns
+lazily, and removes them again with the last annotation when nothing else is
+in them. Created objects receive `$parent` links. bpmn-js therefore owns
 undo/redo and serialization rather than the entry component mutating XML
 directly.
 

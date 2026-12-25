@@ -114,6 +114,7 @@ extension/
 ├── src/services/
 │   ├── AnnotationHelper.js               mt: read helpers
 │   ├── AnnotationModeling.js             command-stack mutations
+│   ├── XmlText.js                        text without characters XML forbids
 │   ├── TerminologyServices.js             service/module factories
 │   ├── FhirCodeSystemLoader.js            FHIR CodeSystem loading
 │   ├── CodeSystemProviderFactory.js       CodeSystem → provider

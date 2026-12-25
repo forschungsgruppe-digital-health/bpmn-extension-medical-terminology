@@ -35,9 +35,10 @@ cd bpmn-extension-medical-terminology
 npm install --legacy-peer-deps
 ```
 
-The `--legacy-peer-deps` flag is required; a plain `npm install` fails on peer-dependency
-resolution. The same flag is used by every workflow in continuous integration
-(`npm ci --legacy-peer-deps`).
+The repository's `.npmrc` sets `legacy-peer-deps` as well, so a plain `npm install` or `npm ci` in
+the root gives the same result. Every workflow in continuous integration uses the flag too
+(`npm ci --legacy-peer-deps`). It is a precaution, not a requirement: today the dependencies also
+resolve with `--legacy-peer-deps=false`, to the same `package-lock.json`.
 
 Installing also runs the root `prepare` script, which points git at the repository's committed
 hooks by setting `core.hooksPath` to `.githooks`. It is written so it can never fail an install:
@@ -91,6 +92,7 @@ The repository is an npm workspace root. The root package is private and is neve
 | `examples/invalid/` | Negative fixtures that must **fail** linting. Continuous integration fails if they start passing. |
 | `schema/` | The generated `medical-terminology.xsd` and its README. Generated from the moddle descriptor — never hand-edited. |
 | `tools/` | Deterministic conformance, packaging and documentation checks — plain Node scripts, plus one shell script for the XSD core validation. |
+| `e2e/` | The browser test against the built demo. |
 | `docs/` | The narrative documentation: the arc42 architecture set, the bpmn.io extension primer, the decision records, and the user stories. |
 | `docs-site/` | This documentation site. Deliberately **not** an npm workspace, so its dependency tree stays out of every other install. |
 
@@ -145,6 +147,22 @@ report is attached there as the `coverage-report` artifact.
 - **A covered line is not a tested line.** Assert the behaviour; do not write a test only to
   execute code.
 - `@vitest/coverage-istanbul` must have exactly the version of `vitest`. Update both together.
+
+### Browser test
+
+```bash
+npx playwright install chromium   # once, and after an update of Playwright
+npm run test:browser
+```
+
+The interface tests of the Vitest suite run in jsdom, which computes no layout and moves no cursor
+in a text field. This command builds the demo and tests it with Playwright in Chromium (`e2e/`):
+it opens a diagram, searches a code and accepts it with the keyboard, shows the comments, and
+checks the exported XML. It searches the bundled code systems, never a live server: a request to any
+other host is blocked and fails the test.
+
+It is not part of `npm run validate`. In continuous integration it is the workflow `browser-test`,
+which is not required for a merge.
 
 ### Regression tests
 
@@ -373,8 +391,8 @@ deliberate breaking change. The reasoning is recorded in
 [ADR-0001](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0001-versioning-and-release-please.md).
 
 :::note[Where the package is published today]
-Every release goes to npm and to GitHub Packages, where the package is private. The stable `0.x`
-versions were published to GitHub Packages only.
+From `1.0.0-rc.4` on, every release goes to npm and to GitHub Packages, where the package is private.
+Of the versions before it, npm has only `1.0.0-rc.1` and `1.0.0-rc.2`.
 See [Compatibility](/compatibility/#installation) and the [version matrix](/version-matrix/)
 for currently available versions and installation instructions.
 :::

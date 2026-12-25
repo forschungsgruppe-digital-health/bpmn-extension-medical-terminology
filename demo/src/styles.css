@@ -20,6 +20,7 @@ html[data-ui-lang="en"] [data-i18n]:not([lang="en"]) {
   --c-border: #2e3245;
   --c-text: #c9cdd8;
   --c-text-dim: #6b7084;
+  --c-text-dim-on-dark: #8a90a5; /* 5.3:1 on --c-surface */
   --c-accent: #4ea8de;
   --c-accent-dim: #2a5a7a;
   --c-danger: #d94f4f;
@@ -86,7 +87,7 @@ body {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--c-text-dim);
+  color: var(--c-text-dim-on-dark);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -703,7 +704,7 @@ body {
   background: var(--c-surface);
   border-top: 1px solid var(--c-border);
   font-size: 11px;
-  color: var(--c-text-dim);
+  color: var(--c-text-dim-on-dark);
   flex-shrink: 0;
 }
 
@@ -1214,13 +1215,13 @@ body {
   border-bottom: none;
   border-radius: var(--radius) var(--radius) 0 0;
   font-size: 12px;
-  color: var(--c-text-dim);
+  color: var(--c-text-dim-on-dark);
 }
 
 .xml-overlay__header button {
   background: none;
   border: none;
-  color: var(--c-text-dim);
+  color: var(--c-text-dim-on-dark);
   font-size: 20px;
   cursor: pointer;
   line-height: 1;

@@ -1078,5 +1078,142 @@ describe('FhirTerminologyAdapter', () => {
       expect(headers['Accept-Language']).toBe('de');
       expect(new URL(url).searchParams.has('displayLanguage')).toBe(false);
     });
+
+    it.each(['param', 'header'])('requests the language given for one search (%s strategy)', async languageStrategy => {
+      const fetchFn = expansion([]);
+      const adapter = createAdapter(fetchFn, {
+        language: 'de', languageStrategy, expandParameters: { displayLanguage: 'fr' }
+      });
+      await adapter.search({ ...SEARCH, language: 'en-GB' });
+
+      const [url, { headers }] = fetchFn.mock.calls[0];
+      expect(new URL(url).searchParams.getAll('displayLanguage')).toEqual(languageStrategy === 'param' ? ['en'] : []);
+      expect(headers['Accept-Language']).toBe(languageStrategy === 'header' ? 'en' : undefined);
+    });
+
+    it('keeps the configured language for the next search and for an empty language', async () => {
+      const fetchFn = expansion([]);
+      const adapter = createAdapter(fetchFn, { language: 'de' });
+      await adapter.search({ ...SEARCH, language: 'en' });
+      await adapter.search(SEARCH);
+      await adapter.search({ ...SEARCH, language: '' });
+
+      expect(fetchFn.mock.calls.map(([url]) => new URL(url).searchParams.get('displayLanguage')))
+        .toEqual(['en', 'de', 'de']);
+    });
+
+    it('picks the designation in the language given for one search', async () => {
+      const designation = [{ language: 'de', value: 'Deutsch' }, { language: 'en', value: 'English' }];
+      const adapter = createAdapter(expansion([{ code: '1', designation }]), { language: 'de' });
+
+      expect((await adapter.search({ ...SEARCH, language: 'en' })).items[0].display).toBe('English');
+    });
+  });
+
+  describe('malformed server responses', () => {
+    const SEARCH = { term: 'synthetic', limit: 10, offset: 0 };
+    const adapterFor = json => new FhirTerminologyAdapter({
+      baseUrl: BASE_URL,
+      systemUri: SYSTEM_URI,
+      fetchFn: vi.fn(async () => ({ ok: true, status: 200, json }))
+    });
+    const search = body => adapterFor(async () => body).search(SEARCH);
+    const lookup = body => adapterFor(async () => body).lookup('X1');
+    const parseError = new SyntaxError('Unexpected token \'<\'');
+    const failToParse = async () => { throw parseError; };
+
+    it.each([
+      [null],
+      [undefined],
+      ['text'],
+      [7],
+      [[]],
+      [{}],
+      [{ resourceType: 'OperationOutcome', issue: [] }],
+      [{ expansion: null }],
+      [{ expansion: 'text' }],
+      [{ expansion: 7 }],
+      [{ expansion: { contains: null } }],
+      [{ expansion: { contains: { 0: { code: 'X1' }, length: 1 } } }],
+      [{ expansion: { contains: [{ code: 'X1' }], total: '1' } }],
+      [{ expansion: { contains: [{ code: 'X1' }], total: null } }],
+      [{ expansion: { contains: [{ code: 'X1' }, null] } }],
+      [{ expansion: { contains: [{ code: 'X1' }, 'X2'] } }],
+      [{ expansion: { contains: [{ code: 'X1' }, { code: 7 }] } }],
+      [{ expansion: { contains: [{ code: 'X1' }, { code: ' ' }] } }],
+      [{ expansion: { contains: [{ code: 'X1', system: 7 }] } }],
+      [{ expansion: { contains: [{ code: 'X1', designation: [null] }] } }]
+    ])('search() rejects %j with a data error', async body => {
+      const error = await search(body).catch(reason => reason);
+
+      expect(error).toBeInstanceOf(TerminologyRequestError);
+      expect(error).toMatchObject({ kind: 'data', host: 'fhir.bfarm.de' });
+    });
+
+    it.each([
+      [{ resourceType: 'Parameters', parameter: { name: 'display' } }],
+      [{ resourceType: 'Parameters', parameter: [null] }],
+      [{ resourceType: 'Parameters', parameter: [{ name: 'property', part: 'text' }] }],
+      [{ resourceType: 'Parameters', parameter: [{ name: 'property', part: [null] }] }]
+    ])('lookup() rejects %j with a data error', async body => {
+      const error = await lookup(body).catch(reason => reason);
+
+      expect(error).toBeInstanceOf(TerminologyRequestError);
+      expect(error).toMatchObject({ kind: 'data', host: 'fhir.bfarm.de' });
+    });
+
+    it.each([
+      ['search', adapter => adapter.search(SEARCH)],
+      ['lookup', adapter => adapter.lookup('X1')]
+    ])('%s() reports a body that is no JSON as a data error and keeps the cause', async (_method, call) => {
+      const error = await call(adapterFor(failToParse)).catch(reason => reason);
+
+      expect(error).toBeInstanceOf(TerminologyRequestError);
+      expect(error).toMatchObject({ kind: 'data', host: 'fhir.bfarm.de', cause: parseError });
+    });
+
+    it.each([
+      [{}, undefined],
+      [{ total: 0 }, 0],
+      [{ contains: [], total: 3 }, 3]
+    ])('reads the expansion %j as a search without hits', async (expansion, total) => {
+      await expect(search({ expansion })).resolves.toEqual({ items: [], total });
+    });
+
+    it.each([
+      ['text'],
+      [{ name: 'version', valueString: '2026' }],
+      [[null]],
+      [[{ valueString: '2026' }]],
+      [[{ name: 'version' }]],
+      [[{ name: 'version', valueString: 2026 }]],
+      [[{ name: 'used-codesystem', valueUri: `${SYSTEM_URI}|` }]]
+    ])('keeps the hits without a release when the expansion parameters are %j', async parameter => {
+      const { items } = await search({ expansion: { parameter, contains: [{ code: 'X1', display: 'Synthetic' }] } });
+
+      expect(items).toEqual([
+        { code: 'X1', display: 'Synthetic', system: SYSTEM_URI, version: undefined, active: true }
+      ]);
+    });
+
+    it('shows the code when neither display nor designation is usable', async () => {
+      const { items } = await search({ expansion: { contains: [
+        { code: 'X1', designation: [] },
+        { code: 'X2', designation: [{}] },
+        { code: 'X3', display: '', designation: null }
+      ] } });
+
+      expect(items.map(({ display }) => display)).toEqual(['X1', 'X2', 'X3']);
+    });
+
+    it.each([
+      [undefined],
+      [[]],
+      [[{ name: 'display' }, { name: 'name' }, { name: 'version' }]]
+    ])('lookup() returns the code alone when the parameters are %j', async parameter => {
+      await expect(lookup({ resourceType: 'Parameters', parameter })).resolves.toEqual({
+        code: 'X1', display: 'X1', system: SYSTEM_URI, version: undefined, active: undefined
+      });
+    });
   });
 });

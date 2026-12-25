@@ -58,6 +58,10 @@ updates:
           - typedoc-*
 
   # Documentation site: installed separately with `npm run docs:install`.
+  # Its package.json overrides two dependencies of svgo, which comes with astro:
+  # svgo 4.1.0 still asks for css-select 6 and css-what 7, which have known
+  # vulnerabilities. Remove the override once svgo asks for css-select 7 itself
+  # (svg/svgo#2349).
   - package-ecosystem: npm
     directory: /docs-site
     target-branch: dev

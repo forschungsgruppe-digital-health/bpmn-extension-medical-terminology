@@ -10,6 +10,7 @@ import {
 } from '../../services/AnnotationHelper.js';
 import { saveAnnotation, deleteAnnotation } from '../../services/AnnotationModeling.js';
 import { getSystemShortName } from '../../services/SystemLabel.js';
+import { toXmlText } from '../../services/XmlText.js';
 import {
   normalizeConcepts,
   getSearchResultSummary,
@@ -27,6 +28,13 @@ import { getSearchErrorMessage } from '../search-errors.js';
 import { PropertiesPanelErrorEntry } from './PropertiesPanelErrorEntry.js';
 import { DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG } from '../config.js';
 import { useTranslate } from '../useTranslate.js';
+
+// Ids that connect the parts of the search as a WAI-ARIA combobox: the label,
+// the text field and the list of results with its options.
+const SEARCH_INPUT_ID = `bio-properties-panel-${ANNOTATION_SEARCH_ENTRY_ID}`;
+const SEARCH_LABEL_ID = `${SEARCH_INPUT_ID}-label`;
+const SEARCH_LIST_ID = `${SEARCH_INPUT_ID}-results`;
+const getSearchOptionId = index => `${SEARCH_LIST_ID}-${index}`;
 
 /**
  * Whether a search with this provider may be sent to a terminology server.
@@ -457,7 +465,8 @@ export function AnnotationListEntry(props) {
 
   function handleSave(nextFormData = formData) {
     // Require free text or at least one coding when creating or editing.
-    const hasText = nextFormData.text && nextFormData.text.trim();
+    // Saving removes characters that XML forbids; text of nothing else is no text.
+    const hasText = toXmlText(nextFormData.text)?.trim();
     const hasCodings = nextFormData.codings && nextFormData.codings.length > 0;
 
     if (!hasText && !hasCodings) {
@@ -609,6 +618,14 @@ export function AnnotationListEntry(props) {
       return;
     }
 
+    // The list was closed with Escape: open it again on the same result.
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !showSearchSuggestions) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSearchFocused(true);
+      return;
+    }
+
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       e.stopPropagation();
@@ -624,6 +641,14 @@ export function AnnotationListEntry(props) {
     }
 
     if (e.key === 'ArrowRight') {
+      // Only at the end of the text, where the completion is shown. Anywhere
+      // else the key moves the cursor, as in every text field.
+      const { selectionStart, value } = searchInputRef.current;
+
+      if (selectionStart !== value.length) {
+        return;
+      }
+
       const selectedIndex = activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0;
       const selectedResult = searchResults[selectedIndex] || activeSearchResult;
 
@@ -845,7 +870,8 @@ export function AnnotationListEntry(props) {
     activeSearchResultIndex,
     formData,
     searchResults,
-    searchTerm
+    searchTerm,
+    showSearchSuggestions
   ]);
 
   useEffect(() => {
@@ -1015,7 +1041,7 @@ export function AnnotationListEntry(props) {
                 className="form-row"
                 localError=${searchError}
               >
-               <label class="bio-properties-panel-label">${searchBusy
+               <label id=${SEARCH_LABEL_ID} for=${SEARCH_INPUT_ID} class="bio-properties-panel-label">${searchBusy
                  ? translate('Search (searching...)')
                  : translate('Search')}</label>
                 <div class="search-field">
@@ -1025,8 +1051,16 @@ export function AnnotationListEntry(props) {
                     </div>
                     <${SearchInput}
                       inputRef=${searchInputRef}
+                      id=${SEARCH_INPUT_ID}
                       class="search-input-field"
                       type="text"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded=${showSearchSuggestions ? 'true' : 'false'}
+                      aria-controls=${showSearchSuggestions ? SEARCH_LIST_ID : undefined}
+                      aria-activedescendant=${showSearchSuggestions && activeSearchResultIndex >= 0
+                        ? getSearchOptionId(activeSearchResultIndex)
+                        : undefined}
                       placeholder=${translate('Enter term')}
                       value=${searchTerm}
                       onInput=${handleSearchInput}
@@ -1036,9 +1070,17 @@ export function AnnotationListEntry(props) {
                     />
                   </div>
                   ${showSearchSuggestions && html`
-                    <div class="search-suggestions" role="listbox">
+                    <div
+                      id=${SEARCH_LIST_ID}
+                      class="search-suggestions"
+                      role="listbox"
+                      aria-labelledby=${SEARCH_LABEL_ID}
+                    >
                       ${searchResults.map((c, index) => html`
                         <div
+                          id=${getSearchOptionId(index)}
+                          role="option"
+                          aria-selected=${index === activeSearchResultIndex ? 'true' : 'false'}
                           class="search-suggestion ${index === activeSearchResultIndex ? 'search-suggestion--active' : ''}"
                           ref=${(node) => {
                             searchSuggestionItemRefs.current[index] = node;

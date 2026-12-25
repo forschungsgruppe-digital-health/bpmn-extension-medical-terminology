@@ -9,6 +9,8 @@
  * @module AnnotationHelper
  */
 
+import { toXmlText } from './XmlText.js';
+
 /**
  * A moddle element as produced by bpmn-moddle. bpmn-js publishes this type as
  * `any`, so the package declares its own minimal shape.
@@ -274,6 +276,10 @@ export function ensureAnnotationsContainer(bo, moddle) {
  * Codings are created as `mt:Coding` children; an empty `version` is dropped
  * rather than written as an empty attribute.
  *
+ * Characters that XML forbids, such as most control characters, are removed from
+ * `text` and from the `display` of each coding. A tab becomes a space and a
+ * carriage return a line break.
+ *
  * @param {ModdleElement} bo - Business object of a BPMN element.
  * @param {Moddle} moddle - The moddle factory, injected by bpmn-js.
  * @param {object} options
@@ -306,7 +312,8 @@ export function addAnnotation(bo, moddle, { id, text, codings, existingIds }) {
       existingIds || collectDiagramUsedIds(bo)
     )
   };
-  if (text) props.text = text;
+  const cleanText = toXmlText(text);
+  if (cleanText) props.text = cleanText;
 
   const annotation = moddle.create('mt:Annotation', props);
   annotation.$parent = container;
@@ -316,7 +323,7 @@ export function addAnnotation(bo, moddle, { id, text, codings, existingIds }) {
       const coding = moddle.create('mt:Coding', {
         system: c.system,
         code: c.code,
-        display: c.display,
+        display: toXmlText(c.display),
         version: c.version || undefined
       });
       coding.$parent = annotation;
@@ -335,6 +342,10 @@ export function addAnnotation(bo, moddle, { id, text, codings, existingIds }) {
  * Out-of-range indices and elements without a container are ignored, so the
  * call is safe against a stale index. Mutates the business object.
  *
+ * With the last annotation, the empty `mt:Annotations` container is removed too,
+ * and `bpmn:ExtensionElements` when nothing else is in it. A container that
+ * carries attributes of another namespace stays.
+ *
  * @param {ModdleElement} bo - Business object of a BPMN element.
  * @param {number} index - Zero-based position in {@link getAnnotations} order.
  * @returns {void}
@@ -342,7 +353,26 @@ export function addAnnotation(bo, moddle, { id, text, codings, existingIds }) {
  */
 export function removeAnnotation(bo, index) {
   const container = getAnnotationsContainer(bo);
-  if (container?.values && index >= 0 && index < container.values.length) {
-    container.values.splice(index, 1);
+  if (!container?.values || index < 0 || index >= container.values.length) return;
+
+  container.values.splice(index, 1);
+  if (container.values.length || hasForeignAttributes(container)) return;
+
+  const { extensionElements } = bo;
+  extensionElements.values.splice(extensionElements.values.indexOf(container), 1);
+  if (!extensionElements.values.length && !hasForeignAttributes(extensionElements)) {
+    delete bo.extensionElements;
   }
+}
+
+/**
+ * Whether an element carries attributes that no descriptor knows, so removing
+ * it would lose data of another tool. Namespace declarations do not count.
+ *
+ * @param {ModdleElement} element
+ * @returns {boolean}
+ * @category Internal helpers
+ */
+export function hasForeignAttributes(element) {
+  return Object.keys(element.$attrs || {}).some(name => !/^xmlns(:|$)/.test(name));
 }

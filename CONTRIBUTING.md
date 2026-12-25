@@ -30,12 +30,14 @@ version.
 | `examples/valid/` | Synthetic BPMN fixtures |
 | `examples/invalid/` | Negative BPMN fixtures |
 | `tools/` | Conformance and publishing checks |
+| `e2e/` | Browser test against the built demo |
 
 ## Commands
 
 ```bash
 npm test
 npm run test:coverage
+npm run test:browser
 npm run build --workspace=demo
 npm run check:conformance
 npm run check:packages
@@ -66,6 +68,27 @@ committed files. A difference there is a change for users: review it, and update
 the files with `npx vitest run test/regression -u` in `extension/` only when it
 is intended. See the
 [contributing guide](docs-site/src/content/docs/contributing.md#test-coverage).
+
+### Browser test
+
+`npm run test:browser` builds the demo and tests it in a real browser with
+[Playwright](https://playwright.dev/): open a diagram, search a code and accept it
+with the keyboard, show the comments, export the XML. Install the browser once, and
+again after an update of Playwright:
+
+```bash
+npx playwright install chromium
+```
+
+The test uses the bundled terminologies. A request to any other host is blocked and
+fails the test.
+
+It is not part of `npm run validate`, and its workflow `browser-test` is not
+required for a merge. Look at a failure all the same: the workflow attaches the trace
+as `browser-test-results`; open it with `npx playwright show-trace <trace.zip>`.
+Retries are off, so a run that fails without a reason is visible. The plan is to
+make the test part of the gate after two weeks without such a run
+([#127](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/127)).
 
 ### Demo release gates
 

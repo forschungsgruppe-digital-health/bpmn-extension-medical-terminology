@@ -2,7 +2,7 @@
 
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/preact';
+import { render, screen, within, fireEvent, waitFor, cleanup, act } from '@testing-library/preact';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BpmnModdle } from 'bpmn-moddle';
 import { createAnnotationCommandStack } from '../helpers/annotation-command-stack.js';
@@ -257,6 +257,98 @@ describe('terminology properties panel UI', () => {
       element, error, operation: 'toggleComments'
     });
     vi.restoreAllMocks();
+  });
+
+  describe('global comment switch', () => {
+    // The service and the event bus as far as the switch uses them.
+    function createCommentServices({ visible = false, fail = false } = {}) {
+      const listeners = new Set();
+      const eventBus = {
+        on: vi.fn((event, listener) => event === 'terminology.comments.changed' && listeners.add(listener)),
+        off: vi.fn((event, listener) => event === 'terminology.comments.changed' && listeners.delete(listener)),
+        fire: vi.fn()
+      };
+      const visibility = {
+        isVisible: () => visible,
+        setVisible: vi.fn(next => {
+          if (fail) {
+            throw new Error('synthetic failure');
+          }
+          visible = next;
+          listeners.forEach(listener => listener({ visible }));
+        })
+      };
+
+      return { eventBus, visibility, listeners };
+    }
+
+    it('is hidden when the diagram module is not installed', () => {
+      const { eventBus } = createCommentServices();
+      serviceState.current = { translate: (text) => text, eventBus };
+
+      expect(render(h(ShowAsCommentEntry, { element: {} })).container.innerHTML).toBe('');
+    });
+
+    it('switches comments on and off', () => {
+      const { eventBus, visibility } = createCommentServices();
+      serviceState.current = { translate: (text) => text, eventBus, terminologyCommentVisibility: visibility };
+      render(h(ShowAsCommentEntry, { element: {} }));
+
+      fireEvent.click(screen.getByRole('checkbox'));
+      expect(visibility.setVisible).toHaveBeenLastCalledWith(true);
+      expect(screen.getByRole('checkbox').checked).toBe(true);
+
+      fireEvent.click(screen.getByRole('checkbox'));
+      expect(visibility.setVisible).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole('checkbox').checked).toBe(false);
+      expect(eventBus.fire).not.toHaveBeenCalled();
+    });
+
+    it('follows a change made elsewhere, for example by undo', async () => {
+      const { eventBus, visibility } = createCommentServices();
+      serviceState.current = { translate: (text) => text, eventBus, terminologyCommentVisibility: visibility };
+      render(h(ShowAsCommentEntry, { element: {} }));
+      expect(screen.getByRole('checkbox').checked).toBe(false);
+
+      act(() => visibility.setVisible(true));
+
+      await waitFor(() => expect(screen.getByRole('checkbox').checked).toBe(true));
+    });
+
+    it('stops listening when the panel closes', () => {
+      const { eventBus, visibility, listeners } = createCommentServices();
+      serviceState.current = { translate: (text) => text, eventBus, terminologyCommentVisibility: visibility };
+      const view = render(h(ShowAsCommentEntry, { element: {} }));
+      expect(listeners.size).toBe(1);
+
+      view.unmount();
+
+      expect(listeners.size).toBe(0);
+    });
+
+    it('works without an event bus, also when switching fails', () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { visibility } = createCommentServices({ fail: true });
+      serviceState.current = { translate: (text) => text, terminologyCommentVisibility: visibility };
+      render(h(ShowAsCommentEntry, { element: {} }));
+
+      fireEvent.click(screen.getByRole('checkbox'));
+
+      expect(visibility.setVisible).toHaveBeenCalledWith(true);
+      expect(log).toHaveBeenCalledOnce();
+      expect(screen.getByRole('checkbox').checked).toBe(false);
+      vi.restoreAllMocks();
+    });
+
+    it('uses its own entry id unless the panel gives another one', () => {
+      const { visibility } = createCommentServices();
+      serviceState.current = { translate: (text) => text, terminologyCommentVisibility: visibility };
+      const getEntryId = props => render(h(ShowAsCommentEntry, { element: {}, ...props }))
+        .container.querySelector('[data-entry-id]').dataset.entryId;
+
+      expect(getEntryId({})).toBe('medical-terminology-show-as-comment');
+      expect(getEntryId({ id: 'host-entry' })).toBe('host-entry');
+    });
   });
 
   it('presents the global MT badge switch with the standard inline panel layout and syncs with events', async () => {
@@ -1871,6 +1963,24 @@ describe('terminology properties panel UI', () => {
     expect(screen.queryByText('Please provide free text or at least one coding before saving.')).toBeNull();
   });
 
+  it('does not save free text of forbidden characters only', async () => {
+    const context = await createTestContext({
+      id: 'Task_ForbiddenCharacters',
+      type: 'bpmn:Task',
+      name: 'Forbidden Characters Task'
+    });
+
+    setServices(context);
+
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: '\u0001 \u001F' } });
+    fireEvent.click(screen.getByText('Save annotation'));
+
+    expect(screen.getByText('Please provide free text or at least one coding before saving.')).toBeTruthy();
+    expect(context.element.businessObject.extensionElements).toBeUndefined();
+  });
+
   it('recreates the chemotherapy task without adding unsupported target data', async () => {
     const context = await createTestContext({
       id: 'Task_Chemo',
@@ -2597,6 +2707,85 @@ describe('terminology properties panel UI', () => {
         expect(view.container.querySelectorAll('.search-suggestion')).toHaveLength(0);
         expect(view.container.contains(input)).toBe(true);
         expect(selected()).toEqual([]);
+      });
+
+      it('is a combobox named by its label, collapsed as long as there are no results', async () => {
+        const { input } = await openSearch();
+
+        expect(screen.getByRole('combobox', { name: 'Search' })).toBe(input);
+        expect(input.getAttribute('aria-autocomplete')).toBe('list');
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+        expect(input.hasAttribute('aria-controls')).toBe(false);
+        expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+        expect(screen.queryByRole('listbox')).toBeNull();
+      });
+
+      it('names the list and the active result to assistive technology', async () => {
+        const { press, input } = await openResults();
+        const list = screen.getByRole('listbox', { name: 'Search' });
+        const options = within(list).getAllByRole('option');
+        const announced = () => options.findIndex(option => option.id === input.getAttribute('aria-activedescendant'));
+        const marked = () => options.map(option => option.getAttribute('aria-selected'));
+
+        expect(input.getAttribute('aria-expanded')).toBe('true');
+        expect(input.getAttribute('aria-controls')).toBe(list.id);
+        expect(options.map(option => option.parentElement)).toEqual([list, list, list]);
+        expect(options.map(option => option.textContent)).toEqual([
+          expect.stringContaining('Synthetic A'),
+          expect.stringContaining('Synthetic B'),
+          expect.stringContaining('Synthetic C')
+        ]);
+        expect(new Set(options.map(option => option.id)).size).toBe(3);
+
+        expect(announced()).toBe(0);
+        expect(marked()).toEqual(['true', 'false', 'false']);
+        press('ArrowDown');
+        expect(announced()).toBe(1);
+        expect(marked()).toEqual(['false', 'true', 'false']);
+      });
+
+      it('collapses with Escape and opens again with an arrow key, on the same result', async () => {
+        for (const key of ['ArrowDown', 'ArrowUp']) {
+          const { press, input, active } = await openResults();
+          press('ArrowDown');
+          press('Escape');
+
+          expect(input.getAttribute('aria-expanded')).toBe('false');
+          expect(input.hasAttribute('aria-controls')).toBe(false);
+          expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+
+          press(key);
+          expect(input.getAttribute('aria-expanded')).toBe('true');
+          expect(active()).toBe('B');
+          cleanup();
+        }
+      });
+
+      it.each([
+        ['at the start', 0, 0],
+        ['within the text', 4, 4],
+        ['at the end of a selection', 0, 9]
+      ])('leaves the right arrow to the text field when the cursor is %s', async (_label, start, end) => {
+        const { press, input, search, active } = await openResults();
+        input.setSelectionRange(start, end);
+
+        // `fireEvent` returns false when the default action was prevented.
+        expect(press('ArrowRight')).toBe(true);
+        await flush();
+        expect(input.value).toBe('synthetic');
+        expect(search).toHaveBeenCalledTimes(1);
+        expect(active()).toBe('A');
+      });
+
+      it('accepts the active result with the right arrow at the end of the text', async () => {
+        const { press, input, search } = await openResults();
+        input.setSelectionRange(9, 9);
+        press('ArrowDown');
+
+        expect(press('ArrowRight')).toBe(false);
+        await flush();
+        expect(input.value).toBe('Synthetic B');
+        expect(search).toHaveBeenLastCalledWith('Synthetic B', 'loinc', expect.anything());
       });
 
       it('hides the results shortly after the field loses focus, but not when focus returns', async () => {

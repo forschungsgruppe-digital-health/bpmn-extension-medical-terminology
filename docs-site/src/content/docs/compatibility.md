@@ -16,7 +16,7 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | @bpmn-io/properties-panel | `>=3.35.1` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
 | Package manager | npm (recommended); Yarn 4 works with URL-encoded Simplifier `resolutions` (see below) |
-| Registry | npm for public release candidates (`@rc`); GitHub Packages for the stable `0.x` versions (private, access required) |
+| Registry | npm for public release candidates (`@rc`); GitHub Packages for the stable `0.x` versions except `0.11.0` (private, access required) |
 
 ## Installation
 
@@ -39,8 +39,8 @@ npm ls @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 ```
 
 The version numbers do not follow the release order, which was `1.0.0-rc.1`, `0.10.0`,
-`1.0.0-rc.2`, `0.11.0`, `0.12.0`, `1.0.0-rc.3`. **`1.0.0-rc.1` and `1.0.0-rc.2` are therefore older
-than `0.12.0`** and differ from this documentation:
+`1.0.0-rc.2`, `0.11.0`, `0.12.0`, `1.0.0-rc.3`, `1.0.0-rc.4`. **`1.0.0-rc.1` and `1.0.0-rc.2` are
+therefore older than `0.12.0`** and differ from this documentation:
 
 - They preconfigure the public FHIR server `https://r4.ontoserver.csiro.au/fhir`, so searches are
   sent there unless you configure another server or turn the server providers off.
@@ -50,6 +50,23 @@ than `0.12.0`** and differ from this documentation:
 - `showBadges`, `serverSearchDebounceMs`, `serverSearchMinLength` and `codePattern` do not exist.
 
 They do not contain the changes that this documentation marks with "0.12.0 and 1.0.0-rc.3".
+
+Added after `1.0.0-rc.4`, so not part of it or of any older version:
+
+- [Translating the whole interface](/properties-panel/#translating-the-interface); up to
+  `1.0.0-rc.4`, form labels, buttons and hints are always English.
+- The `MT` [badge on sequence flows](/properties-panel/#diagram-badges-and-generated-comments) and
+  other connections.
+- [Custom element types](/properties-panel/#custom-element-types) matched by the type of the diagram
+  element, and type names with a dot, an underscore or a hyphen after the prefix.
+- [Findings](/properties-panel/#findings) about form problems and terminology servers, with the
+  dependency `bpm-plus-diagnostics` and the minimum versions in the table above. Up to `1.0.0-rc.4`,
+  `bpmn-js` 15, `bpmn-js-properties-panel` 5 and `@bpmn-io/properties-panel` 3 are enough.
+- Removing [characters that XML forbids](/schema/#mtannotation) from free text and display texts.
+- Removing the empty [`mt:annotations`](/schema/#mtannotations) element with the last annotation.
+- The `language` option of a [single search](/configuration/#result-language); up to `1.0.0-rc.4` it
+  is ignored.
+
 [`CHANGELOG.md`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/extension/CHANGELOG.md)
 lists all changes.
 :::
@@ -77,8 +94,12 @@ npm install ./forschungsgruppe-digital-health-bpmn-extension-medical-terminology
 
 ### Stable releases from GitHub Packages
 
-The stable `0.x` versions, and copies of the release candidates, are on GitHub Packages. The
-package is private there: you need a GitHub account with read access to it and a personal access
+The stable `0.x` versions, and copies of the release candidates, are on GitHub Packages. `0.11.0` is
+the exception: it is on neither registry and can only be [packed from its
+source](#tagged-versions-that-are-not-on-npm). Versions before `0.1.3` have the former package name
+`@forschungsgruppe-digital-health/terminology`.
+
+The package is private there: you need a GitHub account with read access to it and a personal access
 token with `read:packages`. Without a token npm stops with `E401`. If you have no access, use the npm
 command above. With access, add this to your `.npmrc`:
 

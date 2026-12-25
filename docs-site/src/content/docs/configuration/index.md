@@ -294,8 +294,21 @@ Built-in `FhirProvider` instances, including the SNOMED CT provider with `transp
 use the package default and ignore `snomedConfig.language` and `languageStrategy`: they send
 `displayLanguage=de` with every search (`$expand`) and lookup (`$lookup`). If an application
 needs a different FHIR language policy, configure `FhirTerminologyAdapter` directly, provide a
-host-owned `fetchFn`, or use a [custom provider](/extending/). The server ultimately decides
-whether a translated display is available.
+host-owned `fetchFn`, or use a [custom provider](/extending/).
+
+A search from your own code can ask for another language. `language` in the search options applies
+to that search only and wins over every configured language, with FHIR and with Snowstorm:
+
+```js
+await terminologyRegistry.search('pneumonia', 'snomed-ct', { language: 'en' });
+```
+
+Only the primary language is sent, so `en-GB` becomes `en`. The properties panel passes no
+`language`, and lookups have no such option. Bundled and discovered packages have one display
+per code and ignore it.
+
+The server ultimately decides whether a translated display is available. The display of an
+accepted code is stored in the diagram in the language it was found in.
 
 ## Offline-only and server-only setups
 
@@ -599,14 +612,16 @@ await terminologyProviderLoader?.preload([
 `terminologyRegistry.validate(code, providerId)` returns `{ valid, message }`. A code is not valid
 when the provider does not find it or reports it as inactive; `message` says which. Not every server
 or code system reports a status: such a code counts as valid, and `active` in its `lookup` result is
-`undefined`.
+`undefined`. With Snowstorm, a SNOMED CT code that is not digits only is not found, without a request.
 
 ### Read and write `mt:` annotations programmatically
 
 Use the exported annotation helpers to inspect or modify a BPMN business object without the
 properties panel. When `id` is omitted, `addAnnotation()` mints a diagram-unique `mt-ann-<n>`
 identifier from the owning moddle tree (when `$parent` links are present); pass `existingIds`
-explicitly when working on detached elements that belong to the same diagram:
+explicitly when working on detached elements that belong to the same diagram. It removes the
+characters that XML forbids from `text` and `display`, as
+[the properties panel does](/schema/#mtannotation):
 
 ```js
 import {
