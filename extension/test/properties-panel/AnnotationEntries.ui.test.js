@@ -2760,6 +2760,34 @@ describe('terminology properties panel UI', () => {
           expect(opened.selected()).toEqual(['B']);
         });
 
+        it.each([
+          ['after Escape', async ({ press }) => { press('Escape'); }],
+          ['after the field was left', async ({ input }) => { fireEvent.blur(input); await advance(200); }]
+        ])('shows no completion and leaves the right arrow to the text field %s', async (_label, close) => {
+          const opened = await openResults();
+          const { press, input, search, view } = opened;
+          const completion = () => view.container.querySelector('.search-input-ghost__completion').textContent;
+          opened.press('ArrowDown');
+          expect(completion()).toBe(' B');
+
+          await close(opened);
+          expect(completion()).toBe('');
+
+          // At the end of the text, where the key accepts a result that is shown.
+          input.setSelectionRange(9, 9);
+          expect(press('ArrowRight')).toBe(true);
+          await flush();
+          expect(input.value).toBe('synthetic');
+          expect(search).toHaveBeenCalledTimes(1);
+          expect(screen.queryByRole('listbox')).toBeNull();
+
+          press('ArrowDown');
+          expect(completion()).toBe(' B');
+          expect(press('ArrowRight')).toBe(false);
+          await flush();
+          expect(input.value).toBe('Synthetic B');
+        });
+
         it('adds nothing when the key follows at once, before the browser has painted', async () => {
           const opened = await openResults();
           // Without `act`: Preact has rendered, but runs effects after the

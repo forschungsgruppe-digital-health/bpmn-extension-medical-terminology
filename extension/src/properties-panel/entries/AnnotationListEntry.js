@@ -672,13 +672,11 @@ export function AnnotationListEntry(props) {
         e.preventDefault();
         e.stopPropagation();
         setSearchFocused(true);
-        return;
       }
 
-      // Never add a result that is not visible; Tab moves the focus on.
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        return;
-      }
+      // Never accept a result that is not visible: Enter adds nothing, Tab
+      // moves the focus on and the right arrow moves the cursor.
+      return;
     }
 
     if (e.key === 'ArrowDown') {
@@ -829,8 +827,10 @@ export function AnnotationListEntry(props) {
     ? selectedProviderId
     : '';
   const activeSearchResult = searchResults[activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0] || null;
-  const searchCompletion = getAutocompleteSuffix(searchTerm, activeSearchResult);
   const showSearchSuggestions = searchFocused && searchResults.length > 0;
+  const searchCompletion = showSearchSuggestions
+    ? getAutocompleteSuffix(searchTerm, activeSearchResult)
+    : '';
   // When the provider filters its results (`filteredOut`, e.g. LOINC Parts
   // under the default `codePattern`), the server's total counts hidden items
   // too, including those on pages never requested, and would overstate the
