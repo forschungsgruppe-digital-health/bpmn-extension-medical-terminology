@@ -69,6 +69,12 @@ the files with `npx vitest run test/regression -u` in `extension/` only when it
 is intended. See the
 [contributing guide](docs-site/src/content/docs/contributing.md#test-coverage).
 
+Before each larger release, run the mutation test by hand: it changes the source in
+small ways and shows which changes no test notices. It takes about 12 minutes and is
+neither a dependency nor a check in CI. The
+[contributing guide](docs-site/src/content/docs/contributing.md#mutation-test)
+says which modules it covers, how to run it and how to read the result.
+
 ### Browser test
 
 `npm run test:browser` builds the demo and tests it in a real browser with
