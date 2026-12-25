@@ -358,3 +358,35 @@ test('shows the line breaks of the free text in the saved annotation', async ({ 
   // No line is cut off.
   expect(await saved.evaluate(node => node.scrollHeight - node.clientHeight)).toBe(0);
 });
+
+test('shows the terminology group in the language of the page and keeps an open form', async ({ page }) => {
+  const { panel, search } = await openSearch(page, 'ihe-xds-class');
+  const group = panel.locator('[data-group-id="group-medical-terminology"]');
+  const badge = getShape(page, TASK).locator('.mt-badge');
+  const switchTo = name => page.getByRole('button', { name, exact: true }).click();
+
+  await test.step('switch to German while the form is open', async () => {
+    await panel.getByRole('textbox', { name: 'Free text' }).fill('Synthetic text');
+    await search.pressSequentially('dok');
+    await expect(group).toHaveAttribute('lang', 'en');
+    await switchTo('Deutsch');
+
+    await expect(group).toHaveAttribute('lang', 'de');
+    await expect(group.getByText('Medizinische Terminologie', { exact: true })).toBeVisible();
+    await expect(group.getByRole('textbox', { name: 'Freitext' })).toHaveValue('Synthetic text');
+    await expect(group.getByRole('combobox', { name: 'Suche' })).toHaveValue('dok');
+    await expect(group).toContainText('3 von 3 Ergebnissen angezeigt');
+  });
+
+  await test.step('save, and switch back to English', async () => {
+    await group.getByRole('button', { name: 'Annotation speichern' }).click();
+    await expect(group.getByRole('button', { name: '+ Annotation hinzufügen' })).toBeVisible();
+    await expect(badge).toHaveAttribute('aria-label', '1 Terminologie-Annotation(en)');
+
+    await switchTo('English');
+    await expect(group).toHaveAttribute('lang', 'en');
+    await expect(group.getByRole('button', { name: '+ Add annotation' })).toBeVisible();
+    await expect(group).not.toContainText('Bearbeiten');
+    await expect(badge).toHaveAttribute('aria-label', '1 terminology annotation(s)');
+  });
+});
