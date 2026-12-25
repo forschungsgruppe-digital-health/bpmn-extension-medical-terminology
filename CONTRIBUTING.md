@@ -92,9 +92,15 @@ fails the test.
 It is not part of `npm run validate`, and its workflow `browser-test` is not
 required for a merge. Look at a failure all the same: the workflow attaches the trace
 as `browser-test-results`; open it with `npx playwright show-trace <trace.zip>`.
-Retries are off, so a run that fails without a reason is visible. The plan is to
-make the test part of the gate after two weeks without such a run
-([#127](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/127)).
+
+The plan is to make the test part of the gate once it has run for two weeks without
+a false failure: a run that fails although the change is not to blame, for example
+because of a time limit, and passes when it is repeated. Retries are off, so that
+such a run is visible. The workflow has run since 25 December 2026;
+`gh run list --workflow browser-test.yml` lists the runs. A maintainer decides. Then
+move the job from `browser-test.yml` to `validate.yml` and add it to the `needs` of
+the job `validate`. The ruleset on `main` stays as it is, because it requires only
+the check `validate`.
 
 ### Demo release gates
 
