@@ -105,7 +105,7 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@
 
 Keep the `@rc` tag: without it, npm installs an empty placeholder version.
 The stable `0.x` versions are only on GitHub Packages, where the package is
-private and needs an account with access.
+private and needs an account with access; `0.11.0` is on neither registry.
 
 See [Compatibility & installation](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#installation)
 for GitHub Packages, bundler requirements, Yarn 4 caveats, and how to check the

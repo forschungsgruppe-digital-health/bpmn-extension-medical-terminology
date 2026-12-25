@@ -197,7 +197,7 @@
       <bpmndi:BPMNShape id="DataObj_MRI_di" bpmnElement="DataObj_MRI">
         <dc:Bounds x="292" y="95" width="36" height="50"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="270" y="65" width="80" height="27"/>
+          <dc:Bounds x="270" y="53" width="80" height="27"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_Staging_di" bpmnElement="Task_Staging">
@@ -224,7 +224,7 @@
       <bpmndi:BPMNShape id="DataObj_DischargeLetter_di" bpmnElement="DataObj_DischargeLetter">
         <dc:Bounds x="852" y="95" width="36" height="50"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="838" y="65" width="64" height="27"/>
+          <dc:Bounds x="838" y="53" width="64" height="27"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndEvent_1_di" bpmnElement="EndEvent_1">
