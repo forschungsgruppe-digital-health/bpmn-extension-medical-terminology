@@ -78,7 +78,7 @@ export class SnowstormAdapter {
 
   /**
    * @param {Object} config
-   * @param {string} config.baseUrl - e.g. 'http://localhost:8080/snowstorm/snomed-ct'
+   * @param {string} config.baseUrl - e.g. `'http://localhost:8080/snowstorm/snomed-ct'`
    * @param {string} [config.branch] - Branch of the SNOMED CT edition your
    *   licence covers, for example `'MAIN/SNOMEDCT-DE'`. Without it the adapter
    *   queries `MAIN` (the International Edition) and the console warns once.

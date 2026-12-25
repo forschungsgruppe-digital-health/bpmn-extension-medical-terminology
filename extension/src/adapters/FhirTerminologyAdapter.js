@@ -92,10 +92,10 @@ export class FhirTerminologyAdapter {
 
   /**
    * @param {Object} config
-   * @param {string} config.baseUrl - FHIR base URL (e.g. 'https://fhir.bfarm.de/fhir'); a
+   * @param {string} config.baseUrl - FHIR base URL (e.g. `'https://terminology.example.org/fhir'`); a
    *   relative URL resolves against the current page, and every request fails
    *   when there is no page to resolve it against
-   * @param {string} config.systemUri - CodeSystem URI (e.g. 'http://fhir.de/CodeSystem/bfarm/icd-10-gm')
+   * @param {string} config.systemUri - CodeSystem URI (e.g. `'http://fhir.de/CodeSystem/bfarm/icd-10-gm'`)
    * @param {string} [config.valueSetUri] - Explicit ValueSet URI for $expand
    * @param {FhirAuthConfig} [config.auth] - Bearer or Basic authentication applied to requests
    * @param {typeof fetch} [config.fetchFn]

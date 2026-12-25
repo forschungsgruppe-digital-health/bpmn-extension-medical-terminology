@@ -248,7 +248,7 @@ The [bpmn-js Walkthrough](https://bpmn.io/toolkit/bpmn-js/walkthrough/) and
 starting points for internals and extension patterns.
 
 When embedding bpmn-js, also observe the
-[bpmn-js license](https://raw.githubusercontent.com/bpmn-io/bpmn-js/develop/LICENSE):
+[bpmn-js license](https://raw.githubusercontent.com/bpmn-io/bpmn-js/main/LICENSE):
 the bpmn.io watermark must remain visible and must not be removed or obscured.
 
 ## 6. The five ways to extend bpmn.io

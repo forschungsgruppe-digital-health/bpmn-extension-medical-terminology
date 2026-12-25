@@ -128,6 +128,7 @@ install from there.
   `npm install <package>@rc`, never by a plain `npm install`. How to release one
   is under [Release candidates](releasing.md#release-candidates).
 - **Versions up to `1.0.0-rc.3`** were published by other workflows: the stable
-  `0.x` versions to GitHub Packages only, the candidates to both registries.
+  `0.x` versions and `1.0.0-rc.3` to GitHub Packages only (`0.11.0` to neither
+  registry), `1.0.0-rc.1` and `1.0.0-rc.2` to both.
 - **To check where a package comes from:**
   `gh attestation verify <file>.tgz --repo forschungsgruppe-digital-health/bpmn-extension-medical-terminology`.

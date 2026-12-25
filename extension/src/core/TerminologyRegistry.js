@@ -1,17 +1,17 @@
 /**
  * Central registry and facade for all terminology providers.
  *
- * Usage:
- *   const registry = new TerminologyRegistry();
- *   registry.register(new SnomedCtProvider({ ... }));
- *   // `branch` is the branch of the SNOMED CT edition your licence covers.
- *   registry.register(new SnomedCtProvider({
- *     baseUrl: 'https://snowstorm.example.com',
- *     branch: 'MAIN/SNOMEDCT-DE'
- *   }));
+ * @example
+ * const registry = new TerminologyRegistry();
+ * // `branch` is the branch of the SNOMED CT edition your licence covers.
+ * registry.register(new SnomedCtProvider({
+ *   baseUrl: 'https://snowstorm.example.com',
+ *   branch: 'MAIN/SNOMEDCT-DE'
+ * }));
  *
- *   const results = await registry.search('pneumonia', 'snomed-ct');
- *   const concept = await registry.lookup('169069000', 'snomed-ct');
+ * const results = await registry.search('pneumonia', 'snomed-ct');
+ * const concept = await registry.lookup('169069000', 'snomed-ct');
+ *
  * @category Extensibility
  */
 export class TerminologyRegistry {

@@ -38,8 +38,8 @@ npm ls @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 ```
 
 The version numbers do not follow the release order, which was `1.0.0-rc.1`, `0.10.0`,
-`1.0.0-rc.2`, `0.11.0`, `0.12.0`, `1.0.0-rc.3`. **`1.0.0-rc.1` and `1.0.0-rc.2` are therefore older
-than `0.12.0`** and differ from this documentation:
+`1.0.0-rc.2`, `0.11.0`, `0.12.0`, `1.0.0-rc.3`, `1.0.0-rc.4`. **`1.0.0-rc.1` and `1.0.0-rc.2` are
+therefore older than `0.12.0`** and differ from this documentation:
 
 - They preconfigure the public FHIR server `https://r4.ontoserver.csiro.au/fhir`, so searches are
   sent there unless you configure another server or turn the server providers off.
@@ -49,6 +49,16 @@ than `0.12.0`** and differ from this documentation:
 - `showBadges`, `serverSearchDebounceMs`, `serverSearchMinLength` and `codePattern` do not exist.
 
 They do not contain the changes that this documentation marks with "0.12.0 and 1.0.0-rc.3".
+
+Added after `1.0.0-rc.4`, so not part of it or of any older version:
+
+- [Translating the whole interface](/properties-panel/#translating-the-interface); up to
+  `1.0.0-rc.4`, form labels, buttons and hints are always English.
+- The `MT` [badge on sequence flows](/properties-panel/#diagram-badges-and-generated-comments) and
+  other connections.
+- [Custom element types](/properties-panel/#custom-element-types) matched by the type of the diagram
+  element, and type names with a dot, an underscore or a hyphen after the prefix.
+
 [`CHANGELOG.md`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/extension/CHANGELOG.md)
 lists all changes.
 :::
