@@ -65,6 +65,32 @@ function getCoveredShapes(comment) {
   });
 }
 
+/** Contrast ratio (WCAG) of each node's text to the backgrounds painted below it. */
+function getContrasts(nodes) {
+  return nodes.evaluateAll(nodes => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    // The canvas resolves every colour notation and blends transparent colours.
+    const paint = color => {
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map(value => {
+        const part = value / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const getAncestors = node => node ? [...getAncestors(node.parentElement), node] : [];
+
+    return nodes.map(node => {
+      paint('white');
+      const surface = getAncestors(node).map(item => paint(getComputedStyle(item).backgroundColor)).at(-1);
+      const text = paint(getComputedStyle(node).color);
+      return (Math.max(text, surface) + 0.05) / (Math.min(text, surface) + 0.05);
+    });
+  });
+}
+
 /**
  * Read the exported XML with the parser of the browser, which rejects what is
  * not well-formed. Every element comes with its attributes, its text and the
@@ -287,4 +313,48 @@ test('moves the focus back with Shift+Tab while the list is open', async ({ page
     await expect(codings).toHaveText(['ADM']);
     await expect(search).toBeFocused();
   });
+});
+
+test('shows the code system labels and the save button with a contrast of at least 4.5:1', async ({ page }) => {
+  await page.getByRole('combobox', { name: 'Choose an example' }).selectOption('annotated');
+  const { panel, search } = await openSearch(page, 'kdl');
+  const expectContrast = async (nodes, count) => {
+    await expect(nodes).toHaveCount(count);
+    for (const contrast of await getContrasts(nodes)) {
+      expect(contrast).toBeGreaterThanOrEqual(4.5);
+    }
+  };
+
+  await test.step('in the saved annotation', async () => {
+    await expectContrast(panel.locator('.annotation-item--saved .coding-system'), 2);
+  });
+
+  await test.step('in the results, with an active one', async () => {
+    await search.pressSequentially('Entlassungsbericht');
+    await expect(panel.locator('.search-suggestion--active')).toHaveCount(1);
+    await expectContrast(panel.locator('.search-suggestion .coding-system'), 3);
+  });
+
+  await test.step('in the form', async () => {
+    await search.press('Enter');
+    await expectContrast(panel.locator('.selected-coding .coding-system'), 1);
+
+    const save = panel.getByRole('button', { name: 'Save annotation' });
+    await expectContrast(save, 1);
+    await save.hover();
+    await expectContrast(save, 1);
+  });
+});
+
+test('shows the line breaks of the free text in the saved annotation', async ({ page }) => {
+  const { panel } = await openSearch(page, 'kdl');
+  const text = 'Synthetic text\nsecond line\n\nfourth line';
+
+  await panel.getByRole('textbox', { name: 'Free text' }).fill(text);
+  await panel.getByRole('button', { name: 'Save annotation' }).click();
+
+  const saved = panel.locator('.annotation-item__text');
+  expect(await saved.evaluate(node => node.innerText)).toBe(text);
+  // No line is cut off.
+  expect(await saved.evaluate(node => node.scrollHeight - node.clientHeight)).toBe(0);
 });
