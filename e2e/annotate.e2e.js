@@ -261,3 +261,31 @@ test('adds no result that is not visible', async ({ page }) => {
     await expect(codings).toHaveText(['DOK']);
   });
 });
+
+test('moves the focus back with Shift+Tab while the list is open', async ({ page }) => {
+  const { panel, search } = await openSearch(page, 'ihe-xds-class');
+  const options = panel.getByRole('listbox', { name: 'Search' }).getByRole('option');
+  const codings = panel.locator('.selected-coding .coding-code');
+
+  await test.step('add nothing and close the list', async () => {
+    await search.pressSequentially('dok');
+    await expect(options).toHaveCount(3);
+    await search.press('ArrowDown');
+    await search.press('Shift+Tab');
+
+    await expect(panel.locator('select')).toBeFocused();
+    await expect(options).toHaveCount(0);
+    await expect(codings).toHaveCount(0);
+    await expect(search).toHaveValue('dok');
+  });
+
+  await test.step('add the active result with Tab after the focus has returned', async () => {
+    await panel.locator('select').press('Tab');
+    await expect(search).toBeFocused();
+    await expect(panel.locator('.search-suggestion--active .coding-code')).toHaveText('DOK');
+
+    await search.press('Tab');
+    await expect(codings).toHaveText(['DOK']);
+    await expect(search).toBeFocused();
+  });
+});

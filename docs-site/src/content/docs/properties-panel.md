@@ -130,7 +130,8 @@ in undo and redo.
   and the server reports more matches than that page held, the panel asks for more search words
   instead of reporting no matches.
 - Results show the provider label, display text, and code.
-- `Enter`, `Tab`, or a click accepts the active result.
+- `Enter`, `Tab`, or a click accepts the active result. `Shift+Tab` adds nothing and moves the focus
+  back.
 - The arrow keys up and down choose the active result, `Escape` closes the list, and an arrow key up
   or down opens it again. While the list is not shown, `Enter` adds nothing and `Tab` only moves the
   focus on; in the empty search field, `Tab` saves the annotation.
