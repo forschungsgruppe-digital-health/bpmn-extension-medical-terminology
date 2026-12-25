@@ -150,3 +150,37 @@ test('annotates a task with the keyboard, shows the comment and exports both', a
     expect(exported.markers).toMatchObject([{ parent: comment.id }]);
   });
 });
+
+test('follows the WAI-ARIA pattern combobox and keeps the cursor keys usable', async ({ page }) => {
+  const { panel } = await openSearch(page, 'ihe-xds-class');
+  const search = panel.getByRole('combobox', { name: 'Search' });
+  const options = panel.getByRole('listbox', { name: 'Search' }).getByRole('option');
+  const getCursor = () => search.evaluate(input => [input.selectionStart, input.selectionEnd]);
+
+  await test.step('announce the list and its active result', async () => {
+    await expect(search).toHaveAttribute('aria-expanded', 'false');
+    await search.pressSequentially('dok');
+    await expect(options).toHaveCount(3);
+    await expect(search).toHaveAttribute('aria-expanded', 'true');
+
+    await search.press('ArrowDown');
+    await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(search).toHaveAttribute('aria-activedescendant', await options.nth(1).getAttribute('id'));
+  });
+
+  await test.step('move the cursor within the text with the right arrow', async () => {
+    await search.press('ArrowLeft');
+    await search.press('ArrowLeft');
+    expect(await getCursor()).toEqual([1, 1]);
+
+    await search.press('ArrowRight');
+    await search.press('ArrowRight');
+    expect(await getCursor()).toEqual([3, 3]);
+    await expect(search).toHaveValue('dok');
+  });
+
+  await test.step('take the active result over with the right arrow at the end of the text', async () => {
+    await search.press('ArrowRight');
+    await expect(search).toHaveValue('Dokumente ohne besondere Form (Notizen)');
+  });
+});
