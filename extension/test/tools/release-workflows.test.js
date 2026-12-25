@@ -7,8 +7,9 @@
 // validate.yml, the Node.js versions). This file checks what those tests leave
 // to a repository (docs/continuous-integration.md#what-a-copy-may-change):
 //   - no workflow but release-please.yml publishes a package or holds a right to;
-//   - validate.yml keeps the job names the ruleset on main requires, and CI runs
-//     every part of `npm run validate`;
+//   - the job `validate`, the only check the ruleset on main requires, needs
+//     every other job of validate.yml, these keep the names the documentation
+//     gives, and CI runs every part of `npm run validate`;
 //   - release-please-config.json releases the one package in extension/ with
 //     the tag terminology-v<version>, the bump rule of the template and no pin;
 //   - the npm scripts that docs/releasing.md and docs/publishing.md name exist.
@@ -124,7 +125,7 @@ describe('validate.yml', () => {
   const { validate, ...gate } = readJobs('validate.yml');
   const all = code('validate.yml').join('\n');
 
-  it('keeps the job names the ruleset on main requires', () => {
+  it('keeps the documented job names, and `validate` needs every job', () => {
     // "build-and-test (24)": the job key with its one matrix value.
     expect(gate['build-and-test'].name).toBe('build-and-test');
     expect(gate['build-and-test'].text).toMatch(/^ {8}node-version: \[24\]$/m);
