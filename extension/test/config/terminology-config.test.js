@@ -695,6 +695,62 @@ describe('default terminology configuration matrix', () => {
   });
 
   it.each([
+    ['text before it', 'https://example.test/proxy?url=http://snomed.info/sct/11000274103?fhir_vs'],
+    ['text after fhir_vs', 'http://snomed.info/sct/11000274103?fhir_vsx=isa/404684003'],
+    ['a further query parameter', 'http://snomed.info/sct/11000274103?fhir_vs&x=1'],
+    ['a module id that is too short', 'http://snomed.info/sct/11000?fhir_vs'],
+    ['a module id that is too long', 'http://snomed.info/sct/9000000000002070081?fhir_vs'],
+    ['a release that is too long', 'http://snomed.info/sct/11000274103/version/202608151?fhir_vs'],
+    ['another host', 'http://snomed-info/sct/11000274103?fhir_vs']
+  ])('takes no edition from a value set URI with %s', async (_, valueSetUri) => {
+    vi.resetModules();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const freshConfigModule = await import('../../src/config/terminology-config.js');
+    const fetchFn = createSuccessfulFhirFetch();
+
+    const { providers: [provider] } = freshConfigModule.createDefaultTerminologyConfig({
+      serverConfig: { fhirBaseUrl: 'https://fhir.example.test/fhir' },
+      enableFhirDefaults: false,
+      enablePackageDefaults: false,
+      loaderConfig: false,
+      fetchFn,
+      snomedConfig: { valueSetUri }
+    });
+    await provider.lookup('1');
+
+    expect(new URL(fetchFn.mock.calls[0][0]).searchParams.has('version')).toBe(false);
+    expect(provider.version).toBeUndefined();
+    expect(warn.mock.calls.filter(([message]) => message.includes('names no edition'))).toHaveLength(1);
+  });
+
+  it.each([
+    ['text before it', 'https://example.test/proxy?url=http://snomed.info/sct?fhir_vs'],
+    ['text after fhir_vs', 'http://snomed.info/sct?fhir_vsx=isa/404684003'],
+    ['a further query parameter', 'http://snomed.info/sct?fhir_vs&x=1'],
+    ['another host', 'http://snomed-info/sct?fhir_vs']
+  ])('does not take a value set URI with %s for the implicit value set without a module id', async (_, valueSetUri) => {
+    vi.resetModules();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const freshConfigModule = await import('../../src/config/terminology-config.js');
+
+    freshConfigModule.createDefaultTerminologyConfig({
+      serverConfig: { fhirBaseUrl: 'https://fhir.example.test/fhir' },
+      enableFhirDefaults: false,
+      enablePackageDefaults: false,
+      loaderConfig: false,
+      snomedConfig: { valueSetUri }
+    });
+
+    const editionWarnings = warn.mock.calls
+      .map(([message]) => message)
+      .filter(message => message.includes('names no edition'));
+    expect(editionWarnings).toHaveLength(1);
+    // The advice for a value set of the host, not the one to insert a module id.
+    expect(editionWarnings[0]).toContain('compose.include.version');
+    expect(editionWarnings[0]).not.toContain("always expands the server's default edition");
+  });
+
+  it.each([
     ['another edition', { edition: '11000274103', valueSetUri: 'http://snomed.info/sct/900000000000207008?fhir_vs' },
       'snomedConfig.edition names http://snomed.info/sct/11000274103'],
     ['another release', {
@@ -1200,6 +1256,74 @@ describe('default terminology configuration matrix', () => {
 
     expect(config.packageProviders).toHaveLength(1);
     expect(config.packageProviders[0].getAll()).toHaveLength(1);
+  });
+
+  describe('several installed versions of a bundled package', () => {
+    const PACKAGE = 'hl7.terminology.r4';
+    const PRESET = 'hl7-terminology-r4-package';
+    const bundledVersion = createDefaultPackageProviders({ packageAutoDiscovery: false })
+      .find(provider => provider.id === PRESET).packageVersion;
+    const OTHER_VERSION = '0.0.1';
+    const codeSystem = name => ({
+      ...SYNTHETIC_PACKAGE_CODE_SYSTEM,
+      id: name,
+      url: `https://example.test/CodeSystem/${name}`,
+      concept: [{ code: `SYN-${name}`, display: `Synthetic ${name}` }]
+    });
+    const matching = [`${PACKAGE}@${bundledVersion}`, [codeSystem('matching')]];
+    const other = [`${PACKAGE}@${OTHER_VERSION}`, [codeSystem('other')]];
+    const unversioned = [PACKAGE, [codeSystem('unversioned')]];
+
+    // The code systems of each provider of the package, by provider id.
+    const getCodes = (entries, packageProviderOptions) => Object.fromEntries(
+      createDefaultPackageProviders({
+        packageAutoDiscovery: false,
+        packageDiscovery: { packages: Object.fromEntries(entries) },
+        packageProviderOptions
+      })
+        .filter(provider => provider.packageName === PACKAGE)
+        .map(provider => [provider.id, provider.getAll().map(concept => concept.code)])
+    );
+
+    it.each([
+      ['first', [matching, other]],
+      ['last', [other, matching]]
+    ])('uses the version of the preset when it is listed %s, and offers the other one separately', (_, entries) => {
+      expect(getCodes(entries)).toEqual({
+        [PRESET]: ['SYN-matching'],
+        'pkg-hl7-terminology-r4-0-0-1': ['SYN-other']
+      });
+    });
+
+    it('prefers the version of the preset over an entry without a version', () => {
+      expect(getCodes([unversioned, matching])[PRESET]).toEqual(['SYN-matching']);
+      expect(getCodes([matching, unversioned])[PRESET]).toEqual(['SYN-matching']);
+    });
+
+    it('takes an entry without a version when no entry has the one of the preset', () => {
+      expect(getCodes([other, unversioned])[PRESET]).toEqual(['SYN-unversioned']);
+    });
+
+    it('keeps the bundled data when only another version is installed', () => {
+      const codes = getCodes([other]);
+
+      expect(codes[PRESET].length).toBeGreaterThan(100);
+      expect(codes[PRESET]).not.toContain('SYN-other');
+      expect(codes['pkg-hl7-terminology-r4-0-0-1']).toEqual(['SYN-other']);
+    });
+
+    it('follows the version that the host sets for the preset', () => {
+      const options = { [PRESET]: { packageMetadata: { version: OTHER_VERSION } } };
+
+      expect(getCodes([matching, other], options)[PRESET]).toEqual(['SYN-other']);
+    });
+
+    it('ignores an entry of another package', () => {
+      const codes = getCodes([[`example.terminology@${bundledVersion}`, [codeSystem('foreign')]]]);
+
+      expect(Object.keys(codes)).toEqual([PRESET]);
+      expect(codes[PRESET]).not.toContain('SYN-foreign');
+    });
   });
 
   it('packageAutoDiscovery: false ignores globally exposed package providers', () => {
