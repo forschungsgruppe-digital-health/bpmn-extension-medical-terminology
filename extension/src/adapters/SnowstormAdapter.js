@@ -14,6 +14,10 @@ import {
   DEFAULT_REQUEST_TIMEOUT_MS
 } from '../core/request-signal.js';
 
+// Identifiers of concepts consist of digits only. Anything else would be sent
+// as part of the path, where a URL resolves `..` to the branch above.
+const SNOMED_CODE_PATTERN = /^\d+$/;
+
 function normalizeLanguage(lang) {
   if (!lang) return undefined;
   return String(lang).split(',')[0].split(';')[0].split('-')[0];
@@ -197,9 +201,12 @@ export class SnowstormAdapter {
    * Look up a single SNOMED CT concept by identifier.
    *
    * @param {string} code
-   * @returns {Promise<import('../core/types.js').Concept | null>}
+   * @returns {Promise<import('../core/types.js').Concept | null>} `null` for an
+   *   unknown code, and without a request for a code that is not digits only.
    */
   async lookup(code) {
+    if (!SNOMED_CODE_PATTERN.test(code)) return null;
+
     const url = new URL(`${this._baseUrl}/${this._branch}/concepts/${encodeURIComponent(code)}`);
     return this._getConcept(url, { allowNotFound: true });
   }
@@ -208,9 +215,12 @@ export class SnowstormAdapter {
    * Retrieve the direct parent concepts of a SNOMED CT concept.
    *
    * @param {string} code
-   * @returns {Promise<import('../core/types.js').Concept[]>}
+   * @returns {Promise<import('../core/types.js').Concept[]>} Empty for an unknown
+   *   code, and without a request for a code that is not digits only.
    */
   async getParents(code) {
+    if (!SNOMED_CODE_PATTERN.test(code)) return [];
+
     const url = new URL(`${this._baseUrl}/${this._branch}/concepts/${encodeURIComponent(code)}/parents`);
     return this._getConceptList(url, { allowNotFound: true });
   }
@@ -219,9 +229,12 @@ export class SnowstormAdapter {
    * Retrieve the direct child concepts of a SNOMED CT concept.
    *
    * @param {string} code
-   * @returns {Promise<import('../core/types.js').Concept[]>}
+   * @returns {Promise<import('../core/types.js').Concept[]>} Empty for an unknown
+   *   code, and without a request for a code that is not digits only.
    */
   async getChildren(code) {
+    if (!SNOMED_CODE_PATTERN.test(code)) return [];
+
     const url = new URL(`${this._baseUrl}/${this._branch}/concepts/${encodeURIComponent(code)}/children`);
     url.searchParams.set('limit', '50');
     return this._getConceptList(url, { allowNotFound: true, allowWrappedItems: true });

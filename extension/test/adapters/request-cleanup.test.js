@@ -13,7 +13,7 @@ describe.each([
 
   const calls = [
     ['search', adapter => adapter.search({ term: 'abc', limit: 5, offset: 0 })],
-    ['lookup', adapter => adapter.lookup('A1')]
+    ['lookup', adapter => adapter.lookup('100001')]
   ];
 
   it.each(calls)('is running during %s and cleared when the request fails', async (_method, call) => {

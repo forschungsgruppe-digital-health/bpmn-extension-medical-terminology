@@ -1,6 +1,8 @@
 export const DEFAULT_PACKAGE_METADATA_GLOBAL_KEY = '__FDH_TERMINOLOGY_PACKAGE_METADATA__';
 
-const PACKAGE_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)*$/;
+// Only a `+` starts a further part of the suffix. A `-` inside it belongs to the
+// part before: if it could start a part too, matching would take exponential time.
+const PACKAGE_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+(?:\+[0-9A-Za-z.-]+)*)?$/;
 
 export function createPackageKey(packageName, version) {
   const normalizedName = typeof packageName === 'string' ? packageName.trim() : '';

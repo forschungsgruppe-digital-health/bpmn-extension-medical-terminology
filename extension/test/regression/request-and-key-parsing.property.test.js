@@ -36,19 +36,24 @@ describe('terminology requests (property-based)', () => {
     }));
   });
 
-  it('keeps any code inside its Snowstorm path segment', async () => {
+  it('asks Snowstorm only for codes of digits, each inside its path segment', async () => {
     const { calls, fetchFn } = recordingFetch({ conceptId: '1', fsn: { term: 'Synthetic' } });
     const adapter = new SnowstormAdapter({ baseUrl: 'https://snowstorm.example.invalid', branch: 'MAIN/SYNTHETIC', fetchFn });
-    // The URL parser resolves the segments `.` and `..` even when encoded.
-    const code = anyText.filter(text => text !== '' && !/^(\.|%2e){1,2}$/i.test(text));
+    const code = fc.oneof(
+      fc.stringMatching(/^[0-9]{1,18}$/),
+      fc.string({ unit: fc.constantFrom('1', '9', '.', '/', '%2e', '?', '#', '\n') }),
+      anyText
+    );
 
     await fc.assert(fc.asyncProperty(code, async text => {
-      await adapter.lookup(text);
-      const url = requestedUrl(calls);
-      const [concepts, segment, ...rest] = url.pathname.replace('/MAIN/SYNTHETIC/', '').split('/');
+      calls.length = 0;
+      const concept = await adapter.lookup(text);
 
-      expect([concepts, decodeURIComponent(segment), rest, url.search, url.hash])
-        .toEqual(['concepts', text, [], '', '']);
+      if (/^[0-9]+$/.test(text)) {
+        expect(calls).toEqual([`https://snowstorm.example.invalid/MAIN/SYNTHETIC/concepts/${text}`]);
+      } else {
+        expect([concept, calls]).toEqual([null, []]);
+      }
     }));
   });
 
@@ -84,5 +89,35 @@ describe('package keys (property-based)', () => {
       expect(parsePackageKey(createPackageKey(packageName, packageVersion)))
         .toEqual({ packageName, version: packageVersion });
     }));
+  });
+
+  // Every suffix up to five characters, compared with the pattern used up to
+  // 1.0.0-rc.4. That one needs exponential time only for longer input.
+  it('accepts exactly the versions it accepted before the pattern was simplified', () => {
+    const previous = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)*$/;
+    let suffixes = [''];
+
+    for (let length = 0; length <= 5; length++) {
+      const different = suffixes.filter(suffix =>
+        (parsePackageKey(`pkg@1.2.3${suffix}`).version !== undefined) !== previous.test(`1.2.3${suffix}`)
+      );
+      expect(different).toEqual([]);
+      suffixes = suffixes.flatMap(suffix => ['-', '+', '.', 'a', '1', '_'].map(char => suffix + char));
+    }
+
+    for (const version of ['', '1', '1.2', '1.2.3.4', 'a.b.c', 'v1.2.3', '1.2.x', '1..3', ' 1.2.3']) {
+      expect([version, parsePackageKey(`pkg@${version}x`).version]).toEqual([version, undefined]);
+    }
+  });
+
+  it('reads a long hostile key quickly', () => {
+    // The previous pattern took seconds for 28 repetitions and twice as long
+    // with each further one. The long key follows only if the short one was quick.
+    for (const repetitions of [28, 50_000]) {
+      const key = `pkg@1.2.3${'-a'.repeat(repetitions)}!`;
+      const start = performance.now();
+      expect(parsePackageKey(key)).toEqual({ packageName: key, version: undefined });
+      expect(performance.now() - start).toBeLessThan(1000);
+    }
   });
 });
