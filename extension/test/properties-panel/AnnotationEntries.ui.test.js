@@ -2584,6 +2584,21 @@ describe('terminology properties panel UI', () => {
         expect(selected()).toEqual(['A']);
       });
 
+      it('adds the active result with Tab, but leaves Shift+Tab to the browser', async () => {
+        const { press, active, selected, input } = await openResults();
+        press('ArrowDown');
+
+        // `fireEvent` returns true when the default action was not prevented:
+        // the browser then moves the focus back.
+        expect(press('Tab', { shiftKey: true })).toBe(true);
+        expect(selected()).toEqual([]);
+        expect(input.value).toBe('synthetic');
+        expect(active()).toBe('B');
+
+        expect(press('Tab')).toBe(false);
+        expect(selected()).toEqual(['B']);
+      });
+
       it('closes only the result list with Escape and keeps the form', async () => {
         const { press, view, input, selected } = await openResults();
 

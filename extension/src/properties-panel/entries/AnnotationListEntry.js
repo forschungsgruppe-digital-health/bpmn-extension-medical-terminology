@@ -713,7 +713,8 @@ export function AnnotationListEntry(props) {
       return;
     }
 
-    if (e.key === 'Enter' || e.key === 'Tab') {
+    // Shift+Tab moves the focus back, as everywhere in the form.
+    if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
       const selectedIndex = activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0;
       const selectedResult = searchResults[selectedIndex] || activeSearchResult;
 
