@@ -323,7 +323,7 @@ describe('SnowstormAdapter', () => {
         baseUrl: BASE_URL,
         fetchFn: vi.fn(async () => ({ ok: false, status: 404 }))
       });
-      const concept = await adapter.lookup('INVALID');
+      const concept = await adapter.lookup('100001');
       expect(concept).toBeNull();
     });
   });
@@ -345,7 +345,7 @@ describe('SnowstormAdapter', () => {
         baseUrl: BASE_URL,
         fetchFn: vi.fn(async () => ({ ok: false, status: 503 }))
       });
-      await expect(adapter.getParents('INVALID')).rejects.toMatchObject({ kind: 'server', status: 503 });
+      await expect(adapter.getParents('100001')).rejects.toMatchObject({ kind: 'server', status: 503 });
     });
   });
 
@@ -456,6 +456,18 @@ describe('SnowstormAdapter', () => {
       await expect(adapter.getParents('1')).resolves.toEqual([]);
       await expect(adapter.getChildren('1')).resolves.toEqual([]);
     });
+
+    it.each(['..', '.', '%2e%2e', '', ' ', '1/../..', '12A', '1234-5', '-1', undefined, null])(
+      'sends no request for %j, which is no SNOMED CT code', async code => {
+        const fetchFn = vi.fn(async () => ok({ conceptId: '1', fsn: { term: 'Wrong concept' } }));
+        const adapter = new SnowstormAdapter({ baseUrl: 'https://snowstorm.example.invalid', branch: 'MAIN', fetchFn });
+
+        await expect(adapter.lookup(code)).resolves.toBeNull();
+        await expect(adapter.getParents(code)).resolves.toEqual([]);
+        await expect(adapter.getChildren(code)).resolves.toEqual([]);
+        expect(fetchFn).not.toHaveBeenCalled();
+      }
+    );
 
     it('accepts children as a plain list as well as wrapped in items', async () => {
       const child = { conceptId: '2', fsn: { term: 'Synthetic child (finding)' } };
