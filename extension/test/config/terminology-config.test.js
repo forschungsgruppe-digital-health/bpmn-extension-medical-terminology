@@ -197,7 +197,8 @@ describe('default terminology configuration matrix', () => {
     it.each([
       'http://snomed.info/sctx',
       'http://snomed.info/id/1',
-      'http://snomed.info.example.org/sct'
+      'http://snomed.info.example.org/sct',
+      'https://example.org/http://snomed.info/sct'
     ])('loads "%s", which only resembles the SNOMED CT URI, from the server', async (systemUri) => {
       const { services, fetchFn } = createLoaderServices({});
 
@@ -669,7 +670,10 @@ describe('default terminology configuration matrix', () => {
     expect(warn.mock.calls.filter(([message]) => message.includes('names no edition'))).toEqual([]);
   });
 
-  it('asks for a module id in an implicit SNOMED CT value set that names no edition', async () => {
+  it.each([
+    ['of all concepts', 'http://snomed.info/sct?fhir_vs', 'http://snomed.info/sct/11000274103?fhir_vs'],
+    ['of a part', 'http://snomed.info/sct?fhir_vs=isa/404684003', 'http://snomed.info/sct/11000274103?fhir_vs=isa/404684003']
+  ])('asks for a module id in an implicit SNOMED CT value set %s that names no edition', async (_, valueSetUri, example) => {
     vi.resetModules();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const freshConfigModule = await import('../../src/config/terminology-config.js');
@@ -679,7 +683,7 @@ describe('default terminology configuration matrix', () => {
       enableFhirDefaults: false,
       enablePackageDefaults: false,
       loaderConfig: false,
-      snomedConfig: { valueSetUri: 'http://snomed.info/sct?fhir_vs=isa/404684003' }
+      snomedConfig: { valueSetUri }
     });
 
     expect(config.providers.map(provider => provider.id)).toEqual(['snomed-ct']);
@@ -688,7 +692,7 @@ describe('default terminology configuration matrix', () => {
       .filter(message => message.includes('names no edition'));
     expect(editionWarnings).toHaveLength(1);
     expect(editionWarnings[0]).toContain("always expands the server's default edition");
-    expect(editionWarnings[0]).toContain('"http://snomed.info/sct/11000274103?fhir_vs=isa/404684003"');
+    expect(editionWarnings[0]).toContain(`"${example}"`);
     // compose.include.version cannot pin an implicit value set.
     expect(editionWarnings[0]).not.toContain('compose.include.version');
     expect(editionWarnings[0]).toContain('$lookup is not scoped to an edition either');
