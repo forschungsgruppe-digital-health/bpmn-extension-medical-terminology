@@ -3,10 +3,11 @@
 // requests to external terminology servers (e.g. FHIR ValueSet/$expand or Snowstorm).
 //
 // Priority order (applied in code, highest first):
-// 1) Provider/adapter-specific configuration passed at construction time
-// 2) This file (terminology-language-config.js)
-// 3) Browser language (navigator.languages / navigator.language)
-// 4) Fallback: 'en'
+// 1) `language` in the options of a single search
+// 2) Provider/adapter-specific configuration passed at construction time
+// 3) This file (terminology-language-config.js)
+// 4) Browser language (navigator.languages / navigator.language)
+// 5) Fallback: 'en'
 //
 // Fields:
 // - language: short ISO code, e.g. 'de' or 'en'.

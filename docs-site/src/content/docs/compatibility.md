@@ -59,6 +59,8 @@ Added after `1.0.0-rc.4`, so not part of it or of any older version:
 - [Custom element types](/properties-panel/#custom-element-types) matched by the type of the diagram
   element, and type names with a dot, an underscore or a hyphen after the prefix.
 - Removing [characters that XML forbids](/schema/#mtannotation) from free text and display texts.
+- The `language` option of a [single search](/configuration/#result-language); up to `1.0.0-rc.4` it
+  is ignored.
 
 [`CHANGELOG.md`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/extension/CHANGELOG.md)
 lists all changes.

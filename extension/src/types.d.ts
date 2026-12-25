@@ -37,6 +37,10 @@ export type StaticConceptInput = Omit<Concept, 'system'> & {
 export interface SearchOptions {
   limit?: number;
   offset?: number;
+  /**
+   * Display language of this search, for example `'en'`. Providers that query a
+   * terminology server request it instead of their configured language.
+   */
   language?: string;
   activeOnly?: boolean;
   filter?: Record<string, string>;
@@ -551,6 +555,7 @@ export declare class FhirTerminologyAdapter {
     term: string;
     limit: number;
     offset: number;
+    language?: string;
     signal?: AbortSignal;
   }): Promise<{ items: Concept[]; total?: number }>;
   lookup(code: string): Promise<Concept | null>;

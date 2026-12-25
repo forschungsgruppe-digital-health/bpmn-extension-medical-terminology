@@ -80,9 +80,9 @@ When your terminology lives behind a custom HTTP API, database, or search index 
 `StaticProvider`, `FhirProvider`, and `SnomedCtProvider` do not cover, subclass
 [`TerminologyProvider`](/api/classes/terminologyprovider/) and implement `id`, `displayName`,
 `systemUri`, `capabilities`, `search(term, options)`, and `lookup(code)`. Respect `options.limit`
-and `options.offset`, forward `options.signal` to cancellable requests, set `sourceType: 'api'`
-if `search()` calls a remote server (so the properties panel throttles keystrokes), and set
-`system` on every returned concept when one provider aggregates multiple code systems.
+and `options.offset`, request displays in `options.language` when it is set, forward
+`options.signal` to cancellable requests, set `sourceType: 'api'` if `search()` calls a remote
+server (so the properties panel throttles keystrokes), and set `system` on every returned concept when one provider aggregates multiple code systems.
 
 ## Reuse a transport adapter
 
