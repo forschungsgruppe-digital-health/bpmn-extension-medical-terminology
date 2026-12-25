@@ -30,6 +30,7 @@
     "publish:check": "node tools/check-publish.mjs",
     "release:changes": "node tools/release-changes.mjs",
     "release:sync": "node tools/release-sync.mjs",
+    "test:browser": "npm run build --workspace=demo && playwright test --config e2e/playwright.config.js",
     "test:tools": "node --test \"tools/test/**/*.test.mjs\"",
     "check:namespace": "node tools/check-namespace-consistency.mjs",
     "check:demo-gates": "node tools/check-demo-gates.mjs",
@@ -62,6 +63,7 @@
     "extension/lint/bpmnlint-plugin-terminology"
   ],
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@testing-library/preact": "^3.2.4",
     "@types/fhir": "^0.0.44",
     "@types/node": "^24.13.5",

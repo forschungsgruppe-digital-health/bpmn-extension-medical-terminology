@@ -125,8 +125,10 @@ terminal / VS Code / git hooks / CI
         └── npm run test:coverage
 ```
 
-Vitest tests cover the extension package. JavaScript remains raw ESM and uses
-JSDoc aliases for FHIR R4 structures and internal concepts.
+Vitest tests cover the extension package. `npm run test:browser`
+tests the built demo in a real browser with Playwright; it is not part of the
+gate. JavaScript remains raw ESM and uses JSDoc aliases for FHIR R4
+structures and internal concepts.
 
 ## Clinical-data handling
 
