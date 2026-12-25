@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { SnowstormAdapter } from '../../src/adapters/SnowstormAdapter.js';
+import { TerminologyRequestError } from '../../src/core/TerminologyRequestError.js';
 
 function createMockFetch(responseBody, ok = true) {
   return vi.fn(async () => ({
@@ -485,6 +486,91 @@ describe('SnowstormAdapter', () => {
       ['getChildren', { items: 'none' }]
     ])('rejects an unusable %s response with a data error: %j', async (method, body) => {
       await expect(adapterFor(ok(body))[method]('1')).rejects.toMatchObject({ kind: 'data' });
+    });
+  });
+
+  describe('malformed server responses', () => {
+    const SEARCH = { term: 'synthetic', limit: 10, offset: 0 };
+    const CONCEPT = { conceptId: '1', fsn: { term: 'Synthetic (finding)' }, active: true };
+    const adapterFor = json => new SnowstormAdapter({
+      baseUrl: BASE_URL, branch: 'MAIN', fetchFn: vi.fn(async () => ({ ok: true, status: 200, json }))
+    });
+    const answer = body => adapterFor(async () => body);
+    const parseError = new SyntaxError('Unexpected token \'<\'');
+    const failToParse = async () => { throw parseError; };
+
+    it.each([
+      [null],
+      [undefined],
+      ['text'],
+      [7],
+      [[CONCEPT]],
+      [{}],
+      [{ items: null }],
+      [{ items: { 0: CONCEPT, length: 1 } }],
+      [{ items: [CONCEPT], total: '1' }],
+      [{ items: [CONCEPT], total: null }],
+      [{ items: [CONCEPT, null] }],
+      [{ items: [CONCEPT, '2'] }],
+      [{ items: [CONCEPT, { conceptId: 2 }] }],
+      [{ items: [CONCEPT, { conceptId: ' ' }] }],
+      [{ items: [{ conceptId: '1', fsn: { term: 7 } }] }]
+    ])('search() rejects %j with a data error', async body => {
+      const error = await answer(body).search(SEARCH).catch(reason => reason);
+
+      expect(error).toBeInstanceOf(TerminologyRequestError);
+      expect(error).toMatchObject({ kind: 'data', host: 'snowstorm.example.com' });
+    });
+
+    it.each([
+      ['lookup', undefined],
+      ['lookup', '1'],
+      ['lookup', []],
+      ['lookup', { conceptId: 1 }],
+      ['lookup', { conceptId: ' ' }],
+      ['getParents', null],
+      ['getParents', CONCEPT],
+      ['getParents', [CONCEPT, null]],
+      ['getParents', [CONCEPT, '2']],
+      ['getParents', { items: [CONCEPT] }],
+      ['getChildren', null],
+      ['getChildren', {}],
+      ['getChildren', { items: { 0: CONCEPT, length: 1 } }],
+      ['getChildren', { items: [CONCEPT, { conceptId: 2 }] }]
+    ])('%s() rejects %j with a data error', async (method, body) => {
+      const error = await answer(body)[method]('1').catch(reason => reason);
+
+      expect(error).toBeInstanceOf(TerminologyRequestError);
+      expect(error).toMatchObject({ kind: 'data', host: 'snowstorm.example.com' });
+    });
+
+    it.each([
+      ['search', SEARCH],
+      ['lookup', '1'],
+      ['getParents', '1'],
+      ['getChildren', '1']
+    ])('%s() reports a body that is no JSON as a data error and keeps the cause', async (method, argument) => {
+      const error = await adapterFor(failToParse)[method](argument).catch(reason => reason);
+
+      expect(error).toBeInstanceOf(TerminologyRequestError);
+      expect(error).toMatchObject({ kind: 'data', host: 'snowstorm.example.com', cause: parseError });
+    });
+
+    it('maps a concept that has only an identifier', async () => {
+      const expected = {
+        code: '1',
+        system: 'http://snomed.info/sct',
+        version: undefined,
+        active: undefined,
+        properties: { fsn: '', semanticTag: undefined, definitionStatus: undefined }
+      };
+
+      for (const names of [{}, { pt: null, fsn: null }, { pt: {}, fsn: {} }]) {
+        const concept = { conceptId: '1', ...names };
+
+        await expect(answer({ items: [concept] }).search(SEARCH)).resolves.toMatchObject({ items: [expected] });
+        await expect(answer(concept).lookup('1')).resolves.toMatchObject(expected);
+      }
     });
   });
 });
