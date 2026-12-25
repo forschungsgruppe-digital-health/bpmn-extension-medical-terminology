@@ -665,12 +665,20 @@ export function AnnotationListEntry(props) {
       return;
     }
 
-    // The list was closed with Escape: open it again on the same result.
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !showSearchSuggestions) {
-      e.preventDefault();
-      e.stopPropagation();
-      setSearchFocused(true);
-      return;
+    // There are results, but the list is closed, for example with Escape.
+    if (!showSearchSuggestions) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        // Open it again on the same result.
+        e.preventDefault();
+        e.stopPropagation();
+        setSearchFocused(true);
+        return;
+      }
+
+      // Never add a result that is not visible; Tab moves the focus on.
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        return;
+      }
     }
 
     if (e.key === 'ArrowDown') {
@@ -886,31 +894,6 @@ export function AnnotationListEntry(props) {
   }, [activeSearchResultIndex, showSearchSuggestions]);
 
   useEffect(() => {
-    const searchInput = searchInputRef.current;
-
-    if (!searchInput) {
-      return;
-    }
-
-    const nativeKeyDownHandler = (event) => {
-      handleSearchKeyDown(event);
-    };
-
-    searchInput.addEventListener('keydown', nativeKeyDownHandler, true);
-
-    return () => {
-      searchInput.removeEventListener('keydown', nativeKeyDownHandler, true);
-    };
-  }, [
-    activeSearchResult,
-    activeSearchResultIndex,
-    formData,
-    searchResults,
-    searchTerm,
-    showSearchSuggestions
-  ]);
-
-  useEffect(() => {
     if (!pendingFocusRestore.current) {
       return;
     }
@@ -1100,6 +1083,7 @@ export function AnnotationListEntry(props) {
                       placeholder=${translate('Enter term')}
                       value=${searchTerm}
                       onInput=${handleSearchInput}
+                      onKeyDownCapture=${handleSearchKeyDown}
                       onFocus=${handleSearchFocus}
                       onBlur=${handleSearchBlur}
                       autocomplete="off"

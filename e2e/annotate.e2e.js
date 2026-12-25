@@ -184,3 +184,42 @@ test('follows the WAI-ARIA pattern combobox and keeps the cursor keys usable', a
     await expect(search).toHaveValue('Dokumente ohne besondere Form (Notizen)');
   });
 });
+
+test('adds no result that is not visible', async ({ page }) => {
+  const { panel, search } = await openSearch(page, 'ihe-xds-class');
+  const options = panel.getByRole('listbox', { name: 'Search' }).getByRole('option');
+  const codings = panel.locator('.selected-coding .coding-code');
+
+  await test.step('add nothing with Enter after Escape has closed the list', async () => {
+    await search.pressSequentially('dok');
+    await expect(options).toHaveCount(3);
+    await search.press('ArrowDown');
+    await search.press('Escape');
+    await search.press('Enter');
+
+    await expect(options).toHaveCount(0);
+    await expect(codings).toHaveCount(0);
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('dok');
+  });
+
+  await test.step('only move the focus on with Tab', async () => {
+    await search.press('Tab');
+
+    await expect(panel.getByRole('button', { name: 'Save annotation' })).toBeFocused();
+    await expect(codings).toHaveCount(0);
+  });
+
+  await test.step('add the active result when the list is open again', async () => {
+    // The list is shown when the field gets the focus back.
+    await search.focus();
+    await expect(options).toHaveCount(3);
+    await search.press('Escape');
+    await expect(options).toHaveCount(0);
+
+    await search.press('ArrowDown');
+    await expect(panel.locator('.search-suggestion--active .coding-code')).toHaveText('DOK');
+    await search.press('Enter');
+    await expect(codings).toHaveText(['DOK']);
+  });
+});

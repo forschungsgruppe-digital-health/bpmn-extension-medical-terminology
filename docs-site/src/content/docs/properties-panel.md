@@ -132,8 +132,10 @@ in undo and redo.
 - Results show the provider label, display text, and code.
 - `Enter`, `Tab`, or a click accepts the active result.
 - The arrow keys up and down choose the active result, `Escape` closes the list, and an arrow key up
-  or down opens it again. The right arrow takes the name of the active result over into the search
-  field, but only when the cursor is at the end of the text; anywhere else it moves the cursor.
+  or down opens it again. While the list is not shown, `Enter` adds nothing and `Tab` only moves the
+  focus on; in the empty search field, `Tab` saves the annotation.
+- The right arrow takes the name of the active result over into the search field, but only when the
+  cursor is at the end of the text; anywhere else it moves the cursor.
 - The search field and the list follow the WAI-ARIA pattern *combobox*, so that screen readers can
   announce the list and the active result.
 - The panel requests at most 15 results and has no paging control.
