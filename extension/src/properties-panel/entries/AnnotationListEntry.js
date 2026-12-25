@@ -694,11 +694,13 @@ export function AnnotationListEntry(props) {
     }
 
     if (e.key === 'ArrowRight') {
-      // Only at the end of the text, where the completion is shown. Anywhere
-      // else the key moves the cursor, as in every text field.
+      // Only the plain key at the end of the text, where the completion is
+      // shown. Anywhere else, and with a modifier key, it moves the cursor or
+      // the selection, as in every text field.
       const { selectionStart, value } = searchInputRef.current;
+      const hasModifier = e.shiftKey || e.altKey || e.ctrlKey || e.metaKey;
 
-      if (selectionStart !== value.length) {
+      if (hasModifier || selectionStart !== value.length) {
         return;
       }
 
@@ -1109,6 +1111,9 @@ export function AnnotationListEntry(props) {
                           onMouseMove=${() => setActiveSearchResultIndex(index)}
                           onMouseDown=${(event) => {
                             event.preventDefault();
+                            // Only the main button adds the result; on macOS,
+                            // Ctrl with it opens the context menu.
+                            if (event.button !== 0 || event.ctrlKey) return;
                             if (searchBlurTimeout.current) {
                               clearTimeout(searchBlurTimeout.current);
                               searchBlurTimeout.current = null;
