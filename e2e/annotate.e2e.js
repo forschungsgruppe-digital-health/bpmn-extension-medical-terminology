@@ -96,13 +96,13 @@ test('annotates a task with the keyboard, shows the comment and exports both', a
 
   await test.step('search a code and accept the second result with the keyboard', async () => {
     await search.pressSequentially('dok');
-    await expect(panel.locator('.search-suggestion .coding-code')).toHaveText(['ADM', 'DOK', 'PLA']);
+    await expect(panel.locator('.search-suggestion .coding-code')).toHaveText(['DOK', 'ADM', 'PLA']);
 
     await search.press('ArrowDown');
-    await expect(panel.locator('.search-suggestion--active .coding-code')).toHaveText('DOK');
+    await expect(panel.locator('.search-suggestion--active .coding-code')).toHaveText('ADM');
     await search.press('Enter');
 
-    await expect(panel.locator('.selected-coding .coding-code')).toHaveText(['DOK']);
+    await expect(panel.locator('.selected-coding .coding-code')).toHaveText(['ADM']);
     await expect(panel.locator('.search-suggestion')).toHaveCount(0);
     await expect(search).toBeFocused();
     await expect(search).toHaveValue('');
@@ -110,7 +110,7 @@ test('annotates a task with the keyboard, shows the comment and exports both', a
 
   await test.step('save the annotation with Tab in the empty search field', async () => {
     await search.press('Tab');
-    await expect(panel.locator('.annotation-item--saved .annotation-item__coding .coding-code')).toHaveText(['DOK']);
+    await expect(panel.locator('.annotation-item--saved .annotation-item__coding .coding-code')).toHaveText(['ADM']);
   });
 
   const comments = page.locator('.djs-shape[data-element-id^="TextAnnotation"]');
@@ -120,7 +120,7 @@ test('annotates a task with the keyboard, shows the comment and exports both', a
     await panel.getByRole('checkbox', { name: 'Show terminology as BPMN comments' }).press('Space');
 
     await expect(comments).toHaveCount(1);
-    await expect(comments).toContainText('DOK');
+    await expect(comments).toContainText('ADM');
     expect(await getCoveredShapes(comments)).toEqual([]);
   });
 
@@ -137,15 +137,15 @@ test('annotates a task with the keyboard, shows the comment and exports both', a
       parent: exported.annotations[0].id,
       system: 'http://ihe-d.de/CodeSystems/IHEXDSclassCode',
       version: expect.stringMatching(/\S/),
-      code: 'DOK',
-      display: 'Dokumente ohne besondere Form (Notizen)'
+      code: 'ADM',
+      display: 'Administratives Dokument'
     }]);
 
     // The comment is a text annotation of BPMN, linked to the task and marked
     // as generated, so that the extension can replace it later.
     const [comment] = exported.textAnnotations;
     expect(exported.textAnnotations).toHaveLength(1);
-    expect(comment.content).toContain('DOK');
+    expect(comment.content).toContain('ADM');
     expect(exported.associations).toMatchObject([{ sourceRef: TASK, targetRef: comment.id }]);
     expect(exported.markers).toMatchObject([{ parent: comment.id }]);
   });
@@ -181,7 +181,7 @@ test('follows the WAI-ARIA pattern combobox and keeps the cursor keys usable', a
 
   await test.step('take the active result over with the right arrow at the end of the text', async () => {
     await search.press('ArrowRight');
-    await expect(search).toHaveValue('Dokumente ohne besondere Form (Notizen)');
+    await expect(search).toHaveValue('Administratives Dokument');
   });
 });
 
@@ -194,7 +194,6 @@ test('takes no name over with the right arrow while the list is closed', async (
   await test.step('show the completion only while the list is open', async () => {
     await search.pressSequentially('dok');
     await expect(options).toHaveCount(3);
-    await search.press('ArrowDown');
     await expect(completion).toHaveText('umente ohne besondere Form (Notizen)');
 
     await search.press('Escape');
@@ -256,9 +255,9 @@ test('adds no result that is not visible', async ({ page }) => {
     await expect(options).toHaveCount(0);
 
     await search.press('ArrowDown');
-    await expect(panel.locator('.search-suggestion--active .coding-code')).toHaveText('DOK');
+    await expect(panel.locator('.search-suggestion--active .coding-code')).toHaveText('ADM');
     await search.press('Enter');
-    await expect(codings).toHaveText(['DOK']);
+    await expect(codings).toHaveText(['ADM']);
   });
 });
 
@@ -282,10 +281,10 @@ test('moves the focus back with Shift+Tab while the list is open', async ({ page
   await test.step('add the active result with Tab after the focus has returned', async () => {
     await panel.locator('select').press('Tab');
     await expect(search).toBeFocused();
-    await expect(panel.locator('.search-suggestion--active .coding-code')).toHaveText('DOK');
+    await expect(panel.locator('.search-suggestion--active .coding-code')).toHaveText('ADM');
 
     await search.press('Tab');
-    await expect(codings).toHaveText(['DOK']);
+    await expect(codings).toHaveText(['ADM']);
     await expect(search).toBeFocused();
   });
 });
