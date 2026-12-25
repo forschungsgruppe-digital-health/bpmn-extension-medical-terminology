@@ -148,6 +148,76 @@ report is attached there as the `coverage-report` artifact.
   execute code.
 - `@vitest/coverage-istanbul` must have exactly the version of `vitest`. Update both together.
 
+### Mutation test
+
+A mutation test changes the source in many small ways and runs the tests against each change, a
+*mutant*. A mutant that no test notices *survives*: the line may be covered, but nothing asserts
+what it does. Run it by hand before each larger release. It is not a dependency, not a script and
+not part of continuous integration, because it takes too long and its result needs a reader.
+
+It covers the modules that decide which clinical data is read, sent and written: both server
+adapters, the terminology configuration, `src/core/`, the annotation services and the
+configuration of the panel. Use a fresh clone, so that nothing of it gets into your working copy:
+
+```bash
+git clone https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology.git mutation-test
+cd mutation-test
+npm ci --ignore-scripts
+npm install --no-save --ignore-scripts @stryker-mutator/core@10.2.0 @stryker-mutator/vitest-runner@10.2.0
+```
+
+Add two files at its root. `vitest.stryker.config.js` leaves out the tests of the demo, because one
+of them fails in the copy that [Stryker](https://stryker-mutator.io/) tests in, and the tests of the
+tools, the packages, the examples and the whole panel, to save time:
+
+```js
+import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
+import base from './extension/vitest.config.js';
+
+export default mergeConfig(base, defineConfig({
+  test: {
+    include: ['extension/test/**/*.test.js'],
+    exclude: [...configDefaults.exclude, 'extension/test/{cli,demo,examples,integration,tools,vite}/**']
+  }
+}));
+```
+
+`stryker.config.json` names the modules. The ignored folders hold symbolic links that Stryker cannot
+copy:
+
+```json
+{
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.stryker.config.js" },
+  "mutate": [
+    "extension/src/adapters/*.js",
+    "extension/src/config/terminology-config.js",
+    "extension/src/core/*.js",
+    "extension/src/properties-panel/config.js",
+    "extension/src/services/Annotation*.js"
+  ],
+  "ignorePatterns": [".agents", ".claude"],
+  "reporters": ["clear-text", "html"]
+}
+```
+
+Then run it and open `reports/mutation/mutation.html`:
+
+```bash
+npx stryker run
+```
+
+How to read the result:
+
+- **Survived** and **no coverage** are the two groups to look at. Start with code that decides about
+  a code, a code system, a version or a kind of error; a wrong result there reaches the diagram.
+- **Not every survivor is a gap.** Some mutants change only the wording of a message or behave
+  exactly like the original. Do not write a test only to remove such a mutant.
+- **A real gap** gets a test of the behaviour. If that test shows a defect, open an issue for it.
+- **The score is for comparison, not a target.** In December 2026 it was 82 % for 2126 mutants
+  (adapters 85 %, `src/core/` 85 %, terminology configuration 78 %, annotation services 80 %, panel
+  configuration 82 %), in 12 minutes on a laptop. A module well below that deserves a look.
+
 ### Browser test
 
 ```bash
