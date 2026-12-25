@@ -23,7 +23,8 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@
 
 Keep the `@rc` tag: without it, npm installs an empty placeholder version.
 The stable `0.x` versions are only on GitHub Packages and need an account with
-access to the package; see the installation guide linked below.
+access to the package; `0.11.0` is on neither registry. See the installation
+guide linked below.
 
 For integration testing, follow the
 [developer integration test](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/DEVELOPER-TEST.md)

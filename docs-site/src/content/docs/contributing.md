@@ -35,9 +35,10 @@ cd bpmn-extension-medical-terminology
 npm install --legacy-peer-deps
 ```
 
-The dependencies resolve only with `legacy-peer-deps`. The repository's `.npmrc` sets it as well, so
-a plain `npm install` in the root gives the same result. Every workflow in continuous integration
-uses the flag too (`npm ci --legacy-peer-deps`).
+The repository's `.npmrc` sets `legacy-peer-deps` as well, so a plain `npm install` or `npm ci` in
+the root gives the same result. Every workflow in continuous integration uses the flag too
+(`npm ci --legacy-peer-deps`). It is a precaution, not a requirement: today the dependencies also
+resolve with `--legacy-peer-deps=false`, to the same `package-lock.json`.
 
 Installing also runs the root `prepare` script, which points git at the repository's committed
 hooks by setting `core.hooksPath` to `.githooks`. It is written so it can never fail an install:
