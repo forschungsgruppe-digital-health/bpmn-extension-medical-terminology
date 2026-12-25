@@ -63,7 +63,7 @@
     "extension/lint/bpmnlint-plugin-terminology"
   ],
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@testing-library/preact": "^3.2.4",
     "@types/fhir": "^0.0.44",
     "@types/node": "^24.13.5",
