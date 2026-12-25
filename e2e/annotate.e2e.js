@@ -185,6 +185,44 @@ test('follows the WAI-ARIA pattern combobox and keeps the cursor keys usable', a
   });
 });
 
+test('takes no name over with the right arrow while the list is closed', async ({ page }) => {
+  const { panel, search } = await openSearch(page, 'ihe-xds-class');
+  const options = panel.getByRole('listbox', { name: 'Search' }).getByRole('option');
+  const completion = panel.locator('.search-input-ghost__completion');
+  const getCursor = () => search.evaluate(input => [input.selectionStart, input.selectionEnd]);
+
+  await test.step('show the completion only while the list is open', async () => {
+    await search.pressSequentially('dok');
+    await expect(options).toHaveCount(3);
+    await search.press('ArrowDown');
+    await expect(completion).toHaveText('umente ohne besondere Form (Notizen)');
+
+    await search.press('Escape');
+    await expect(options).toHaveCount(0);
+    await expect(completion).toHaveText('');
+  });
+
+  await test.step('only move the cursor after Escape', async () => {
+    await search.press('ArrowRight');
+    expect(await getCursor()).toEqual([3, 3]);
+    await search.press('ArrowLeft');
+    expect(await getCursor()).toEqual([2, 2]);
+    await search.press('ArrowRight');
+    await search.press('ArrowRight');
+    expect(await getCursor()).toEqual([3, 3]);
+
+    await expect(search).toHaveValue('dok');
+    await expect(options).toHaveCount(0);
+  });
+
+  await test.step('take the active result over when the list is open again', async () => {
+    await search.press('ArrowDown');
+    await expect(completion).toHaveText('umente ohne besondere Form (Notizen)');
+    await search.press('ArrowRight');
+    await expect(search).toHaveValue('Dokumente ohne besondere Form (Notizen)');
+  });
+});
+
 test('adds no result that is not visible', async ({ page }) => {
   const { panel, search } = await openSearch(page, 'ihe-xds-class');
   const options = panel.getByRole('listbox', { name: 'Search' }).getByRole('option');
