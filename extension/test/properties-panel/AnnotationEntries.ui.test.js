@@ -2676,6 +2676,20 @@ describe('terminology properties panel UI', () => {
         expect(active()).toBe('A');
       });
 
+      it.each(['shiftKey', 'altKey', 'ctrlKey', 'metaKey'])(
+        'leaves the right arrow with %s to the text field, at the end of the text too',
+        async modifier => {
+          const { press, input, search, active } = await openResults();
+          input.setSelectionRange(9, 9);
+
+          expect(press('ArrowRight', { [modifier]: true })).toBe(true);
+          await flush();
+          expect(input.value).toBe('synthetic');
+          expect(search).toHaveBeenCalledTimes(1);
+          expect(active()).toBe('A');
+        }
+      );
+
       it('accepts the active result with the right arrow at the end of the text', async () => {
         const { press, input, search } = await openResults();
         input.setSelectionRange(9, 9);
@@ -2685,6 +2699,25 @@ describe('terminology properties panel UI', () => {
         await flush();
         expect(input.value).toBe('Synthetic B');
         expect(search).toHaveBeenLastCalledWith('Synthetic B', 'loinc', expect.anything());
+      });
+
+      it.each([
+        ['the middle button', { button: 1 }],
+        ['the right button', { button: 2 }],
+        ['Ctrl, which opens the context menu on macOS', { button: 0, ctrlKey: true }]
+      ])('adds nothing when a result is clicked with %s', async (_label, init) => {
+        const { selected, input } = await openResults();
+        const result = within(screen.getByRole('listbox')).getAllByRole('option')[1];
+        const click = eventInit => fireEvent.mouseDown(result, eventInit);
+
+        // `false`: the default action was prevented, so the focus stays in the
+        // search field and the list stays open.
+        expect(click(init)).toBe(false);
+        expect(selected()).toEqual([]);
+        expect(input.value).toBe('synthetic');
+
+        click({ button: 0 });
+        expect(selected()).toEqual(['B']);
       });
 
       it('hides the results shortly after the field loses focus, but not when focus returns', async () => {

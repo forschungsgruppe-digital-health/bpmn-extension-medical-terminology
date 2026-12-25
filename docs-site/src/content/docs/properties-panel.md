@@ -134,15 +134,16 @@ in undo and redo.
   then codes and names that start with the search text, then the other matches. Upper and lower case
   make no difference. The bundled HL7 provider orders the matches of all its code systems together.
   Results of a terminology server keep the order of the server.
-- `Enter`, `Tab`, or a click accepts the active result. `Shift+Tab` adds nothing and moves the focus
-  back.
+- `Enter`, `Tab`, or a click with the main mouse button accepts the active result. `Shift+Tab` adds
+  nothing and moves the focus back.
 - The arrow keys up and down choose the active result, `Escape` closes the list, and an arrow key up
   or down opens it again. While the list is not shown, `Enter` adds nothing and `Tab` only moves the
   focus on; in the empty search field, `Tab` saves the annotation.
 - While the list is shown, the search field shows the rest of the name of the active result in grey
   if the name starts with the typed text.
 - The right arrow takes the name of the active result over into the search field, but only when the
-  list is shown and the cursor is at the end of the text; otherwise it only moves the cursor.
+  list is shown and the cursor is at the end of the text; otherwise it only moves the cursor. With
+  `Shift`, `Alt`, `Ctrl` or `Cmd` it works as in every text field.
 - The search field and the list follow the WAI-ARIA pattern *combobox*, so that screen readers can
   announce the list and the active result.
 - The panel requests at most 15 results and has no paging control.
