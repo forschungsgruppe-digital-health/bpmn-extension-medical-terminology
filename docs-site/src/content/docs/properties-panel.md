@@ -113,7 +113,8 @@ diagram and may contain letters, digits, dots, underscores, and hyphens. The sam
 `system` + `code` combination cannot be used twice on the same BPMN element, but it may be
 reused on other elements in the diagram.
 
-Saved annotations show their text and codings. They can be edited in place or removed with
+Saved annotations show their text and codings. The text keeps its line breaks and is cut after
+six lines; **Edit** shows all of it. Annotations can be edited in place or removed with
 the `×` control. Modeling operations use the bpmn-js command stack, so changes participate
 in undo and redo.
 

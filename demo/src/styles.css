@@ -869,15 +869,9 @@ body {
   font-size: 10px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--c-accent);
-  background: rgba(78, 168, 222, 0.1);
   padding: 1px 5px;
   border-radius: 3px;
   white-space: nowrap;
-}
-
-.annotation-item--saved .coding-system {
-  background: rgba(78, 168, 222, 0.12);
 }
 
 .coding-code {
