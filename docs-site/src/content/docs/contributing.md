@@ -92,6 +92,7 @@ The repository is an npm workspace root. The root package is private and is neve
 | `examples/invalid/` | Negative fixtures that must **fail** linting. Continuous integration fails if they start passing. |
 | `schema/` | The generated `medical-terminology.xsd` and its README. Generated from the moddle descriptor — never hand-edited. |
 | `tools/` | Deterministic conformance, packaging and documentation checks — plain Node scripts, plus one shell script for the XSD core validation. |
+| `e2e/` | The browser test against the built demo. |
 | `docs/` | The narrative documentation: the arc42 architecture set, the bpmn.io extension primer, the decision records, and the user stories. |
 | `docs-site/` | This documentation site. Deliberately **not** an npm workspace, so its dependency tree stays out of every other install. |
 
@@ -146,6 +147,22 @@ report is attached there as the `coverage-report` artifact.
 - **A covered line is not a tested line.** Assert the behaviour; do not write a test only to
   execute code.
 - `@vitest/coverage-istanbul` must have exactly the version of `vitest`. Update both together.
+
+### Browser test
+
+```bash
+npx playwright install chromium   # once, and after an update of Playwright
+npm run test:browser
+```
+
+The interface tests of the Vitest suite run in jsdom, which computes no layout and moves no cursor
+in a text field. This command builds the demo and tests it with Playwright in Chromium (`e2e/`):
+it opens a diagram, searches a code and accepts it with the keyboard, shows the comments, and
+checks the exported XML. It searches the bundled code systems, never a live server: a request to any
+other host is blocked and fails the test.
+
+It is not part of `npm run validate`. In continuous integration it is the workflow `browser-test`,
+which is not required for a merge.
 
 ### Regression tests
 

@@ -1,0 +1,58 @@
+name: browser-test
+
+# Tests the built demo in a real browser, `npm run test:browser`
+# (CONTRIBUTING.md, "Browser test"). It is not required for a merge. That is why
+# it has a workflow of its own: the job `validate` in validate.yml neither waits
+# for it nor fails with it.
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels the older, now outdated run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step pushes with git, so the token does not stay on disk.
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      # The browser of the installed Playwright version, without a window.
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # Never set a terminology variable of the demo here (CONTRIBUTING.md,
+      # "Demo release gates"): the test uses the bundled terminologies.
+      - name: Build the demo and test it
+        run: npm run test:browser
+
+      # Open trace.zip with `npx playwright show-trace <file>`.
+      - name: Upload the trace of a failed test
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results
+          path: e2e/results
+          if-no-files-found: ignore
+          retention-days: 14

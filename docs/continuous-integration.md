@@ -7,6 +7,7 @@ its details.
 | Workflow | Runs on | Does |
 |----------|---------|------|
 | `validate.yml` | every pull request, every push to `main` or `dev` | The checks of `npm run validate` in two jobs, `build-and-test (24)` and `BPMN conformance & conventions`, the audit of the shipped dependencies, and the [publish check](publishing.md#2-run-the-publish-check) once publishing is on. Its job `validate` passes only if all of it passed: this is the check to require in a ruleset. |
+| `browser-test.yml` | every pull request, every push to `dev` | Tests the built demo [in a real browser](../CONTRIBUTING.md#browser-test). Not required: `validate` does not depend on it. |
 | `pr-title.yml` | every pull request | Checks the [form of the title](../CONTRIBUTING.md#pull-requests). |
 | `release-please.yml` | every push to `main` | Runs the same checks, then updates the release pull request or, after its merge, makes the [release](releasing.md). |
 | `pages.yml` | every push to `main`, or by hand | Publishes the documentation site, the API reference and the demo. |

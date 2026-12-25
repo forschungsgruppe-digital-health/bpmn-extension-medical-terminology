@@ -58,7 +58,8 @@ const RELEASE = 'release-please.yml';
 describe('the workflows', () => {
   it('are the ones docs/continuous-integration.md lists', () => {
     expect(files).toEqual([
-      'docs-preview.yml', 'pages.yml', 'pr-title.yml', RELEASE, 'template-status.yml', 'validate.yml'
+      'browser-test.yml', 'docs-preview.yml', 'pages.yml', 'pr-title.yml', RELEASE, 'template-status.yml',
+      'validate.yml'
     ]);
   });
 
