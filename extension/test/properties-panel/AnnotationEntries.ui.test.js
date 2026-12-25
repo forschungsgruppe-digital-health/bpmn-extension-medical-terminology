@@ -2668,8 +2668,8 @@ describe('terminology properties panel UI', () => {
         system: 'https://example.invalid/CodeSystem/keyboard', code, display: `Synthetic ${code}`
       }));
 
-      async function openResults() {
-        const opened = await openSearch({ search: vi.fn(async () => ({ items: CONCEPTS })) });
+      async function openResults({ search = vi.fn(async () => ({ items: CONCEPTS })) } = {}) {
+        const opened = await openSearch({ search });
         opened.type('synthetic');
         await advance(300);
 
@@ -2698,6 +2698,21 @@ describe('terminology properties panel UI', () => {
 
         press('Enter');
         expect(selected()).toEqual(['A']);
+      });
+
+      it('adds the active result with Tab, but leaves Shift+Tab to the browser', async () => {
+        const { press, active, selected, input } = await openResults();
+        press('ArrowDown');
+
+        // `fireEvent` returns true when the default action was not prevented:
+        // the browser then moves the focus back.
+        expect(press('Tab', { shiftKey: true })).toBe(true);
+        expect(selected()).toEqual([]);
+        expect(input.value).toBe('synthetic');
+        expect(active()).toBe('B');
+
+        expect(press('Tab')).toBe(false);
+        expect(selected()).toEqual(['B']);
       });
 
       it('closes only the result list with Escape and keeps the form', async () => {
@@ -2777,6 +2792,20 @@ describe('terminology properties panel UI', () => {
         expect(active()).toBe('A');
       });
 
+      it.each(['shiftKey', 'altKey', 'ctrlKey', 'metaKey'])(
+        'leaves the right arrow with %s to the text field, at the end of the text too',
+        async modifier => {
+          const { press, input, search, active } = await openResults();
+          input.setSelectionRange(9, 9);
+
+          expect(press('ArrowRight', { [modifier]: true })).toBe(true);
+          await flush();
+          expect(input.value).toBe('synthetic');
+          expect(search).toHaveBeenCalledTimes(1);
+          expect(active()).toBe('A');
+        }
+      );
+
       it('accepts the active result with the right arrow at the end of the text', async () => {
         const { press, input, search } = await openResults();
         input.setSelectionRange(9, 9);
@@ -2786,6 +2815,25 @@ describe('terminology properties panel UI', () => {
         await flush();
         expect(input.value).toBe('Synthetic B');
         expect(search).toHaveBeenLastCalledWith('Synthetic B', 'loinc', expect.anything());
+      });
+
+      it.each([
+        ['the middle button', { button: 1 }],
+        ['the right button', { button: 2 }],
+        ['Ctrl, which opens the context menu on macOS', { button: 0, ctrlKey: true }]
+      ])('adds nothing when a result is clicked with %s', async (_label, init) => {
+        const { selected, input } = await openResults();
+        const result = within(screen.getByRole('listbox')).getAllByRole('option')[1];
+        const click = eventInit => fireEvent.mouseDown(result, eventInit);
+
+        // `false`: the default action was prevented, so the focus stays in the
+        // search field and the list stays open.
+        expect(click(init)).toBe(false);
+        expect(selected()).toEqual([]);
+        expect(input.value).toBe('synthetic');
+
+        click({ button: 0 });
+        expect(selected()).toEqual(['B']);
       });
 
       it('hides the results shortly after the field loses focus, but not when focus returns', async () => {
@@ -2800,6 +2848,135 @@ describe('terminology properties panel UI', () => {
         fireEvent.blur(input);
         await advance(200);
         expect(shown()).toBe(0);
+      });
+
+      describe('while the list is not shown', () => {
+        // `press` returns false when the panel prevented the default action, so
+        // `true` for Tab means that the browser moves the focus on.
+        const expectKeysToAddNothing = ({ press, input, selected }) => {
+          const term = input.value;
+
+          expect(screen.queryByRole('listbox')).toBeNull();
+          for (const [key, init] of [['Enter'], ['Tab'], ['Tab', { shiftKey: true }]]) {
+            expect(press(key, init)).toBe(true);
+            expect(selected()).toEqual([]);
+          }
+          expect(input.value).toBe(term);
+          expect(screen.queryByRole('listbox')).toBeNull();
+        };
+
+        it('adds nothing after Escape, until an arrow key opens the list again', async () => {
+          for (const [arrow, accept] of [['ArrowDown', 'Enter'], ['ArrowUp', 'Tab']]) {
+            const opened = await openResults();
+            opened.press('ArrowDown');
+            opened.press('Escape');
+            expectKeysToAddNothing(opened);
+
+            opened.press(arrow);
+            expect(opened.active()).toBe('B');
+            expect(opened.press(accept)).toBe(false);
+            expect(opened.selected()).toEqual(['B']);
+            cleanup();
+          }
+        });
+
+        it('adds nothing while a search runs, nor when its results arrive after Escape', async () => {
+          const { pending, search } = createPendingSearch();
+          const opened = await openResults({ search });
+          expect(pending).toHaveLength(1);
+          expectKeysToAddNothing(opened);
+
+          opened.press('Escape');
+          await act(async () => pending[0].resolve({ items: CONCEPTS }));
+          expectKeysToAddNothing(opened);
+
+          opened.press('ArrowDown');
+          opened.press('Enter');
+          expect(opened.selected()).toEqual(['A']);
+        });
+
+        it.each([
+          ['without results', async () => ({ items: [] }), 'No matching terminology concepts found.'],
+          ['after an error', async () => { throw new TerminologyRequestError('timeout', { kind: 'timeout' }); },
+            'LOINC did not respond in time. Please try again.']
+        ])('adds nothing %s, although the search before had some', async (_label, answer, message) => {
+          const search = vi.fn(answer).mockImplementationOnce(async () => ({ items: CONCEPTS }));
+          const opened = await openResults({ search });
+          expect(opened.active()).toBe('A');
+
+          opened.type('synthetic x');
+          await advance(300);
+          expect(opened.view.container.textContent).toContain(message);
+          expectKeysToAddNothing(opened);
+        });
+
+        it('adds nothing after the field was left, and the active result after it was entered again', async () => {
+          const opened = await openResults();
+          opened.press('ArrowDown');
+          opened.press('Escape');
+          fireEvent.blur(opened.input);
+          await advance(200);
+          expectKeysToAddNothing(opened);
+
+          fireEvent.focus(opened.input);
+          expect(opened.active()).toBe('B');
+          opened.press('Enter');
+          expect(opened.selected()).toEqual(['B']);
+        });
+
+        it.each([
+          ['after Escape', async ({ press }) => { press('Escape'); }],
+          ['after the field was left', async ({ input }) => { fireEvent.blur(input); await advance(200); }]
+        ])('shows no completion and leaves the right arrow to the text field %s', async (_label, close) => {
+          const opened = await openResults();
+          const { press, input, search, view } = opened;
+          const completion = () => view.container.querySelector('.search-input-ghost__completion').textContent;
+          opened.press('ArrowDown');
+          expect(completion()).toBe(' B');
+
+          await close(opened);
+          expect(completion()).toBe('');
+
+          // At the end of the text, where the key accepts a result that is shown.
+          input.setSelectionRange(9, 9);
+          expect(press('ArrowRight')).toBe(true);
+          await flush();
+          expect(input.value).toBe('synthetic');
+          expect(search).toHaveBeenCalledTimes(1);
+          expect(screen.queryByRole('listbox')).toBeNull();
+
+          press('ArrowDown');
+          expect(completion()).toBe(' B');
+          expect(press('ArrowRight')).toBe(false);
+          await flush();
+          expect(input.value).toBe('Synthetic B');
+        });
+
+        it('adds nothing when the key follows at once, before the browser has painted', async () => {
+          const opened = await openResults();
+          // Without `act`: Preact has rendered, but runs effects after the
+          // next frame, as in the browser.
+          const send = async event => {
+            opened.input.dispatchEvent(event);
+            await Promise.resolve();
+          };
+          const createKey = key => new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+
+          await send(createKey('Escape'));
+          expect(screen.queryByRole('listbox')).toBeNull();
+          await send(createKey('Enter'));
+          await flush();
+          expect(opened.selected()).toEqual([]);
+
+          opened.press('ArrowDown');
+          expect(opened.active()).toBe('A');
+          opened.input.value = 'synthetic x';
+          await send(new Event('input', { bubbles: true }));
+          expect(screen.queryByRole('listbox')).toBeNull();
+          await send(createKey('Enter'));
+          await flush();
+          expect(opened.selected()).toEqual([]);
+        });
       });
     });
 

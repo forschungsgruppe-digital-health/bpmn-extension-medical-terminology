@@ -556,9 +556,10 @@ describe('SnowstormAdapter', () => {
       expect(error).toMatchObject({ kind: 'data', host: 'snowstorm.example.com', cause: parseError });
     });
 
-    it('maps a concept that has only an identifier', async () => {
+    it('shows the code of a concept that has only an identifier, in every method', async () => {
       const expected = {
         code: '1',
+        display: '1',
         system: 'http://snomed.info/sct',
         version: undefined,
         active: undefined,
@@ -570,6 +571,8 @@ describe('SnowstormAdapter', () => {
 
         await expect(answer({ items: [concept] }).search(SEARCH)).resolves.toMatchObject({ items: [expected] });
         await expect(answer(concept).lookup('1')).resolves.toMatchObject(expected);
+        await expect(answer([concept]).getParents('2')).resolves.toMatchObject([expected]);
+        await expect(answer({ items: [concept] }).getChildren('2')).resolves.toMatchObject([expected]);
       }
     });
   });

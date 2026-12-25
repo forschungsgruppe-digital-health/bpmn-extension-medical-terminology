@@ -203,7 +203,9 @@ sequenceDiagram
    subscribers. While the live search is on, *Live search details* (*Details
    zur Live-Suche*) reopens the consent information. The dialogs and the banner
    are German or English after `navigator.languages`, with a DE | EN switch
-   (`demo/src/i18n.js`); the labels here are the English ones.
+   (`demo/src/i18n.js`); the labels here are the English ones. The switch also
+   translates the terminology group of the properties panel
+   (`demo/src/panel-i18n.js`).
 5. If the build also sets `VITE_OPT_IN_SNOMED_EDITION` (optionally
    `VITE_OPT_IN_SNOMED_EDITION_VERSION`), `describeDemoOptInSnomed` returns
    the edition, but only for `11000274103` (German National Edition), the

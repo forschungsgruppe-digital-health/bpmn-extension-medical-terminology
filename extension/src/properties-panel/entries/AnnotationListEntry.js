@@ -618,11 +618,17 @@ export function AnnotationListEntry(props) {
       return;
     }
 
-    // The list was closed with Escape: open it again on the same result.
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !showSearchSuggestions) {
-      e.preventDefault();
-      e.stopPropagation();
-      setSearchFocused(true);
+    // There are results, but the list is closed, for example with Escape.
+    if (!showSearchSuggestions) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        // Open it again on the same result.
+        e.preventDefault();
+        e.stopPropagation();
+        setSearchFocused(true);
+      }
+
+      // Never accept a result that is not visible: Enter adds nothing, Tab
+      // moves the focus on and the right arrow moves the cursor.
       return;
     }
 
@@ -641,11 +647,13 @@ export function AnnotationListEntry(props) {
     }
 
     if (e.key === 'ArrowRight') {
-      // Only at the end of the text, where the completion is shown. Anywhere
-      // else the key moves the cursor, as in every text field.
+      // Only the plain key at the end of the text, where the completion is
+      // shown. Anywhere else, and with a modifier key, it moves the cursor or
+      // the selection, as in every text field.
       const { selectionStart, value } = searchInputRef.current;
+      const hasModifier = e.shiftKey || e.altKey || e.ctrlKey || e.metaKey;
 
-      if (selectionStart !== value.length) {
+      if (hasModifier || selectionStart !== value.length) {
         return;
       }
 
@@ -660,7 +668,8 @@ export function AnnotationListEntry(props) {
       return;
     }
 
-    if (e.key === 'Enter' || e.key === 'Tab') {
+    // Shift+Tab moves the focus back, as everywhere in the form.
+    if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
       const selectedIndex = activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0;
       const selectedResult = searchResults[selectedIndex] || activeSearchResult;
 
@@ -775,8 +784,10 @@ export function AnnotationListEntry(props) {
     ? selectedProviderId
     : '';
   const activeSearchResult = searchResults[activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0] || null;
-  const searchCompletion = getAutocompleteSuffix(searchTerm, activeSearchResult);
   const showSearchSuggestions = searchFocused && searchResults.length > 0;
+  const searchCompletion = showSearchSuggestions
+    ? getAutocompleteSuffix(searchTerm, activeSearchResult)
+    : '';
   // When the provider filters its results (`filteredOut`, e.g. LOINC Parts
   // under the default `codePattern`), the server's total counts hidden items
   // too, including those on pages never requested, and would overstate the
@@ -848,31 +859,6 @@ export function AnnotationListEntry(props) {
       });
     }
   }, [activeSearchResultIndex, showSearchSuggestions]);
-
-  useEffect(() => {
-    const searchInput = searchInputRef.current;
-
-    if (!searchInput) {
-      return;
-    }
-
-    const nativeKeyDownHandler = (event) => {
-      handleSearchKeyDown(event);
-    };
-
-    searchInput.addEventListener('keydown', nativeKeyDownHandler, true);
-
-    return () => {
-      searchInput.removeEventListener('keydown', nativeKeyDownHandler, true);
-    };
-  }, [
-    activeSearchResult,
-    activeSearchResultIndex,
-    formData,
-    searchResults,
-    searchTerm,
-    showSearchSuggestions
-  ]);
 
   useEffect(() => {
     if (!pendingFocusRestore.current) {
@@ -1064,6 +1050,7 @@ export function AnnotationListEntry(props) {
                       placeholder=${translate('Enter term')}
                       value=${searchTerm}
                       onInput=${handleSearchInput}
+                      onKeyDownCapture=${handleSearchKeyDown}
                       onFocus=${handleSearchFocus}
                       onBlur=${handleSearchBlur}
                       autocomplete="off"
@@ -1088,6 +1075,9 @@ export function AnnotationListEntry(props) {
                           onMouseMove=${() => setActiveSearchResultIndex(index)}
                           onMouseDown=${(event) => {
                             event.preventDefault();
+                            // Only the main button adds the result; on macOS,
+                            // Ctrl with it opens the context menu.
+                            if (event.button !== 0 || event.ctrlKey) return;
                             if (searchBlurTimeout.current) {
                               clearTimeout(searchBlurTimeout.current);
                               searchBlurTimeout.current = null;

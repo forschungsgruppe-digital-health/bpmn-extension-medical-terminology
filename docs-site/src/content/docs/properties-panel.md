@@ -113,7 +113,8 @@ diagram and may contain letters, digits, dots, underscores, and hyphens. The sam
 `system` + `code` combination cannot be used twice on the same BPMN element, but it may be
 reused on other elements in the diagram.
 
-Saved annotations show their text and codings. They can be edited in place or removed with
+Saved annotations show their text and codings. The text keeps its line breaks and is cut after
+six lines; **Edit** shows all of it. Annotations can be edited in place or removed with
 the `×` control. Modeling operations use the bpmn-js command stack, so changes participate
 in undo and redo.
 
@@ -130,10 +131,20 @@ in undo and redo.
   and the server reports more matches than that page held, the panel asks for more search words
   instead of reporting no matches.
 - Results show the provider label, display text, and code.
-- `Enter`, `Tab`, or a click accepts the active result.
+- Bundled and other local providers put the best matches first: the exact code, then the exact name,
+  then codes and names that start with the search text, then the other matches. Upper and lower case
+  make no difference. The bundled HL7 provider orders the matches of all its code systems together.
+  Results of a terminology server keep the order of the server.
+- `Enter`, `Tab`, or a click with the main mouse button accepts the active result. `Shift+Tab` adds
+  nothing and moves the focus back.
 - The arrow keys up and down choose the active result, `Escape` closes the list, and an arrow key up
-  or down opens it again. The right arrow takes the name of the active result over into the search
-  field, but only when the cursor is at the end of the text; anywhere else it moves the cursor.
+  or down opens it again. While the list is not shown, `Enter` adds nothing and `Tab` only moves the
+  focus on; in the empty search field, `Tab` saves the annotation.
+- While the list is shown, the search field shows the rest of the name of the active result in grey
+  if the name starts with the typed text.
+- The right arrow takes the name of the active result over into the search field, but only when the
+  list is shown and the cursor is at the end of the text; otherwise it only moves the cursor. With
+  `Shift`, `Alt`, `Ctrl` or `Cmd` it works as in every text field.
 - The search field and the list follow the WAI-ARIA pattern *combobox*, so that screen readers can
   announce the list and the active result.
 - The panel requests at most 15 results and has no paging control.
@@ -422,7 +433,8 @@ Not translated through this service:
 ### Translation keys
 
 The table lists every key with a German translation that can be copied into the dictionary of the
-example above.
+example above. The demo shows the terminology group in German with this table
+(`demo/src/panel-i18n.js`); the texts of bpmn-js itself stay English there.
 
 | Key | German |
 | --- | --- |

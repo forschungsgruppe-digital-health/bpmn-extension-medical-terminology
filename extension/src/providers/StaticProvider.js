@@ -1,5 +1,13 @@
 import { TerminologyProvider } from '../core/TerminologyProvider.js';
 
+/** Position of a match in the search results: 0 is the best group, 3 the last. */
+function getMatchGroup(code, display, term) {
+  // Every concept matches an empty term equally well.
+  if (!term || code === term) return 0;
+  if (display === term) return 1;
+  return code.startsWith(term) || display.startsWith(term) ? 2 : 3;
+}
+
 /**
  * Provider for small, static code systems loaded from memory.
  * No server required. Suitable for IHE XDS codes, KDL, custom value sets.
@@ -66,16 +74,27 @@ export class StaticProvider extends TerminologyProvider {
   /**
    * Filter the in-memory concepts by case-insensitive display or code match.
    *
+   * The best matches come first: the exact code, the exact display, a code or
+   * display that starts with the term, then the rest. Within each of these
+   * groups the concepts keep their order in memory.
+   *
    * @param {string} term
    * @param {import('../core/types.js').SearchOptions} [options]
    * @returns {Promise<import('../core/types.js').SearchResult>}
    */
   async search(term, options = {}) {
     const lower = term.toLowerCase();
-    const matches = this._concepts.filter(c =>
-      (c.display || '').toLowerCase().includes(lower) ||
-      (c.code || '').toLowerCase().includes(lower)
-    );
+    // One pass and no sorting, because a search runs on every key press.
+    const groups = [[], [], [], []];
+    for (const concept of this._concepts) {
+      const display = (concept.display || '').toLowerCase();
+      const code = (concept.code || '').toLowerCase();
+
+      if (display.includes(lower) || code.includes(lower)) {
+        groups[getMatchGroup(code, display, lower)].push(concept);
+      }
+    }
+    const matches = groups.flat();
     const limit = options.limit ?? 20;
     const offset = options.offset ?? 0;
     return {
