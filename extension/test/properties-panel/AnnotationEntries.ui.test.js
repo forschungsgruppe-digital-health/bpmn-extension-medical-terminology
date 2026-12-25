@@ -256,6 +256,98 @@ describe('terminology properties panel UI', () => {
     vi.restoreAllMocks();
   });
 
+  describe('global comment switch', () => {
+    // The service and the event bus as far as the switch uses them.
+    function createCommentServices({ visible = false, fail = false } = {}) {
+      const listeners = new Set();
+      const eventBus = {
+        on: vi.fn((event, listener) => event === 'terminology.comments.changed' && listeners.add(listener)),
+        off: vi.fn((event, listener) => event === 'terminology.comments.changed' && listeners.delete(listener)),
+        fire: vi.fn()
+      };
+      const visibility = {
+        isVisible: () => visible,
+        setVisible: vi.fn(next => {
+          if (fail) {
+            throw new Error('synthetic failure');
+          }
+          visible = next;
+          listeners.forEach(listener => listener({ visible }));
+        })
+      };
+
+      return { eventBus, visibility, listeners };
+    }
+
+    it('is hidden when the diagram module is not installed', () => {
+      const { eventBus } = createCommentServices();
+      serviceState.current = { translate: (text) => text, eventBus };
+
+      expect(render(h(ShowAsCommentEntry, { element: {} })).container.innerHTML).toBe('');
+    });
+
+    it('switches comments on and off', () => {
+      const { eventBus, visibility } = createCommentServices();
+      serviceState.current = { translate: (text) => text, eventBus, terminologyCommentVisibility: visibility };
+      render(h(ShowAsCommentEntry, { element: {} }));
+
+      fireEvent.click(screen.getByRole('checkbox'));
+      expect(visibility.setVisible).toHaveBeenLastCalledWith(true);
+      expect(screen.getByRole('checkbox').checked).toBe(true);
+
+      fireEvent.click(screen.getByRole('checkbox'));
+      expect(visibility.setVisible).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole('checkbox').checked).toBe(false);
+      expect(eventBus.fire).not.toHaveBeenCalled();
+    });
+
+    it('follows a change made elsewhere, for example by undo', async () => {
+      const { eventBus, visibility } = createCommentServices();
+      serviceState.current = { translate: (text) => text, eventBus, terminologyCommentVisibility: visibility };
+      render(h(ShowAsCommentEntry, { element: {} }));
+      expect(screen.getByRole('checkbox').checked).toBe(false);
+
+      act(() => visibility.setVisible(true));
+
+      await waitFor(() => expect(screen.getByRole('checkbox').checked).toBe(true));
+    });
+
+    it('stops listening when the panel closes', () => {
+      const { eventBus, visibility, listeners } = createCommentServices();
+      serviceState.current = { translate: (text) => text, eventBus, terminologyCommentVisibility: visibility };
+      const view = render(h(ShowAsCommentEntry, { element: {} }));
+      expect(listeners.size).toBe(1);
+
+      view.unmount();
+
+      expect(listeners.size).toBe(0);
+    });
+
+    it('works without an event bus, also when switching fails', () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { visibility } = createCommentServices({ fail: true });
+      serviceState.current = { translate: (text) => text, terminologyCommentVisibility: visibility };
+      render(h(ShowAsCommentEntry, { element: {} }));
+
+      fireEvent.click(screen.getByRole('checkbox'));
+
+      expect(visibility.setVisible).toHaveBeenCalledWith(true);
+      expect(log).toHaveBeenCalledOnce();
+      expect(screen.getByRole('checkbox').checked).toBe(false);
+      vi.restoreAllMocks();
+    });
+
+    it('uses its own entry id unless the panel gives another one', () => {
+      const { visibility } = createCommentServices();
+      serviceState.current = { translate: (text) => text, terminologyCommentVisibility: visibility };
+      const getEntryId = props => render(h(ShowAsCommentEntry, { element: {}, ...props }))
+        .container.querySelector('[data-entry-id]').dataset.entryId;
+
+      expect(getEntryId({})).toBe('medical-terminology-show-as-comment');
+      expect(getEntryId({ id: 'host-entry' })).toBe('host-entry');
+    });
+  });
+
   it('presents the global MT badge switch with the standard inline panel layout and syncs with events', async () => {
     let visible = true;
     const listeners = new Set();

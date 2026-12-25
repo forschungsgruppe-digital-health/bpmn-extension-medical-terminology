@@ -36,15 +36,15 @@ export default defineConfig({
       // change does not fail by rounding. Raise them by hand after a real
       // improvement; `autoUpdate` stays off because it would rewrite this file.
       thresholds: {
-        statements: 91.5,
-        branches: 83.5,
-        functions: 94,
-        lines: 92,
+        statements: 92.5,
+        branches: 86.5,
+        functions: 95,
+        lines: 93,
 
         // Reads and writes the clinical data in the diagram.
-        'src/services/Annotation*.js': { statements: 96, branches: 88, functions: 100, lines: 96 },
+        'src/services/Annotation*.js': { statements: 96.5, branches: 89, functions: 100, lines: 97 },
         // Contracts that every provider and host builds on.
-        'src/core/**': { statements: 96, branches: 88, functions: 100, lines: 97 }
+        'src/core/**': { statements: 96.5, branches: 89, functions: 100, lines: 97.5 }
       }
     }
   }
