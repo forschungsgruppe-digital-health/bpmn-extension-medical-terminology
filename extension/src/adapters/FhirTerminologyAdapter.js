@@ -92,10 +92,10 @@ export class FhirTerminologyAdapter {
 
   /**
    * @param {Object} config
-   * @param {string} config.baseUrl - FHIR base URL (e.g. 'https://fhir.bfarm.de/fhir'); a
+   * @param {string} config.baseUrl - FHIR base URL (e.g. `'https://terminology.example.org/fhir'`); a
    *   relative URL resolves against the current page, and every request fails
    *   when there is no page to resolve it against
-   * @param {string} config.systemUri - CodeSystem URI (e.g. 'http://fhir.de/CodeSystem/bfarm/icd-10-gm')
+   * @param {string} config.systemUri - CodeSystem URI (e.g. `'http://fhir.de/CodeSystem/bfarm/icd-10-gm'`)
    * @param {string} [config.valueSetUri] - Explicit ValueSet URI for $expand
    * @param {FhirAuthConfig} [config.auth] - Bearer or Basic authentication applied to requests
    * @param {typeof fetch} [config.fetchFn]
@@ -147,7 +147,10 @@ export class FhirTerminologyAdapter {
    * set instead. A hit gets a release from the expansion parameters only when
    * they report it for its own code system.
    *
-   * @param {{ term: string, limit: number, offset: number, signal?: AbortSignal }} params
+   * `language` applies to this search only. It wins over the configured
+   * language and over a `displayLanguage` in `expandParameters`.
+   *
+   * @param {{ term: string, limit: number, offset: number, language?: string, signal?: AbortSignal }} params
    * @returns {Promise<{ items: Concept[], total?: number }>}
    */
   async search(params) {
@@ -159,8 +162,8 @@ export class FhirTerminologyAdapter {
     url.searchParams.set('count', String(params.limit));
     url.searchParams.set('offset', String(params.offset));
 
-    // Resolve language: priority -> configured language -> browser -> 'en'
-    const resolvedLanguage = this._resolveLanguage();
+    // Resolve language: priority -> this search -> configured language -> browser -> 'en'
+    const resolvedLanguage = this._resolveLanguage(params.language);
 
     // Apply language according to strategy
     let extraRequestHeaders = {};
@@ -173,6 +176,7 @@ export class FhirTerminologyAdapter {
     }
 
     Object.entries(this._expandParameters).forEach(([key, value]) => {
+      if (key === 'displayLanguage' && params.language) return;
       if (value !== undefined && value !== null && value !== '') {
         url.searchParams.set(key, value);
       }
@@ -385,15 +389,16 @@ export class FhirTerminologyAdapter {
   /**
    * Resolve the language tag to request from the terminology server.
    *
-   * Precedence: the explicitly configured language, then the first language
-   * advertised by the browser, then `'en'`. The result is always narrowed to
-   * the primary subtag, so `de-DE` becomes `de`.
+   * Precedence: the language of the request, the configured language, then the
+   * first language advertised by the browser, then `'en'`. The result is always
+   * narrowed to the primary subtag, so `de-DE` becomes `de`.
    *
+   * @param {string} [overrideLanguage] - Language given for a single request.
    * @returns {string} A primary language subtag such as `'de'` or `'en'`.
    * @private
    */
-  _resolveLanguage() {
-    // Use configured language first, then browser, then 'en'
+  _resolveLanguage(overrideLanguage) {
+    if (overrideLanguage) return normalizeLanguage(overrideLanguage);
     if (this._configuredLanguage) return normalizeLanguage(this._configuredLanguage);
     const nav = typeof globalThis !== 'undefined' ? globalThis.navigator : undefined;
     const browserLang = nav?.languages?.[0] || nav?.language || nav?.userLanguage;

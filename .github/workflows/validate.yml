@@ -23,10 +23,11 @@ jobs:
   # The gate jobs are this repository's own; `npm run validate` runs the same
   # checks locally (docs/continuous-integration.md#what-a-copy-may-change).
   #
-  # Never name one of them `validate`: that is the check for the ruleset on
-  # main to require, and only the job at the end may report it. Today the
-  # ruleset requires "build-and-test (24)" and "BPMN conformance & conventions":
-  # do not rename these two jobs or change the matrix before it is changed.
+  # Never name one of them `validate`: that is the only check the ruleset on
+  # main requires, and only the job at the end may report it. The names of the
+  # other jobs are free, but docs/continuous-integration.md,
+  # tools/check-audit.mjs and extension/test/tools/release-workflows.test.js
+  # give them: change these too when you rename a job or change the matrix.
   build-and-test:
     runs-on: ubuntu-latest
     strategy:

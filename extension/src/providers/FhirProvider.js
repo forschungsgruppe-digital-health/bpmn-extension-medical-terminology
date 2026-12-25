@@ -186,7 +186,7 @@ export class FhirProvider extends TerminologyProvider {
    * `systemUri` for which the server reports none.
    *
    * @param {string} term - Free-text filter term.
-   * @param {import('../core/types.js').SearchOptions} [options] - Pagination and cancellation options.
+   * @param {import('../core/types.js').SearchOptions} [options] - Pagination, display language and cancellation.
    * @returns {Promise<import('../core/types.js').SearchResult>}
    */
   async search(term, options = {}) {
@@ -196,6 +196,7 @@ export class FhirProvider extends TerminologyProvider {
         term,
         limit: options.limit ?? this._maxResults,
         offset: options.offset ?? 0,
+        language: options.language,
         signal: options.signal
       });
     } catch (error) {

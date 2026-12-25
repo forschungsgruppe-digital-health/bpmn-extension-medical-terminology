@@ -314,6 +314,17 @@ describe('FhirProvider', () => {
       expect(calledUrl.searchParams.get('count')).toBe('3');
     });
 
+    it('requests the package language, or the one given for a single search', async () => {
+      const fetchFn = createMockFetch({ expansion: { contains: [] } });
+      const provider = createProvider({ fetchFn });
+
+      await provider.search('test', { language: 'en' });
+      await provider.search('test');
+
+      expect(fetchFn.mock.calls.map(([url]) => new URL(url).searchParams.get('displayLanguage')))
+        .toEqual(['en', 'de']);
+    });
+
     it('should forward expandParameters to the adapter search request', async () => {
       const fetchFn = createMockFetch({ expansion: { contains: [] } });
       const provider = createProvider({

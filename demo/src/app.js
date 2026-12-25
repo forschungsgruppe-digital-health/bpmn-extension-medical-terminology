@@ -16,6 +16,7 @@ import { setupLicenseNotice } from './license-notice.js';
 import { applyServerNotice } from './server-notice.js';
 import { createThrottledFetch } from './live-search.js';
 import { setupOptIn } from './opt-in.js';
+import { createPanelTranslateModule, markPanelLanguage, refreshPanelLanguage } from './panel-i18n.js';
 import { addTerminologyNotices } from './terminology-notices.js';
 import {
   createDemoOptInProviders,
@@ -51,13 +52,52 @@ const SAMPLES = {
 };
 
 let uiLanguage = 'en';
+const getUiLanguage = () => uiLanguage;
+
+const FIT_MARGIN = 20;
+
+/**
+ * Show the whole diagram next to the palette: `zoom('fit-viewport')` uses the
+ * full canvas, so the first elements would start below the palette. The palette
+ * is on the left, or at the lower edge on a narrow screen (see styles.css).
+ */
+function fitDiagram(canvas) {
+  canvas.zoom('fit-viewport');
+
+  const container = canvas.getContainer();
+  const area = container.getBoundingClientRect();
+  const palette = container.querySelector('.djs-palette')?.getBoundingClientRect();
+  const { inner } = canvas.viewbox();
+
+  if (!palette?.width || !inner.width || !inner.height) {
+    return;
+  }
+
+  const isOnLeft = palette.height > palette.width;
+  const left = FIT_MARGIN + (isOnLeft ? palette.right - area.left : 0);
+  const bottom = FIT_MARGIN + (isOnLeft ? 0 : area.bottom - palette.top);
+  const scale = Math.min(
+    1,
+    (area.width - left - FIT_MARGIN) / inner.width,
+    (area.height - FIT_MARGIN - bottom) / inner.height
+  );
+
+  if (scale > 0) {
+    canvas.viewbox({
+      x: inner.x - left / scale,
+      y: inner.y - FIT_MARGIN / scale,
+      width: area.width / scale,
+      height: area.height / scale
+    });
+  }
+}
 
 async function loadSample(key) {
   try {
     const sample = SAMPLES[key] || SAMPLES.annotated;
     const xml = sample.xml ?? (await (await fetch(sample.url)).text());
     await modeler.importXML(xml);
-    modeler.get('canvas').zoom('fit-viewport');
+    fitDiagram(modeler.get('canvas'));
   } catch (err) {
     console.error('Failed to load diagram', err);
   }
@@ -141,7 +181,8 @@ async function bootstrap() {
         // sends; a second delay in the panel would only double the wait.
         serverSearchDebounceMs: 0
       }),
-      terminologyServicesModule
+      terminologyServicesModule,
+      createPanelTranslateModule(getUiLanguage)
     );
 
     moddleExtensions.mt = TerminologyModdleDescriptor;
@@ -163,7 +204,7 @@ async function bootstrap() {
   const downloadButton = setVisibility('#btn-download', DEMO_FEATURES.showXmlDownload);
   const xmlToggleButton = setVisibility('#btn-xml-toggle', DEMO_FEATURES.showXmlPreview);
 
-  setVisibility('#properties', DEMO_FEATURES.showPropertiesPanel);
+  markPanelLanguage(setVisibility('#properties', DEMO_FEATURES.showPropertiesPanel), getUiLanguage);
   setVisibility('.app-footer', DEMO_FEATURES.showFooter);
 
   const headerActions = document.querySelector('.app-header__actions');
@@ -223,6 +264,10 @@ setupLanguageSwitch({
   onChange: language => {
     uiLanguage = language;
     updateSampleLabels();
+
+    if (modeler) {
+      refreshPanelLanguage(modeler);
+    }
   }
 });
 applyServerNotice(document, localServer);

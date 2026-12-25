@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import starlightTypeDoc from 'starlight-typedoc';
 import { readFileSync } from 'node:fs';
@@ -57,7 +58,7 @@ export default defineConfig({
   base: SITE_BASE,
   trailingSlash: 'always',
   markdown: {
-    rehypePlugins: [rehypeBaseLinks]
+    processor: unified({ rehypePlugins: [rehypeBaseLinks] })
   },
 
   integrations: [

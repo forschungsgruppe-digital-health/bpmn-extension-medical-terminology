@@ -57,7 +57,9 @@
  * @typedef {Object} SearchOptions - Options shared by terminology provider searches.
  * @property {number} [limit] - Maximum number of concepts to return.
  * @property {number} [offset] - Zero-based result offset for pagination.
- * @property {string} [language] - Preferred display language.
+ * @property {string} [language] - Display language of this search, for example `'en'`. Providers that
+ *   query a terminology server request it instead of their configured language; packaged terminologies
+ *   have the language of the package.
  * @property {boolean} [activeOnly] - Restrict results to active concepts when supported.
  * @property {Record<string, string>} [filter] - Provider-specific filters.
  * @property {AbortSignal} [signal] - Cancels an in-flight search request when aborted.
@@ -257,10 +259,10 @@
 /**
  * @typedef {Object} TerminologyPropertiesPanelConfig - Options accepted by `createTerminologyPropertiesPanelModule`.
  * @property {boolean} [showAnnotations] - Show or hide the terminology annotation editor entry on matching elements (default `true`).
- * @property {boolean} [showBadges] - Initial visibility of round `MT` badges on annotated shapes and generated comment shapes (default `true`).
- * @property {string[]} [targetTypes] - Replace the built-in list of annotatable BPMN element types.
- * @property {string[]} [includeTypes] - Additional BPMN element types appended to `targetTypes`.
- * @property {string[]} [excludeTypes] - BPMN element types excluded after applying `targetTypes` and `includeTypes`.
+ * @property {boolean} [showBadges] - Initial visibility of round `MT` badges on annotated shapes, annotated connections and generated comment shapes (default `true`).
+ * @property {string[]} [targetTypes] - Replace the built-in list of annotatable element types: BPMN types or custom types of the host, as `prefix:Name` (for example `bpmn:Task` or `custom:ClinicalNode`).
+ * @property {string[]} [includeTypes] - Additional BPMN or custom element types appended to `targetTypes`.
+ * @property {string[]} [excludeTypes] - BPMN or custom element types excluded after applying `targetTypes` and `includeTypes`.
  * @property {number} [serverSearchDebounceMs] - Delay in milliseconds after the last keystroke before querying server-backed providers (default `300`).
  * @property {number} [serverSearchMinLength] - Minimum query length before querying server-backed providers (default `3`).
  * @category Core types

@@ -114,6 +114,7 @@ extension/
 ├── src/services/
 │   ├── AnnotationHelper.js               mt: read helpers
 │   ├── AnnotationModeling.js             command-stack mutations
+│   ├── XmlText.js                        text without characters XML forbids
 │   ├── TerminologyServices.js             service/module factories
 │   ├── FhirCodeSystemLoader.js            FHIR CodeSystem loading
 │   ├── CodeSystemProviderFactory.js       CodeSystem → provider
@@ -162,7 +163,9 @@ links before bpmn-js commits the change through `modeling.updateModdleProperties
 
 ### Diagram indicators and comments
 
-`TerminologyBadgeRenderer` displays a badge on annotated elements. The
+`TerminologyBadgeRenderer` displays a badge on annotated shapes and connections;
+`connection-geometry` finds the longest segment of a connection, where the badge
+sits and the association of a generated comment docks. The
 `TerminologyCommentVisibility` service exposes a global switch that creates or
 removes standard BPMN text annotations and associations. It plans every change
 on a copy of the geometry (`diagram-layout`, `comment-placement`), applies it as

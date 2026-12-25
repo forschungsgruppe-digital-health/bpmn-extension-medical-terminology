@@ -10,6 +10,7 @@ import {
 } from '../../services/AnnotationHelper.js';
 import { saveAnnotation, deleteAnnotation } from '../../services/AnnotationModeling.js';
 import { getSystemShortName } from '../../services/SystemLabel.js';
+import { toXmlText } from '../../services/XmlText.js';
 import {
   normalizeConcepts,
   getSearchResultSummary,
@@ -26,6 +27,14 @@ import {
 import { usePropertiesPanelErrors } from '../usePropertiesPanelError.js';
 import { PropertiesPanelErrorEntry } from './PropertiesPanelErrorEntry.js';
 import { DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG } from '../config.js';
+import { useTranslate } from '../useTranslate.js';
+
+// Ids that connect the parts of the search as a WAI-ARIA combobox: the label,
+// the text field and the list of results with its options.
+const SEARCH_INPUT_ID = `bio-properties-panel-${ANNOTATION_SEARCH_ENTRY_ID}`;
+const SEARCH_LABEL_ID = `${SEARCH_INPUT_ID}-label`;
+const SEARCH_LIST_ID = `${SEARCH_INPUT_ID}-results`;
+const getSearchOptionId = index => `${SEARCH_LIST_ID}-${index}`;
 
 /**
  * Whether a search with this provider may be sent to a terminology server.
@@ -50,7 +59,7 @@ export function AnnotationListEntry(props) {
   } = props;
   const moddle = useService('moddle');
   const modeling = useService('modeling');
-  const translate = useService('translate');
+  const translate = useTranslate();
   const eventBus = useService('eventBus', false);
   const elementRegistry = useService('elementRegistry', false);
   const terminologyRegistry = useService('terminologyRegistry', false);
@@ -162,7 +171,7 @@ export function AnnotationListEntry(props) {
   }
 
   function getSearchErrorMessage(error, provider) {
-    const providerName = provider?.displayName || 'The selected terminology';
+    const providerName = provider?.displayName || translate('The selected terminology');
 
     if (error?.kind === 'authorization') {
       return translate(
@@ -503,7 +512,8 @@ export function AnnotationListEntry(props) {
 
   function handleSave(nextFormData = formData) {
     // Require free text or at least one coding when creating or editing.
-    const hasText = nextFormData.text && nextFormData.text.trim();
+    // Saving removes characters that XML forbids; text of nothing else is no text.
+    const hasText = toXmlText(nextFormData.text)?.trim();
     const hasCodings = nextFormData.codings && nextFormData.codings.length > 0;
 
     if (!hasText && !hasCodings) {
@@ -655,6 +665,20 @@ export function AnnotationListEntry(props) {
       return;
     }
 
+    // There are results, but the list is closed, for example with Escape.
+    if (!showSearchSuggestions) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        // Open it again on the same result.
+        e.preventDefault();
+        e.stopPropagation();
+        setSearchFocused(true);
+      }
+
+      // Never accept a result that is not visible: Enter adds nothing, Tab
+      // moves the focus on and the right arrow moves the cursor.
+      return;
+    }
+
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       e.stopPropagation();
@@ -670,6 +694,16 @@ export function AnnotationListEntry(props) {
     }
 
     if (e.key === 'ArrowRight') {
+      // Only the plain key at the end of the text, where the completion is
+      // shown. Anywhere else, and with a modifier key, it moves the cursor or
+      // the selection, as in every text field.
+      const { selectionStart, value } = searchInputRef.current;
+      const hasModifier = e.shiftKey || e.altKey || e.ctrlKey || e.metaKey;
+
+      if (hasModifier || selectionStart !== value.length) {
+        return;
+      }
+
       const selectedIndex = activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0;
       const selectedResult = searchResults[selectedIndex] || activeSearchResult;
 
@@ -681,7 +715,8 @@ export function AnnotationListEntry(props) {
       return;
     }
 
-    if (e.key === 'Enter' || e.key === 'Tab') {
+    // Shift+Tab moves the focus back, as everywhere in the form.
+    if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
       const selectedIndex = activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0;
       const selectedResult = searchResults[selectedIndex] || activeSearchResult;
 
@@ -795,8 +830,10 @@ export function AnnotationListEntry(props) {
     ? selectedProviderId
     : '';
   const activeSearchResult = searchResults[activeSearchResultIndex >= 0 ? activeSearchResultIndex : 0] || null;
-  const searchCompletion = getAutocompleteSuffix(searchTerm, activeSearchResult);
   const showSearchSuggestions = searchFocused && searchResults.length > 0;
+  const searchCompletion = showSearchSuggestions
+    ? getAutocompleteSuffix(searchTerm, activeSearchResult)
+    : '';
   // When the provider filters its results (`filteredOut`, e.g. LOINC Parts
   // under the default `codePattern`), the server's total counts hidden items
   // too, including those on pages never requested, and would overstate the
@@ -805,7 +842,7 @@ export function AnnotationListEntry(props) {
     displayedCount: searchResults.length,
     total: searchResultFilteredOut === undefined ? searchResultTotal : undefined,
     offset: searchResultOffset
-  });
+  }, translate);
   const selectedProvider = getSelectedProvider();
   const normalizedSearchTerm = searchTerm.trim();
   const searchTermTooShort = isServerSearchProvider(selectedProvider) &&
@@ -824,6 +861,13 @@ export function AnnotationListEntry(props) {
   const showAllSearchResultsHidden = showNoSearchResults &&
     searchResultFilteredOut > 0 &&
     searchMayHaveMoreMatches;
+  // Two sentences, two keys: the first depends on the form's mode.
+  const searchUsageHint = [
+    editingAnnotation
+      ? translate('Select search results to add codings to this annotation.')
+      : translate('Press Tab or Enter to add an annotation (multiple entries allowed).'),
+    translate('To submit, press Tab in the empty search field.')
+  ].join(' ');
   const resolvedId = getResolvedId(formData);
   const idError = showForm ? validateId(resolvedId) : undefined;
   const localEntryError = searchError || formError || idError;
@@ -851,30 +895,6 @@ export function AnnotationListEntry(props) {
       });
     }
   }, [activeSearchResultIndex, showSearchSuggestions]);
-
-  useEffect(() => {
-    const searchInput = searchInputRef.current;
-
-    if (!searchInput) {
-      return;
-    }
-
-    const nativeKeyDownHandler = (event) => {
-      handleSearchKeyDown(event);
-    };
-
-    searchInput.addEventListener('keydown', nativeKeyDownHandler, true);
-
-    return () => {
-      searchInput.removeEventListener('keydown', nativeKeyDownHandler, true);
-    };
-  }, [
-    activeSearchResult,
-    activeSearchResultIndex,
-    formData,
-    searchResults,
-    searchTerm
-  ]);
 
   useEffect(() => {
     if (!pendingFocusRestore.current) {
@@ -905,13 +925,15 @@ export function AnnotationListEntry(props) {
                 <button
                   type="button"
                   class="annotation-item__edit"
-                  aria-label=${`Edit annotation ${ann.id || ''}`}
+                  aria-label=${ann.id
+                    ? translate('Edit annotation {id}', { id: ann.id })
+                    : translate('Edit annotation')}
                   onClick=${() => handleEdit(ann)}
-                >Edit</button>
+                >${translate('Edit')}</button>
                 <button
                   type="button"
                   class="annotation-item__remove"
-                  title="Remove"
+                  title=${translate('Remove')}
                   onClick=${() => handleRemove(ann)}
                 >×</button>
               </div>
@@ -923,6 +945,7 @@ export function AnnotationListEntry(props) {
                   <${CodingDetails}
                     coding=${c}
                     registry=${terminologyRegistry}
+                    translate=${translate}
                     outdated=${isCodingVersionOutdated(c)}
                   />
                 </div>
@@ -933,7 +956,7 @@ export function AnnotationListEntry(props) {
       `}
 
       ${annotations.length === 0 && !showForm && html`
-        <div class="annotation-empty">No annotations yet.</div>
+        <div class="annotation-empty">${translate('No annotations yet.')}</div>
       `}
 
       <!-- Add button -->
@@ -944,18 +967,18 @@ export function AnnotationListEntry(props) {
           class="annotation-add-btn"
           onClick=${() => setShowForm(true)}
         >
-          + Add annotation
+          ${translate('+ Add annotation')}
         </button>
       `}
 
       <!-- Annotation form -->
       ${showForm && html`
         <div class="annotation-form" onKeyDown=${handleFormKeyDown}>
-          ${editingAnnotation && html`<div class="form-hint">Edit annotation</div>`}
+          ${editingAnnotation && html`<div class="form-hint">${translate('Edit annotation')}</div>`}
           <${TextFieldEntry}
             element=${bo}
             id=${ANNOTATION_ID_ENTRY_ID}
-            label="ID"
+            label=${translate('ID')}
             placeholder=${resolvedId}
             debounce=${(fn) => fn}
             getValue=${() => formData.id}
@@ -966,8 +989,8 @@ export function AnnotationListEntry(props) {
           <${TextAreaEntry}
             element=${bo}
             id="annotation-text"
-            label="Free text"
-            placeholder="Description in natural language..."
+            label=${translate('Free text')}
+            placeholder=${translate('Description in natural language...')}
             debounce=${(fn) => fn}
             rows=${2}
             getValue=${() => formData.text}
@@ -975,32 +998,32 @@ export function AnnotationListEntry(props) {
           />
 
           <fieldset class="form-fieldset">
-            <legend>Coding (optional)</legend>
+            <legend>${translate('Coding (optional)')}</legend>
             ${!hasSearchableProviders ? html`
              <div class="form-row">
                <div class="form-hint">
-                 No terminology systems are available right now.
+                 ${translate('No terminology systems are available right now.')}
                </div>
              </div>
             ` : html`
              <div class="form-row">
-               <label class="bio-properties-panel-label">Terminology</label>
+               <label class="bio-properties-panel-label">${translate('Terminology')}</label>
                <select
                  class="bio-properties-panel-input"
                  value=${selectedProviderValue}
                  onChange=${handlePreset}
                  onKeyDownCapture=${!selectedProviderId ? handleSubmitOnTab : undefined}
                >
-                 <option value="">– select –</option>
+                 <option value="">${translate('– select –')}</option>
                  ${providerGroups.api.length > 0 && html`
-                   <optgroup label="Terminology servers (API)">
+                   <optgroup label=${translate('Terminology servers (API)')}>
                      ${providerGroups.api.map(provider =>
                        html`<option value=${provider.id}>${getProviderOptionLabel(provider)}</option>`
                      )}
                    </optgroup>
                  `}
                  ${providerGroups.package.length > 0 && html`
-                   <optgroup label="Installed terminology packages">
+                   <optgroup label=${translate('Installed terminology packages')}>
                      ${providerGroups.package.map(provider =>
                        html`<option value=${provider.id}>${getProviderOptionLabel(provider)}</option>`
                      )}
@@ -1011,7 +1034,7 @@ export function AnnotationListEntry(props) {
             `}
             ${formData.codings.length > 0 && html`
              <div class="form-row">
-               <label class="bio-properties-panel-label">Selected codings</label>
+               <label class="bio-properties-panel-label">${translate('Selected codings')}</label>
                <div class="selected-codings">
                   ${formData.codings.map((coding, index) => html`
                     <div class="selected-coding ${isCodingVersionOutdated(coding) ? 'selected-coding--outdated' : ''}">
@@ -1019,13 +1042,14 @@ export function AnnotationListEntry(props) {
                         <${CodingDetails}
                           coding=${coding}
                           registry=${terminologyRegistry}
+                          translate=${translate}
                           outdated=${isCodingVersionOutdated(coding)}
                         />
                       </div>
                       <button
                         type="button"
                         class="selected-coding__remove"
-                        title="Remove coding"
+                        title=${translate('Remove coding')}
                         onClick=${() => handleRemoveCoding(index)}
                       >×</button>
                     </div>
@@ -1039,7 +1063,9 @@ export function AnnotationListEntry(props) {
                 className="form-row"
                 localError=${searchError}
               >
-               <label class="bio-properties-panel-label">Search ${searchBusy ? '(searching...)' : ''}</label>
+               <label id=${SEARCH_LABEL_ID} for=${SEARCH_INPUT_ID} class="bio-properties-panel-label">${searchBusy
+                 ? translate('Search (searching...)')
+                 : translate('Search')}</label>
                 <div class="search-field">
                   <div class="search-input-shell bio-properties-panel-input ${searchFocused ? 'search-input-shell--focused' : ''}">
                     <div class="search-input-ghost" aria-hidden="true">
@@ -1047,20 +1073,37 @@ export function AnnotationListEntry(props) {
                     </div>
                     <input
                       ref=${searchInputRef}
+                      id=${SEARCH_INPUT_ID}
                       class="search-input-field"
                       type="text"
-                      placeholder="Enter term"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded=${showSearchSuggestions ? 'true' : 'false'}
+                      aria-controls=${showSearchSuggestions ? SEARCH_LIST_ID : undefined}
+                      aria-activedescendant=${showSearchSuggestions && activeSearchResultIndex >= 0
+                        ? getSearchOptionId(activeSearchResultIndex)
+                        : undefined}
+                      placeholder=${translate('Enter term')}
                       value=${searchTerm}
                       onInput=${handleSearchInput}
+                      onKeyDownCapture=${handleSearchKeyDown}
                       onFocus=${handleSearchFocus}
                       onBlur=${handleSearchBlur}
                       autocomplete="off"
                     />
                   </div>
                   ${showSearchSuggestions && html`
-                    <div class="search-suggestions" role="listbox">
+                    <div
+                      id=${SEARCH_LIST_ID}
+                      class="search-suggestions"
+                      role="listbox"
+                      aria-labelledby=${SEARCH_LABEL_ID}
+                    >
                       ${searchResults.map((c, index) => html`
                         <div
+                          id=${getSearchOptionId(index)}
+                          role="option"
+                          aria-selected=${index === activeSearchResultIndex ? 'true' : 'false'}
                           class="search-suggestion ${index === activeSearchResultIndex ? 'search-suggestion--active' : ''}"
                           ref=${(node) => {
                             searchSuggestionItemRefs.current[index] = node;
@@ -1068,6 +1111,9 @@ export function AnnotationListEntry(props) {
                           onMouseMove=${() => setActiveSearchResultIndex(index)}
                           onMouseDown=${(event) => {
                             event.preventDefault();
+                            // Only the main button adds the result; on macOS,
+                            // Ctrl with it opens the context menu.
+                            if (event.button !== 0 || event.ctrlKey) return;
                             if (searchBlurTimeout.current) {
                               clearTimeout(searchBlurTimeout.current);
                               searchBlurTimeout.current = null;
@@ -1107,14 +1153,11 @@ export function AnnotationListEntry(props) {
                 )}</div>
               `}
               ${showNoSearchResults && !showAllSearchResultsHidden && html`
-                <div class="form-hint">No matching terminology concepts found.</div>
+                <div class="form-hint">${translate('No matching terminology concepts found.')}</div>
               `}
               <div class="form-row">
                 <div class="form-hint">
-                  ${editingAnnotation
-                    ? 'Select search results to add codings to this annotation.'
-                    : 'Press Tab or Enter to add an annotation (multiple entries allowed).'}
-                  To submit, press Tab in the empty search field.
+                  ${searchUsageHint}
                 </div>
               </div>
             `}
@@ -1135,12 +1178,12 @@ export function AnnotationListEntry(props) {
               type="button"
               class="annotation-submit-btn bio-properties-panel-button"
               onClick=${() => handleSave()}
-            >${editingAnnotation ? 'Save changes' : 'Save annotation'}</button>
+            >${editingAnnotation ? translate('Save changes') : translate('Save annotation')}</button>
             <button
               type="button"
               class="annotation-cancel-btn bio-properties-panel-button"
               onClick=${() => closeForm({ restoreFocus: true })}
-            >Cancel</button>
+            >${translate('Cancel')}</button>
           </div>
         </div>
       `}
@@ -1148,9 +1191,12 @@ export function AnnotationListEntry(props) {
   `;
 }
 
-function CodingDetails({ coding, registry, outdated }) {
+function CodingDetails({ coding, registry, outdated, translate }) {
   const unavailableMessage = outdated
-    ? `Version unavailable: "${getSystemShortName(coding.system, registry)} ${coding.version}" is not installed.`
+    ? translate('Version unavailable: "{system} {version}" is not installed.', {
+      system: getSystemShortName(coding.system, registry),
+      version: coding.version
+    })
     : '';
 
   return html`
@@ -1163,7 +1209,7 @@ function CodingDetails({ coding, registry, outdated }) {
       <code class="coding-code">${coding.code}</code>
       ${coding.display && html`<span class="coding-display">${coding.display}</span>`}
       ${outdated && html`
-        <span class="coding-version-warning" role="img" aria-label="Version unavailable">⚠</span>
+        <span class="coding-version-warning" role="img" aria-label=${translate('Version unavailable')}>⚠</span>
       `}
     </div>
   `;
