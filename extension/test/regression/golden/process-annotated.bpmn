@@ -97,7 +97,7 @@
       <bpmndi:BPMNShape id="Gateway_Split_di" bpmnElement="Gateway_Split" isMarkerVisible="true">
         <dc:Bounds x="425" y="215" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="415" y="191" width="70" height="14" />
+          <dc:Bounds x="373" y="193" width="70" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_Surgery_di" bpmnElement="Task_Surgery">
@@ -145,7 +145,7 @@
         <di:waypoint x="450" y="160" />
         <di:waypoint x="540" y="160" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="456" y="143" width="80" height="14" />
+          <dc:Bounds x="459" y="126" width="54" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_GwSplit_Chemo_di" bpmnElement="Flow_GwSplit_Chemo">
@@ -153,7 +153,7 @@
         <di:waypoint x="450" y="330" />
         <di:waypoint x="540" y="330" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="456" y="335" width="80" height="14" />
+          <dc:Bounds x="456" y="338" width="68" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Surgery_GwJoin_di" bpmnElement="Flow_Surgery_GwJoin">
