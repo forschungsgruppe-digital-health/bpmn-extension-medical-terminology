@@ -1,4 +1,10 @@
 import { describe, it, expect } from 'vitest';
+import {
+  createHl7TerminologyR4PackageProvider,
+  createIheXdsClassCodeProvider,
+  createIheXdsTypeCodeProvider,
+  createKdlProvider
+} from '../../src/providers/presets/index.js';
 import { StaticProvider } from '../../src/providers/StaticProvider.js';
 
 const SAMPLE_CONCEPTS = [
@@ -118,6 +124,56 @@ describe('StaticProvider', () => {
       expect(lastResult.concepts).toEqual([
         expect.objectContaining({ code: 'LAST-CODE' })
       ]);
+    });
+  });
+
+  describe('order of the search results', () => {
+    const MIXED_CONCEPTS = [
+      { code: 'X1', display: 'Not a report' },
+      { code: 'REPORTS', display: 'Several documents' },
+      { code: 'X2', display: 'Report of a nurse' },
+      { code: 'X3', display: 'REPORT' },
+      { code: 'X4', display: 'Final report' },
+      { code: 'Report', display: 'Written document' },
+      { code: 'X5', display: 'report' }
+    ];
+    const RANKED_CODES = ['Report', 'X3', 'X5', 'REPORTS', 'X2', 'X1', 'X4'];
+    const getCodes = ({ concepts }) => concepts.map(({ code }) => code);
+
+    it('puts the exact code first, then the exact name, then what starts with the term', async () => {
+      const provider = createProvider(MIXED_CONCEPTS);
+
+      for (const term of ['report', 'REPORT', 'Report']) {
+        expect(getCodes(await provider.search(term))).toEqual(RANKED_CODES);
+      }
+    });
+
+    it('applies limit and offset to the ordered matches and keeps the total', async () => {
+      const provider = createProvider(MIXED_CONCEPTS);
+      const first = await provider.search('report', { limit: 3 });
+      const second = await provider.search('report', { limit: 3, offset: 3 });
+
+      expect(getCodes(first)).toEqual(RANKED_CODES.slice(0, 3));
+      expect(getCodes(second)).toEqual(RANKED_CODES.slice(3, 6));
+      expect([first.total, second.total]).toEqual([7, 7]);
+    });
+
+    it('keeps the order of the list for an empty term', async () => {
+      const provider = createProvider([{ code: 'B', display: 'Beta' }, { code: 'A' }]);
+      expect(getCodes(await provider.search(''))).toEqual(['B', 'A']);
+    });
+
+    // The HL7 provider holds many code systems in one list: an exact match of
+    // one system comes before the partial matches of all others.
+    it.each([
+      ['FOR', createIheXdsClassCodeProvider, { code: 'FOR', display: 'Forschung' }],
+      ['MEDI', createIheXdsTypeCodeProvider, { code: 'MEDI' }],
+      ['Entlassungsbericht', createKdlProvider, { code: 'AD010115', display: 'Entlassungsbericht' }],
+      ['male', createHl7TerminologyR4PackageProvider, { code: 'M', display: 'Male' }],
+      ['OBS', createHl7TerminologyR4PackageProvider, { code: 'OBS', display: 'Observation' }]
+    ])('finds "%s" first in the bundled terminology', async (term, createBundledProvider, expected) => {
+      const { concepts } = await createBundledProvider().search(term, { limit: 15 });
+      expect(concepts[0]).toMatchObject(expected);
     });
   });
 

@@ -130,6 +130,10 @@ in undo and redo.
   and the server reports more matches than that page held, the panel asks for more search words
   instead of reporting no matches.
 - Results show the provider label, display text, and code.
+- Bundled and other local providers put the best matches first: the exact code, then the exact name,
+  then codes and names that start with the search text, then the other matches. Upper and lower case
+  make no difference. The bundled HL7 provider orders the matches of all its code systems together.
+  Results of a terminology server keep the order of the server.
 - `Enter`, `Tab`, or a click accepts the active result. `Shift+Tab` adds nothing and moves the focus
   back.
 - The arrow keys up and down choose the active result, `Escape` closes the list, and an arrow key up
