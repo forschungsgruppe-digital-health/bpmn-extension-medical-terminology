@@ -314,7 +314,7 @@ export class SnowstormAdapter {
 
     return {
       code: item.conceptId,
-      display: item.pt?.term || fsnTerm,
+      display: item.pt?.term || fsnTerm || item.conceptId,
       system: 'http://snomed.info/sct',
       version: versionUri, 
       active: item.active,
