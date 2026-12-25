@@ -269,6 +269,21 @@ describe('AnnotationHelper', () => {
       expect(first.id).toBe('mt-ann-1');
       expect(second.id).toBe('mt-ann-2');
     });
+
+    it('removes characters that XML forbids from text and display', () => {
+      const annotation = addAnnotation(createBusinessObject(), moddle, {
+        text: 'one\u000B two\u0000\uFFFF\tthree\r\nfour\rfive\nsix 😀\uD83D',
+        codings: [{ system: 'https://example.invalid/cs', code: 'TEST', display: 'Synthetic\u000C\tcode\uFFFE' }]
+      });
+
+      expect(annotation.text).toBe('one two three\nfour\nfive\nsix 😀');
+      expect(annotation.codings[0].display).toBe('Synthetic code');
+    });
+
+    it('leaves the text out when only forbidden characters were given', () => {
+      const annotation = addAnnotation(createBusinessObject(), moddle, { text: '\u0001\u001F' });
+      expect(annotation).not.toHaveProperty('text');
+    });
   });
 
   // ─── removeAnnotation ─────────────────────────────────────

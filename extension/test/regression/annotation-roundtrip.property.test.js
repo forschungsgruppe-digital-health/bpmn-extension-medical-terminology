@@ -9,14 +9,17 @@ import {
   getCodingKey,
   isValidId
 } from '../../src/services/AnnotationHelper.js';
-import { anyText, fc, xmlText } from '../helpers/property-testing.js';
+import { anyText, controlText, fc, storedText, xmlText } from '../helpers/property-testing.js';
 
 const moddle = new BpmnModdle({ mt: descriptor });
 const { DOMParser } = new JSDOM('').window;
 
-const annotations = text => fc.array(fc.record({
+const annotations = (text, identifier = text) => fc.array(fc.record({
   text,
-  codings: fc.array(fc.record({ system: text, code: text, display: text, version: text }), { maxLength: 3 })
+  codings: fc.array(
+    fc.record({ system: identifier, code: identifier, display: text, version: identifier }),
+    { maxLength: 3 }
+  )
 }), { minLength: 1, maxLength: 3 });
 
 function createTask(inputs) {
@@ -28,8 +31,12 @@ function createTask(inputs) {
 // addAnnotation leaves an empty text or version out instead of writing `text=""`.
 const expected = inputs => inputs.map((input, index) => ({
   id: `mt-ann-${index + 1}`,
-  text: input.text || undefined,
-  codings: input.codings.map(coding => ({ ...coding, version: coding.version || undefined }))
+  text: storedText(input.text) || undefined,
+  codings: input.codings.map(coding => ({
+    ...coding,
+    display: storedText(coding.display),
+    version: coding.version || undefined
+  }))
 }));
 
 const read = (items, get, codingsOf) => items.map(item => ({
@@ -55,12 +62,11 @@ describe('mt: annotations in BPMN XML (property-based)', () => {
     }));
   });
 
-  // Another tool reads the file with a strict XML parser. `xmlText` leaves out
-  // what does not survive that today: characters that XML 1.0 forbids (they are
-  // exported unchecked, and such a file is not well-formed), tab and carriage
-  // return (they turn into a space).
+  // Another tool reads the file with a strict XML parser. Text and display may
+  // hold any character: addAnnotation removes what XML 1.0 forbids. The parts of
+  // a code are stored as given, so `xmlText` leaves such characters out there.
   it('are read unchanged by a strict XML parser', async () => {
-    await fc.assert(fc.asyncProperty(annotations(xmlText), async inputs => {
+    await fc.assert(fc.asyncProperty(annotations(controlText, xmlText), async inputs => {
       const { xml } = await moddle.toXML(createTask(inputs));
       const document = new DOMParser().parseFromString(xml, 'application/xml');
 

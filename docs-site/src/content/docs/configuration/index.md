@@ -606,7 +606,9 @@ or code system reports a status: such a code counts as valid, and `active` in it
 Use the exported annotation helpers to inspect or modify a BPMN business object without the
 properties panel. When `id` is omitted, `addAnnotation()` mints a diagram-unique `mt-ann-<n>`
 identifier from the owning moddle tree (when `$parent` links are present); pass `existingIds`
-explicitly when working on detached elements that belong to the same diagram:
+explicitly when working on detached elements that belong to the same diagram. It removes the
+characters that XML forbids from `text` and `display`, as
+[the properties panel does](/schema/#mtannotation):
 
 ```js
 import {

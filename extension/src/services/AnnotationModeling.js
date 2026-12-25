@@ -1,4 +1,5 @@
 import { getAnnotationsContainer } from './AnnotationHelper.js';
+import { toXmlText } from './XmlText.js';
 
 // Only attach new objects through modeling. In particular, never mutate an
 // existing values array: the command stack keeps that array for undo.
@@ -17,18 +18,22 @@ export function saveAnnotation(element, moddle, modeling, data, annotation = nul
         (coding[key] || '') === (value[key] || '')
       )
     );
-    if (existing) return existing;
+    const display = toXmlText(value.display);
+    if (existing && (existing.display || '') === (display || '')) return existing;
 
+    // A stored coding whose display needed cleaning is replaced by a copy that
+    // keeps its foreign attributes.
     const coding = moddle.create('mt:Coding', {
+      ...existing?.$attrs,
       system: value.system,
       code: value.code,
-      display: value.display,
+      display,
       version: value.version || undefined
     });
     coding.$parent = target;
     return coding;
   });
-  const properties = { id: data.id, text: data.text || undefined, codings };
+  const properties = { id: data.id, text: toXmlText(data.text) || undefined, codings };
 
   if (annotation) {
     modeling.updateModdleProperties(element, annotation, properties);

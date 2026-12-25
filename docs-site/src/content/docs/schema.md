@@ -53,6 +53,13 @@ Container for all terminology annotations on one BPMN element. It has no attribu
 An annotation may contain any number of `mt:coding` children. It must contain free text,
 at least one coding, or both when created through the properties panel.
 
+The characters that XML forbids, such as most control characters, cannot occur in
+`text` or in the `display` of a coding. The properties panel and `addAnnotation()` remove
+them on writing, because one of them makes the whole file unreadable for other tools. They
+also turn a tab into a space and a carriage return into a line break: a tab or carriage
+return that is not escaped reads as a space. Diagrams that already contain such characters
+are not changed when they are loaded or saved, only when the annotation is edited.
+
 ### `mt:coding`
 
 | Attribute | Required | Meaning |
