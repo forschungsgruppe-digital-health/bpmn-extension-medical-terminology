@@ -321,5 +321,39 @@ describe('AnnotationHelper', () => {
       expect(() => removeAnnotation(bo, 0)).not.toThrow();
     });
 
+    it('removes the containers with the last annotation', () => {
+      const bo = createBusinessObject();
+      addAnnotation(bo, moddle, { text: 'First' });
+      addAnnotation(bo, moddle, { text: 'Second' });
+
+      removeAnnotation(bo, 0);
+      expect(getAnnotationsContainer(bo).values).toHaveLength(1);
+      removeAnnotation(bo, 0);
+      expect(bo).not.toHaveProperty('extensionElements');
+
+      expect(addAnnotation(bo, moddle, { text: 'Third' }).id).toBe('mt-ann-1');
+      expect(getAnnotations(bo)).toHaveLength(1);
+    });
+
+    it('keeps other extension elements when the last annotation goes', () => {
+      const foreign = { $type: 'test:metadata' };
+      const bo = createBusinessObject({ $type: 'bpmn:ExtensionElements', values: [foreign] });
+      addAnnotation(bo, moddle, { text: 'Only' });
+
+      removeAnnotation(bo, 0);
+      expect(bo.extensionElements.values).toEqual([foreign]);
+    });
+
+    it('keeps a container that carries foreign attributes', () => {
+      const bo = createBusinessObject();
+      addAnnotation(bo, moddle, { text: 'Only' });
+      const container = getAnnotationsContainer(bo);
+      container.$attrs = { 'xmlns:test': 'https://example.invalid/test', 'test:flag': 'keep' };
+
+      removeAnnotation(bo, 0);
+      expect(getAnnotationsContainer(bo)).toBe(container);
+      expect(container.values).toEqual([]);
+    });
+
   });
 });

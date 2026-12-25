@@ -41,7 +41,9 @@ marker itself does not contain clinical data. See
 
 ### `mt:annotations`
 
-Container for all terminology annotations on one BPMN element. It has no attributes.
+Container for all terminology annotations on one BPMN element. It has no attributes. When the
+last annotation is deleted, the container is removed too, and `bpmn:extensionElements` when
+nothing else is in it.
 
 ### `mt:annotation`
 

@@ -145,6 +145,54 @@ describe('annotation modeling with the bpmn-js command handler', () => {
     expect(annotation.codings).toEqual([stored]);
   });
 
+  const importTask = async (moddle, extensionElements) => {
+    const { rootElement: bo } = await moddle.fromXML(`
+      <bpmn:task xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+        xmlns:mt="https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1" xmlns:test="https://example.invalid/test" id="Task_Imported">
+        <bpmn:extensionElements>${extensionElements}</bpmn:extensionElements>
+      </bpmn:task>`, 'bpmn:Task');
+    return { bo, element: { id: bo.id, businessObject: bo } };
+  };
+  const annotationXml = '<mt:annotation id="synthetic-1" text="Synthetic" />';
+
+  it.each([
+    ['nothing else', `<mt:annotations>${annotationXml}</mt:annotations>`, []],
+    ['a namespace declaration on the container', `<mt:annotations xmlns:other="https://example.invalid/other">${annotationXml}</mt:annotations>`, []],
+    ['another extension element', `<test:metadata value="keep" /><mt:annotations>${annotationXml}</mt:annotations>`, ['bpmn:extensionElements', 'test:metadata']],
+    ['a foreign attribute on the container', `<mt:annotations test:flag="keep">${annotationXml}</mt:annotations>`, ['bpmn:extensionElements', 'mt:annotations']]
+  ])('deletes the last annotation next to %s, in one undo step', async (_name, extensionElements, left) => {
+    const { moddle, modeling, commandStack } = setup();
+    const { bo, element } = await importTask(moddle, extensionElements);
+    const { extensionElements: previous } = bo;
+    const annotated = (await moddle.toXML(bo)).xml;
+
+    deleteAnnotation(element, modeling, getAnnotations(bo)[0]);
+    const deleted = (await moddle.toXML(bo)).xml;
+    expect(getAnnotations(bo)).toEqual([]);
+    expect([...deleted.matchAll(/<(?!bpmn:task\b)([\w:]+)/g)].map(match => match[1])).toEqual(left);
+    if (left.length) expect(deleted).toContain('"keep"');
+
+    commandStack.undo();
+    expect(commandStack.canUndo()).toBe(false);
+    expect((await moddle.toXML(bo)).xml).toBe(annotated);
+    expect(bo.extensionElements).toBe(previous);
+
+    commandStack.redo();
+    expect((await moddle.toXML(bo)).xml).toBe(deleted);
+  });
+
+  it('adds an annotation again after the last one was deleted, and undoes both', async () => {
+    const { moddle, bo, element, modeling, commandStack } = setup();
+    const untouched = (await moddle.toXML(bo)).xml;
+    deleteAnnotation(element, modeling, saveAnnotation(element, moddle, modeling, first));
+    expect((await moddle.toXML(bo)).xml).toBe(untouched);
+
+    const again = saveAnnotation(element, moddle, modeling, first);
+    expect(getAnnotations(bo)).toEqual([again]);
+    for (let step = 0; step < 3; step++) commandStack.undo();
+    expect((await moddle.toXML(bo)).xml).toBe(untouched);
+  });
+
   it('refuses to edit an annotation that was removed in the meantime', () => {
     const { moddle, bo, element, modeling, commandStack } = setup();
     const annotation = saveAnnotation(element, moddle, modeling, first);

@@ -1,4 +1,4 @@
-import { getAnnotationsContainer } from './AnnotationHelper.js';
+import { getAnnotationsContainer, hasForeignAttributes } from './AnnotationHelper.js';
 import { toXmlText } from './XmlText.js';
 
 // Only attach new objects through modeling. In particular, never mutate an
@@ -66,11 +66,23 @@ export function saveAnnotation(element, moddle, modeling, data, annotation = nul
   return target;
 }
 
+// With the last annotation, the empty containers go in the same undo step.
 export function deleteAnnotation(element, modeling, annotation) {
-  const container = getAnnotationsContainer(element.businessObject);
+  const bo = element.businessObject;
+  const container = getAnnotationsContainer(bo);
   if (!container?.values?.includes(annotation)) return;
 
-  modeling.updateModdleProperties(element, container, {
-    values: container.values.filter(value => value !== annotation)
-  });
+  const annotations = container.values.filter(value => value !== annotation);
+  if (annotations.length || hasForeignAttributes(container)) {
+    modeling.updateModdleProperties(element, container, { values: annotations });
+    return;
+  }
+
+  const { extensionElements } = bo;
+  const others = extensionElements.values.filter(value => value !== container);
+  if (others.length || hasForeignAttributes(extensionElements)) {
+    modeling.updateModdleProperties(element, extensionElements, { values: others });
+  } else {
+    modeling.updateModdleProperties(element, bo, { extensionElements: undefined });
+  }
 }

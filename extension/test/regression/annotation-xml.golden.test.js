@@ -81,7 +81,9 @@ describe('exported BPMN XML with mt: annotations', () => {
     await expect(edited).toMatchFileSnapshot('./golden/minimal-edited.bpmn');
 
     deleteAnnotation(start, modeling, annotation);
-    await expect(await exportXml()).toMatchFileSnapshot('./golden/minimal-removed.bpmn');
+    const removed = await exportXml();
+    await expect(removed).toMatchFileSnapshot('./golden/minimal-removed.bpmn');
+    expect(removed).toBe(original);
 
     // Undo walks back through the same files to the untouched diagram.
     commandStack.undo();
