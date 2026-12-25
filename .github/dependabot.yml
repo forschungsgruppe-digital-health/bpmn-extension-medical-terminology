@@ -42,6 +42,16 @@ updates:
       # supports TypeScript 7 is installed.
       - dependency-name: typescript
         versions: [">=7"]
+      # The types follow the oldest supported Node.js major (`engines.node` in
+      # package.json), so that no newer API passes the type check. Raise them
+      # together with `engines.node`.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # jsdom 30 and later need Node.js 24.15, and this repository supports
+      # every 24 (`engines` and `devEngines` in package.json). Remove this when
+      # that floor is raised.
+      - dependency-name: jsdom
+        versions: [">=30"]
     groups:
       # `@vitest/coverage-istanbul` works only with the same version of `vitest`
       # (extension/vitest.config.js), so both come in one pull request, major
