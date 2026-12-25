@@ -15,3 +15,10 @@
   display: block;
   overflow-x: auto;
 }
+
+/* The site title does not fit next to the search and menu buttons of a phone. */
+@media (max-width: 30rem) {
+  .site-title {
+    font-size: clamp(0.875rem, 4.4vw, var(--sl-text-h4));
+  }
+}

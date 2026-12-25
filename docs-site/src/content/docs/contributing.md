@@ -35,9 +35,9 @@ cd bpmn-extension-medical-terminology
 npm install --legacy-peer-deps
 ```
 
-The `--legacy-peer-deps` flag is required; a plain `npm install` fails on peer-dependency
-resolution. The same flag is used by every workflow in continuous integration
-(`npm ci --legacy-peer-deps`).
+The dependencies resolve only with `legacy-peer-deps`. The repository's `.npmrc` sets it as well, so
+a plain `npm install` in the root gives the same result. Every workflow in continuous integration
+uses the flag too (`npm ci --legacy-peer-deps`).
 
 Installing also runs the root `prepare` script, which points git at the repository's committed
 hooks by setting `core.hooksPath` to `.githooks`. It is written so it can never fail an install:
@@ -373,8 +373,8 @@ deliberate breaking change. The reasoning is recorded in
 [ADR-0001](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0001-versioning-and-release-please.md).
 
 :::note[Where the package is published today]
-Every release goes to npm and to GitHub Packages, where the package is private. The stable `0.x`
-versions were published to GitHub Packages only.
+From `1.0.0-rc.4` on, every release goes to npm and to GitHub Packages, where the package is private.
+Of the versions before it, npm has only `1.0.0-rc.1` and `1.0.0-rc.2`.
 See [Compatibility](/compatibility/#installation) and the [version matrix](/version-matrix/)
 for currently available versions and installation instructions.
 :::
