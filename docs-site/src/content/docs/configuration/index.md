@@ -294,8 +294,21 @@ Built-in `FhirProvider` instances, including the SNOMED CT provider with `transp
 use the package default and ignore `snomedConfig.language` and `languageStrategy`: they send
 `displayLanguage=de` with every search (`$expand`) and lookup (`$lookup`). If an application
 needs a different FHIR language policy, configure `FhirTerminologyAdapter` directly, provide a
-host-owned `fetchFn`, or use a [custom provider](/extending/). The server ultimately decides
-whether a translated display is available.
+host-owned `fetchFn`, or use a [custom provider](/extending/).
+
+A search from your own code can ask for another language. `language` in the search options applies
+to that search only and wins over every configured language, with FHIR and with Snowstorm:
+
+```js
+await terminologyRegistry.search('pneumonia', 'snomed-ct', { language: 'en' });
+```
+
+Only the primary language is sent, so `en-GB` becomes `en`. The properties panel passes no
+`language`, and lookups have no such option. Bundled and discovered packages have one display
+per code and ignore it.
+
+The server ultimately decides whether a translated display is available. The display of an
+accepted code is stored in the diagram in the language it was found in.
 
 ## Offline-only and server-only setups
 

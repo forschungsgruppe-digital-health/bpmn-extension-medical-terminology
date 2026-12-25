@@ -57,7 +57,9 @@
  * @typedef {Object} SearchOptions - Options shared by terminology provider searches.
  * @property {number} [limit] - Maximum number of concepts to return.
  * @property {number} [offset] - Zero-based result offset for pagination.
- * @property {string} [language] - Preferred display language.
+ * @property {string} [language] - Display language of this search, for example `'en'`. Providers that
+ *   query a terminology server request it instead of their configured language; packaged terminologies
+ *   have the language of the package.
  * @property {boolean} [activeOnly] - Restrict results to active concepts when supported.
  * @property {Record<string, string>} [filter] - Provider-specific filters.
  * @property {AbortSignal} [signal] - Cancels an in-flight search request when aborted.

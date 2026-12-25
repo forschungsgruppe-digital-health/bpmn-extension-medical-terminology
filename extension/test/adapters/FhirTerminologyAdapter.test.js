@@ -1078,5 +1078,35 @@ describe('FhirTerminologyAdapter', () => {
       expect(headers['Accept-Language']).toBe('de');
       expect(new URL(url).searchParams.has('displayLanguage')).toBe(false);
     });
+
+    it.each(['param', 'header'])('requests the language given for one search (%s strategy)', async languageStrategy => {
+      const fetchFn = expansion([]);
+      const adapter = createAdapter(fetchFn, {
+        language: 'de', languageStrategy, expandParameters: { displayLanguage: 'fr' }
+      });
+      await adapter.search({ ...SEARCH, language: 'en-GB' });
+
+      const [url, { headers }] = fetchFn.mock.calls[0];
+      expect(new URL(url).searchParams.getAll('displayLanguage')).toEqual(languageStrategy === 'param' ? ['en'] : []);
+      expect(headers['Accept-Language']).toBe(languageStrategy === 'header' ? 'en' : undefined);
+    });
+
+    it('keeps the configured language for the next search and for an empty language', async () => {
+      const fetchFn = expansion([]);
+      const adapter = createAdapter(fetchFn, { language: 'de' });
+      await adapter.search({ ...SEARCH, language: 'en' });
+      await adapter.search(SEARCH);
+      await adapter.search({ ...SEARCH, language: '' });
+
+      expect(fetchFn.mock.calls.map(([url]) => new URL(url).searchParams.get('displayLanguage')))
+        .toEqual(['en', 'de', 'de']);
+    });
+
+    it('picks the designation in the language given for one search', async () => {
+      const designation = [{ language: 'de', value: 'Deutsch' }, { language: 'en', value: 'English' }];
+      const adapter = createAdapter(expansion([{ code: '1', designation }]), { language: 'de' });
+
+      expect((await adapter.search({ ...SEARCH, language: 'en' })).items[0].display).toBe('English');
+    });
   });
 });

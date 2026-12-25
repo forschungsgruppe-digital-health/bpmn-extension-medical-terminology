@@ -202,6 +202,19 @@ describe('SnomedCtProvider', () => {
       expect(requestOptions.headers['Accept-Language']).toBe('de');
     });
 
+    it.each(['param', 'header'])('requests the language given for one search (%s strategy)', async languageStrategy => {
+      const fetchFn = createMockFetch({ items: [], total: 0 });
+      const provider = createProvider({ language: 'de', languageStrategy, fetchFn });
+
+      await provider.search('pneumonia', { language: 'en' });
+      await provider.search('pneumonia');
+
+      const languages = fetchFn.mock.calls.map(([url, { headers }]) => languageStrategy === 'param'
+        ? new URL(url).searchParams.get('language')
+        : headers['Accept-Language']);
+      expect(languages).toEqual(['en', 'de']);
+    });
+
     it('should preserve server errors from the Snowstorm adapter', async () => {
       const provider = createProvider({
         fetchFn: vi.fn(async () => ({ ok: false, status: 503 }))

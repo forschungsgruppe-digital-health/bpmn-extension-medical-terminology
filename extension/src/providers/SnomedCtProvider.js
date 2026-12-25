@@ -28,7 +28,8 @@ export class SnomedCtProvider extends TerminologyProvider {
    * @param {string} [config.branch] - Branch of the SNOMED CT edition your
    *   licence covers, for example `'MAIN/SNOMEDCT-DE'`. Without it the provider
    *   queries `MAIN` (the International Edition) and the console warns once.
-   * @param {string} [config.language='en']
+   * @param {string} [config.language='de'] - Language of the search results; `language` in the
+   *   options of a single search wins
    * @param {'param'|'header'} [config.languageStrategy='header']
    * @param {number} [config.maxResults=15]
    * @param {string} [config.defaultEcl] - Default ECL constraint
@@ -109,6 +110,7 @@ export class SnomedCtProvider extends TerminologyProvider {
         term,
         limit: options.limit ?? this._maxResults,
         offset: options.offset ?? 0,
+        language: options.language,
         additionalParams,
         signal: options.signal
       });
