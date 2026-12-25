@@ -10,6 +10,7 @@ import {
 } from '../../services/AnnotationHelper.js';
 import { saveAnnotation, deleteAnnotation } from '../../services/AnnotationModeling.js';
 import { getSystemShortName } from '../../services/SystemLabel.js';
+import { toXmlText } from '../../services/XmlText.js';
 import {
   normalizeConcepts,
   getSearchResultSummary,
@@ -504,7 +505,8 @@ export function AnnotationListEntry(props) {
 
   function handleSave(nextFormData = formData) {
     // Require free text or at least one coding when creating or editing.
-    const hasText = nextFormData.text && nextFormData.text.trim();
+    // Saving removes characters that XML forbids; text of nothing else is no text.
+    const hasText = toXmlText(nextFormData.text)?.trim();
     const hasCodings = nextFormData.codings && nextFormData.codings.length > 0;
 
     if (!hasText && !hasCodings) {

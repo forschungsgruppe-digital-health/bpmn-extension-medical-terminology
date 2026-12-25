@@ -105,6 +105,46 @@ describe('annotation modeling with the bpmn-js command handler', () => {
     expect(getAnnotations(bo)).toEqual([]);
   });
 
+  it('removes characters that XML forbids from text and display, for a new and an edited annotation', () => {
+    const { moddle, element, modeling } = setup();
+    const dirty = {
+      ...first,
+      text: 'one\u000B two\tthree\r\nfour',
+      codings: [{ ...first.codings[0], display: 'Synthetic\u0000\tcode' }]
+    };
+    const annotation = saveAnnotation(element, moddle, modeling, dirty);
+    expect(annotation.text).toBe('one two three\nfour');
+    expect(annotation.codings[0].display).toBe('Synthetic code');
+
+    saveAnnotation(element, moddle, modeling, { ...dirty, text: '\u0001' }, annotation);
+    expect(annotation.text).toBeUndefined();
+    expect(annotation.codings[0].display).toBe('Synthetic code');
+  });
+
+  it('cleans a stored coding when its annotation is edited and keeps foreign attributes', async () => {
+    const { moddle, modeling, commandStack } = setup();
+    const { rootElement: bo } = await moddle.fromXML(`
+      <bpmn:task xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+        xmlns:mt="https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1" xmlns:test="https://example.invalid/test" id="Task_Imported">
+        <bpmn:extensionElements><mt:annotations><mt:annotation id="synthetic-1">
+          <mt:coding system="https://example.invalid/cs" code="TEST" display="Synthetic\u000B code" version="1" test:flag="keep" />
+        </mt:annotation></mt:annotations></bpmn:extensionElements>
+      </bpmn:task>`, 'bpmn:Task');
+    const element = { id: bo.id, businessObject: bo };
+    const [annotation] = getAnnotations(bo);
+    const stored = annotation.codings[0];
+    const { system, code, display, version } = stored;
+
+    saveAnnotation(element, moddle, modeling, {
+      id: annotation.id, text: 'Synthetic edited', codings: [{ system, code, display, version }]
+    }, annotation);
+    expect(annotation.codings[0]).toMatchObject({ system, code, display: 'Synthetic code', version });
+    expect((await moddle.toXML(bo)).xml).toContain('test:flag="keep"');
+
+    commandStack.undo();
+    expect(annotation.codings).toEqual([stored]);
+  });
+
   it('refuses to edit an annotation that was removed in the meantime', () => {
     const { moddle, bo, element, modeling, commandStack } = setup();
     const annotation = saveAnnotation(element, moddle, modeling, first);

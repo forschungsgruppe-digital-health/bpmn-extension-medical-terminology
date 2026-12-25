@@ -9,6 +9,8 @@
  * @module AnnotationHelper
  */
 
+import { toXmlText } from './XmlText.js';
+
 /**
  * A moddle element as produced by bpmn-moddle. bpmn-js publishes this type as
  * `any`, so the package declares its own minimal shape.
@@ -274,6 +276,10 @@ export function ensureAnnotationsContainer(bo, moddle) {
  * Codings are created as `mt:Coding` children; an empty `version` is dropped
  * rather than written as an empty attribute.
  *
+ * Characters that XML forbids, such as most control characters, are removed from
+ * `text` and from the `display` of each coding. A tab becomes a space and a
+ * carriage return a line break.
+ *
  * @param {ModdleElement} bo - Business object of a BPMN element.
  * @param {Moddle} moddle - The moddle factory, injected by bpmn-js.
  * @param {object} options
@@ -306,7 +312,8 @@ export function addAnnotation(bo, moddle, { id, text, codings, existingIds }) {
       existingIds || collectDiagramUsedIds(bo)
     )
   };
-  if (text) props.text = text;
+  const cleanText = toXmlText(text);
+  if (cleanText) props.text = cleanText;
 
   const annotation = moddle.create('mt:Annotation', props);
   annotation.$parent = container;
@@ -316,7 +323,7 @@ export function addAnnotation(bo, moddle, { id, text, codings, existingIds }) {
       const coding = moddle.create('mt:Coding', {
         system: c.system,
         code: c.code,
-        display: c.display,
+        display: toXmlText(c.display),
         version: c.version || undefined
       });
       coding.$parent = annotation;

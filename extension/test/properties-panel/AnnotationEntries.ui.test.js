@@ -1755,6 +1755,24 @@ describe('terminology properties panel UI', () => {
     expect(screen.queryByText('Please provide free text or at least one coding before saving.')).toBeNull();
   });
 
+  it('does not save free text of forbidden characters only', async () => {
+    const context = await createTestContext({
+      id: 'Task_ForbiddenCharacters',
+      type: 'bpmn:Task',
+      name: 'Forbidden Characters Task'
+    });
+
+    setServices(context);
+
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: '\u0001 \u001F' } });
+    fireEvent.click(screen.getByText('Save annotation'));
+
+    expect(screen.getByText('Please provide free text or at least one coding before saving.')).toBeTruthy();
+    expect(context.element.businessObject.extensionElements).toBeUndefined();
+  });
+
   it('recreates the chemotherapy task without adding unsupported target data', async () => {
     const context = await createTestContext({
       id: 'Task_Chemo',
