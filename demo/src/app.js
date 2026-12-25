@@ -16,6 +16,7 @@ import { setupLicenseNotice } from './license-notice.js';
 import { applyServerNotice } from './server-notice.js';
 import { createThrottledFetch } from './live-search.js';
 import { setupOptIn } from './opt-in.js';
+import { createPanelTranslateModule, markPanelLanguage, refreshPanelLanguage } from './panel-i18n.js';
 import { addTerminologyNotices } from './terminology-notices.js';
 import {
   createDemoOptInProviders,
@@ -51,6 +52,7 @@ const SAMPLES = {
 };
 
 let uiLanguage = 'en';
+const getUiLanguage = () => uiLanguage;
 
 const FIT_MARGIN = 20;
 
@@ -179,7 +181,8 @@ async function bootstrap() {
         // sends; a second delay in the panel would only double the wait.
         serverSearchDebounceMs: 0
       }),
-      terminologyServicesModule
+      terminologyServicesModule,
+      createPanelTranslateModule(getUiLanguage)
     );
 
     moddleExtensions.mt = TerminologyModdleDescriptor;
@@ -201,7 +204,7 @@ async function bootstrap() {
   const downloadButton = setVisibility('#btn-download', DEMO_FEATURES.showXmlDownload);
   const xmlToggleButton = setVisibility('#btn-xml-toggle', DEMO_FEATURES.showXmlPreview);
 
-  setVisibility('#properties', DEMO_FEATURES.showPropertiesPanel);
+  markPanelLanguage(setVisibility('#properties', DEMO_FEATURES.showPropertiesPanel), getUiLanguage);
   setVisibility('.app-footer', DEMO_FEATURES.showFooter);
 
   const headerActions = document.querySelector('.app-header__actions');
@@ -261,6 +264,10 @@ setupLanguageSwitch({
   onChange: language => {
     uiLanguage = language;
     updateSampleLabels();
+
+    if (modeler) {
+      refreshPanelLanguage(modeler);
+    }
   }
 });
 applyServerNotice(document, localServer);

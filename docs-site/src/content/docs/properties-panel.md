@@ -381,7 +381,8 @@ Not translated through this service:
 ### Translation keys
 
 The table lists every key with a German translation that can be copied into the dictionary of the
-example above.
+example above. The demo shows the terminology group in German with this table
+(`demo/src/panel-i18n.js`); the texts of bpmn-js itself stay English there.
 
 | Key | German |
 | --- | --- |
