@@ -73,13 +73,26 @@ lists all changes.
 
 With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
 `@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass
-`--legacy-peer-deps` or pin different versions in your host application. The dependency
-`@forschungsgruppe-digital-health/bpm-plus-diagnostics` has the same scope, so npm loads it from the
-same registry as this package; see [Findings](/properties-panel/#findings). For a complete working
-Vite setup, see the repository's demo application in
+`--legacy-peer-deps` or [pin different versions](#older-versions-of-bpmn-js) in your host
+application. The dependency `@forschungsgruppe-digital-health/bpm-plus-diagnostics` has the same
+scope, so npm loads it from the same registry as this package; see
+[Findings](/properties-panel/#findings). For a complete working Vite setup, see the repository's demo
+application in
 [`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
 and
 [`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
+
+### Older versions of bpmn-js
+
+If the host has a version below the [minimum](#at-a-glance), npm stops with `ERESOLVE`. Raise the
+three packages first, then install the extension:
+
+```bash
+npm install "bpmn-js@^18.9.1" "bpmn-js-properties-panel@^5.45.0" "@bpmn-io/properties-panel@^3.35.1"
+```
+
+Do not get around the error with `--legacy-peer-deps`: npm then installs the extension beside
+versions it does not support.
 
 ### Tagged versions that are not on npm
 
@@ -114,6 +127,10 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 
 The first line sends every install of this scope to GitHub Packages, `@rc` included. Remove it to
 install from npm again.
+
+Versions after `1.0.0-rc.4` depend on `@forschungsgruppe-digital-health/bpm-plus-diagnostics`, which
+npm then loads from GitHub Packages too. It is private there as well, so you need read access to both
+packages. Without it, remove the first line and install both from npm.
 
 ### Package managers
 

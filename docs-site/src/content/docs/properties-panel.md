@@ -217,9 +217,14 @@ which is installed as a dependency. `TerminologyPropertiesPanelModule` brings th
 | Terminology server denies access, redirects, or returns invalid data | `error` for the application, one per server and kind of problem | when a search with the same terminology works again, or with **Dismiss** |
 
 A server finding also goes away when the providers that had the problem are unregistered. Concepts
-that an offline package with server fallback finds locally leave the finding as it is. An own
-provider ends the outage of a server for other terminologies too if it reports `sourceType: 'api'`
-and the host of the server as `sourceLabel`. The source name of all findings is `medical-terminology`.
+that an offline package with server fallback finds locally leave the finding as it is. A custom
+provider needs [a few fields](/extending/#report-server-problems) for server findings. The source
+name of all findings is `medical-terminology`.
+
+A finding for the application belongs to no element, so by default neither the panel nor a marker
+shows it. The findings list and the banner of the library show it, with the **Dismiss** button, if
+the host adds one of them. Without them the user only sees the failed search at the search field. A
+host can also read all findings itself:
 
 ```js
 modeler.get('eventBus').on('bpmPlusDiagnostics.changed', ({ findings }) => {
@@ -230,13 +235,25 @@ modeler.get('eventBus').on('bpmPlusDiagnostics.changed', ({ findings }) => {
 Diagrams that share one findings store (`bpmPlusDiagnostics: { store }`) need different element IDs.
 Otherwise a form problem of one diagram also shows in the panel of the other.
 
-Markers in the diagram and a findings list are optional modules of the library. Install it in the
-host with the version that this package depends on, and follow its
-[integration guide](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/blob/main/docs/integration-guide.md).
-The demo shows both in
+Markers in the diagram, a findings list and a banner are optional parts of the library. To use them,
+install the library in the host too, in exactly the version that this package depends on. The first
+command shows this version:
+
+```bash
+npm ls @forschungsgruppe-digital-health/bpm-plus-diagnostics
+npm install --save-exact @forschungsgruppe-digital-health/bpm-plus-diagnostics@<version>
+```
+
+Without a version npm can install `0.0.0-stage`, an empty placeholder. With another version npm
+installs two copies. Then follow the
+[integration guide](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/blob/main/docs/integration-guide.md)
+of the library. The demo shows the markers and the list in
 [`demo/src/diagnostics.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/diagnostics.js).
 
 :::caution[What changes for the host]
+- The minimum versions of `bpmn-js`, `bpmn-js-properties-panel` and `@bpmn-io/properties-panel` are
+  higher. With older versions npm stops with `ERESOLVE`.
+  [Raise them first](/compatibility/#older-versions-of-bpmn-js).
 - The panel adapter takes over `propertiesPanel.setErrors` and `propertiesPanel.setDiagnostics` of
   every sender in the editor and sends one merged map. If the host and this extension name the same
   entry, the panel shows the message of the host.

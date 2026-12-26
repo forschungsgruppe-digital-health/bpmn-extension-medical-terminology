@@ -16,7 +16,7 @@ Für eine stabile `0.x`-Version über GitHub Packages (nur mit GitHub-Konto, das
 npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 ```
 
-*(Falls das Host-Projekt abweichende Peer-Versionen pinnt, `--legacy-peer-deps` ergänzen und `bpmn-js`, `bpmn-js-properties-panel` sowie `@bpmn-io/properties-panel` explizit mitinstallieren.)*
+*(Falls das Host-Projekt ältere Versionen von `bpmn-js`, `bpmn-js-properties-panel` oder `@bpmn-io/properties-panel` hat, als das Paket verlangt, bricht npm mit `ERESOLVE` ab. Dann zuerst [diese Pakete anheben](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#older-versions-of-bpmn-js). `--legacy-peer-deps` nur ergänzen, wenn die Mindestversionen erfüllt sind, und die drei Pakete dann explizit mitinstallieren.)*
 
 Minimal-Setup einbinden:
 
@@ -110,6 +110,6 @@ modeler.get('eventBus').on(TERMINOLOGY_ERROR_EVENT, console.warn);
 console.log((await modeler.saveXML({ format: true })).xml);
 ```
 
-- [ ] **Fehlerbehandlung:** Setze kurz eine nicht erreichbare `fhirBaseUrl` wie `http://127.0.0.1:1/fhir`. Das Panel zeigt eine klare Meldung ohne Absturz, `TERMINOLOGY_ERROR_EVENT` feuert auf dem `eventBus`, und `modeler.get('bpmPlusDiagnostics').getAll()` enthält je einen Befund für das Element und für die Anwendung; nach dem Zurücksetzen läuft die Suche sofort wieder.
+- [ ] **Fehlerbehandlung:** Setze kurz eine nicht erreichbare `fhirBaseUrl` wie `http://127.0.0.1:1/fhir`. Das Panel zeigt eine klare Meldung ohne Absturz, `TERMINOLOGY_ERROR_EVENT` feuert auf dem `eventBus`; nach dem Zurücksetzen läuft die Suche sofort wieder. In Versionen nach `1.0.0-rc.4` enthält `modeler.get('bpmPlusDiagnostics').getAll()` außerdem je einen Befund für das Element und für die Anwendung.
 - [ ] **XML-Ausgabe über `saveXML()`:** Gespeicherte Annotationen liegen samt CodeSystem-`version` sauber unter `bpmn:extensionElements` → `mt:annotations`, ohne Badge-Daten im XML.
 - [ ] **BPMN-Kommentare:** Bei aktiviertem Schalter „Show terminology as BPMN comments“ entstehen reguläre `<bpmn:textAnnotation>`-Elemente mit `<mt:generatedComment/>`, die auch in einem Standard-`bpmn-js`-Viewer ohne Erweiterung lesbar sind.

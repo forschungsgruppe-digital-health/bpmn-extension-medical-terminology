@@ -196,7 +196,11 @@ export declare class TerminologyProvider {
    * `FallbackProvider` (offline package with FHIR fallback).
    */
   get remoteSearch(): boolean | undefined;
-  /** Package source label, usually `packageName@packageVersion`, or server host. */
+  /**
+   * Package source label, usually `packageName@packageVersion`, or server host.
+   * With `sourceType: 'api'` it must be the `host` that the errors of the
+   * provider name: a search that works then ends the warning about this server.
+   */
   get sourceLabel(): string | undefined;
   /** Dynamic resource or package name; explicit sourceName overrides it. */
   get sourceName(): string | undefined;
