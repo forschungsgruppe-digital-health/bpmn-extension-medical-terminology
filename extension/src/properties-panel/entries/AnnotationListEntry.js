@@ -286,7 +286,10 @@ export function AnnotationListEntry(props) {
       }
       // Before the event: a listener of the host that throws ends this block.
       setSearchError(getSearchErrorMessage(error, getSelectedProvider(), translate));
-      terminologyDiagnostics.reportSearchFailure(error, providerId);
+      // A provider that was unregistered while it searched cannot end a finding.
+      if (getRegisteredProviders().some(provider => provider.id === providerId)) {
+        terminologyDiagnostics.reportSearchFailure(error, providerId);
+      }
       eventBus?.fire(TERMINOLOGY_ERROR_EVENT, {
         element,
         error,

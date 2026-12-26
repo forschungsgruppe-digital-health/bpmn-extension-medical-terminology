@@ -3243,6 +3243,35 @@ describe('terminology properties panel UI', () => {
       expect(select().selectedIndex).toBe(0);
       expect(select().value).toBe('');
     });
+
+    it('leaves no server finding behind when it is removed in the moment its search fails', async () => {
+      const { TerminologyRegistry } = await import('../../src/core/TerminologyRegistry.js');
+      const registry = new TerminologyRegistry();
+      registry.register({
+        ...createProvider('api-a', 'API-A'),
+        search: async () => {
+          // Later than the input event, whose end lets the panel react at once.
+          await new Promise(resolve => setTimeout(resolve));
+          registry.unregister('api-a');
+          throw new TerminologyRequestError('Synthetic failure', {
+            kind: 'authorization', status: 401, host: 'tx.example.test'
+          });
+        }
+      });
+
+      const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+      setServices(context, { terminologyRegistry: registry });
+      const errorListener = vi.fn();
+      context.eventBus.on('medicalTerminology.error', errorListener);
+      const view = render(h(AnnotationListEntry, { element: context.element }));
+
+      fireEvent.click(screen.getByText('+ Add annotation'));
+      fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'api-a' } });
+      fireEvent.input(getControlByLabel(view.container, 'Search'), { target: { value: 'synthetic' } });
+      await waitFor(() => expect(errorListener).toHaveBeenCalledTimes(1));
+
+      expect(getFindings().filter(([ , entryIds ]) => entryIds === null)).toEqual([]);
+    });
   });
 
   describe('results hidden by the provider (filteredOut)', () => {
