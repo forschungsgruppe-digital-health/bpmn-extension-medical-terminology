@@ -275,6 +275,38 @@ describe('createThrottledFetch', () => {
     expect(failingFetch).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    [ 'an unreachable server', async () => { throw new TypeError('Synthetic failure'); } ],
+    [ 'HTTP 503', async () => new Response('down', { status: 503 }) ]
+  ])('asks the server again after %s, so that no cached answer hides the problem', async (_, fail) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchFn = vi.fn(async () => expansion());
+    const search = provider(createThrottledFetch({ fetchFn, wait: noWait }));
+
+    await search.search('Lobek', {});
+    fetchFn.mockImplementation(fail);
+
+    await expect(search.search('Lobekt', {})).rejects.toMatchObject({ host: 'tx.example.test' });
+    await expect(search.search('Lobek', {})).rejects.toMatchObject({ host: 'tx.example.test' });
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the cache when a new search aborts a request that was sent', async () => {
+    const controller = new AbortController();
+    const fetchFn = vi.fn(async () => expansion());
+    const search = provider(createThrottledFetch({ fetchFn, wait: noWait }));
+
+    await search.search('Lobek', {});
+    fetchFn.mockImplementationOnce(async (_url, { signal }) => {
+      controller.abort();
+      signal.throwIfAborted();
+    });
+
+    await expect(search.search('Lobekt', { signal: controller.signal })).rejects.toMatchObject({ kind: 'aborted' });
+    expect((await search.search('Lobek', {})).total).toBe(1);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
   it('never caches a redirected response, so the adapter redirect guard keeps working', async () => {
     const fetchFn = vi.fn(async () => {
       const response = okJson({

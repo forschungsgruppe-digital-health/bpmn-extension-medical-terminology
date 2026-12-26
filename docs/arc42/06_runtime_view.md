@@ -205,7 +205,8 @@ sequenceDiagram
    are German or English after `navigator.languages`, with a DE | EN switch
    (`demo/src/i18n.js`); the labels here are the English ones. The switch also
    translates the terminology group of the properties panel
-   (`demo/src/panel-i18n.js`).
+   (`demo/src/panel-i18n.js`), the findings list and the markers
+   (`demo/src/diagnostics.js`).
 5. If the build also sets `VITE_OPT_IN_SNOMED_EDITION` (optionally
    `VITE_OPT_IN_SNOMED_EDITION_VERSION`), `describeDemoOptInSnomed` returns
    the edition, but only for `11000274103` (German National Edition), the
@@ -239,6 +240,10 @@ once.
 - Registry lookup of an unknown provider reports the available IDs.
 - Adapter failures are propagated to the caller; production retry,
   authentication, and availability policy belong to the host application.
+- A failed search in the panel becomes a finding at the search field. If the
+  server itself failed, a finding for the application is added. An outage is
+  withdrawn when the server answers again, a configuration problem when the
+  same terminology works again.
 - A missing package CodeSystem can cause a preset to be skipped or discovery
   to report a configuration error.
 - The demo catches import/bootstrap failures and logs them; it does not define

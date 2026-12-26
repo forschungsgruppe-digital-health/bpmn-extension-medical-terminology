@@ -10,9 +10,10 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | Package format | Raw ESM |
 | Application build | Vite, esbuild, Rollup (with plugins), or webpack 5 (needs [one extra rule](#bundlers)) |
 | Node for repository development | Node.js 24 |
-| bpmn-js | `>=15` |
-| bpmn-js-properties-panel | `>=5` |
-| @bpmn-io/properties-panel | `>=3` |
+| Node for the installation in a host | Node.js 22.12 or later with `engine-strict`, otherwise a warning on older versions ([reason](/properties-panel/#findings)) |
+| bpmn-js | `>=18.9.1` |
+| bpmn-js-properties-panel | `>=5.45.0` |
+| @bpmn-io/properties-panel | `>=3.35.1` |
 | Other BPMN frameworks | XML format usable if unknown extension elements are preserved |
 | Package manager | npm (recommended); Yarn 4 works with URL-encoded Simplifier `resolutions` (see below) |
 | Registry | npm for public release candidates (`@rc`); GitHub Packages for the stable `0.x` versions except `0.11.0` (private, access required) |
@@ -58,6 +59,9 @@ Added after `1.0.0-rc.4`, so not part of it or of any older version:
   other connections.
 - [Custom element types](/properties-panel/#custom-element-types) matched by the type of the diagram
   element, and type names with a dot, an underscore or a hyphen after the prefix.
+- [Findings](/properties-panel/#findings) about form problems and terminology servers, with the
+  dependency `bpm-plus-diagnostics` and the minimum versions in the table above. Up to `1.0.0-rc.4`,
+  `bpmn-js` 15, `bpmn-js-properties-panel` 5 and `@bpmn-io/properties-panel` 3 are enough.
 - Removing [characters that XML forbids](/schema/#mtannotation) from free text and display texts.
 - Removing the empty [`mt:annotations`](/schema/#mtannotations) element with the last annotation.
 - The `language` option of a [single search](/configuration/#result-language); up to `1.0.0-rc.4` it
@@ -69,11 +73,27 @@ lists all changes.
 
 With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
 `@bpmn-io/properties-panel`) are installed automatically alongside the package unless you pass
-`--legacy-peer-deps` or pin different versions in your host application. For a complete working
-Vite setup, see the repository's demo application in
+`--legacy-peer-deps` or [pin different versions](#older-versions-of-bpmn-js) in your host
+application. The dependency `@forschungsgruppe-digital-health/bpm-plus-diagnostics` has the same
+scope, so npm loads it from the same registry as this package; see
+[Findings](/properties-panel/#findings). For a complete working Vite setup, see the repository's demo
+application in
 [`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
 and
 [`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
+
+### Older versions of bpmn-js
+
+If the version ranges in the host's `package.json` do not reach the [minimum](#at-a-glance), npm
+stops with `ERESOLVE`. If they do, npm can raise the installed versions without a message. Either
+way, raise the three packages yourself first, check the application, then install the extension:
+
+```bash
+npm install "bpmn-js@^18.9.1" "bpmn-js-properties-panel@^5.45.0" "@bpmn-io/properties-panel@^3.35.1"
+```
+
+Do not get around the error with `--legacy-peer-deps`: npm then installs the extension beside
+versions it does not support.
 
 ### Tagged versions that are not on npm
 
@@ -108,6 +128,10 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 
 The first line sends every install of this scope to GitHub Packages, `@rc` included. Remove it to
 install from npm again.
+
+Versions after `1.0.0-rc.4` depend on `@forschungsgruppe-digital-health/bpm-plus-diagnostics`, which
+npm then loads from GitHub Packages too. It is private there as well, so you need read access to both
+packages. Without it, remove the first line and install both from npm.
 
 ### Package managers
 

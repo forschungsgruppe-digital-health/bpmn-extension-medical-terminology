@@ -1,6 +1,6 @@
 # ADR-0005: Finding contract and diagnostics aggregator
 
-- **Status:** proposed
+- **Status:** superseded by [ADR-0006](0006-findings-through-bpm-plus-diagnostics.md)
 - **Date:** 2026-11-26
 - **Deciders:** maintainers (pending)
 

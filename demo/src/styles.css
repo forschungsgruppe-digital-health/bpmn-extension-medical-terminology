@@ -613,10 +613,32 @@ body {
   overflow: hidden;
 }
 
+.app-editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .app-canvas {
   flex: 1;
+  min-height: 0;
   background: #fff;
   position: relative;
+}
+
+/* Findings list below the canvas. It scrolls inside; collapsed, only its
+ * header is left and the canvas gets the space. In a low window the list gives
+ * way: the palette cannot scroll and needs 360px for all its entries. */
+.app-findings {
+  flex: none;
+  height: 200px;
+  max-height: max(72px, 100% - 360px); /* 72px: the header and the start of the rows */
+  border-top: 1px solid var(--bpmn-divider);
+}
+
+.app-findings--collapsed {
+  height: auto;
 }
 
 .app-properties {

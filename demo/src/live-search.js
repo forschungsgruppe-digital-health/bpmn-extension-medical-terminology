@@ -134,7 +134,8 @@ function createEmptyExpansionResponse() {
  * - Successful, non-redirected responses are cached by URL (at most
  *   `cacheSize` entries). The cache key ignores request headers, so share one
  *   wrapper only between providers whose requests to the same URL carry the
- *   same headers (for example `Accept-Language` or `Authorization`).
+ *   same headers (for example `Accept-Language` or `Authorization`). A failed
+ *   request empties the cache, an aborted one does not.
  *
  * @param {{
  *   fetchFn?: typeof fetch,
@@ -184,7 +185,18 @@ export function createThrottledFetch({
       throw new DOMException('Live search is off.', 'AbortError');
     }
 
-    const response = await fetchFn(input, init);
+    let response;
+
+    try {
+      response = await fetchFn(input, init);
+    } finally {
+      // A cached answer would look as if the server worked again. An aborted
+      // request keeps the cache: a new search aborts the one before. A timeout
+      // aborts the same signal, so it cannot be told apart here.
+      if (!response?.ok && !init.signal?.aborted) {
+        cache.clear();
+      }
+    }
 
     // A redirected response is never cached: a cache hit would rebuild it as
     // a plain 200 and bypass the adapters' redirect checks.

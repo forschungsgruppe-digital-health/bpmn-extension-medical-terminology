@@ -50,6 +50,9 @@
  * @property {number} [filteredOut] - Items of this page that the provider
  *   received but hid, for example through a FHIR provider's `codePattern`.
  *   `total` still counts them.
+ * @property {string | false} [answeredByServer] - For a provider with more than
+ *   one source: host of the terminology server that answered, or `false` when the
+ *   concepts were found locally and no server was asked.
  * @category Core types
  */
 

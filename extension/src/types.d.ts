@@ -61,6 +61,12 @@ export interface SearchResult {
    * through a FHIR provider's `codePattern`. `total` still counts them.
    */
   filteredOut?: number;
+  /**
+   * For a provider with more than one source: host of the terminology server
+   * that answered, or `false` when the concepts were found locally and no
+   * server was asked.
+   */
+  answeredByServer?: string | false;
 }
 
 export interface TerminologyCapabilities {
@@ -190,7 +196,11 @@ export declare class TerminologyProvider {
    * `FallbackProvider` (offline package with FHIR fallback).
    */
   get remoteSearch(): boolean | undefined;
-  /** Package source label, usually `packageName@packageVersion`, or server host. */
+  /**
+   * Package source label, usually `packageName@packageVersion`, or server host.
+   * With `sourceType: 'api'` it must be the `host` that the errors of the
+   * provider name: a search that works then ends the warning about this server.
+   */
   get sourceLabel(): string | undefined;
   /** Dynamic resource or package name; explicit sourceName overrides it. */
   get sourceName(): string | undefined;
@@ -527,7 +537,10 @@ export interface TerminologyModuleDefinition {
 }
 
 export interface TerminologyPropertiesPanelModuleDefinition {
+  /** Panel adapter of `@forschungsgruppe-digital-health/bpm-plus-diagnostics`. */
+  __depends__: object[];
   __init__: string[];
+  terminologyDiagnostics: [string, unknown];
   terminologyPropertiesProvider: [string, unknown];
   terminologyPropertiesConfig: ['value', Required<TerminologyPropertiesPanelConfig>];
 }

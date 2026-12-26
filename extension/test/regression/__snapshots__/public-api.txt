@@ -78,7 +78,7 @@ interface PackageMetadata { deduplicated?, directDependency?, packageName?, titl
 interface PackageProviderConfig { codeSystem?, codeSystems?, fallbackFhirConfig?, fallbackProvider?, id, packageKey?, packageName?, systemUri? }
 interface PackageProviderOptions { codeSystems?, componentLabel?, displayName?, packageKey?, packageMetadata?, sourceName? }
 interface SearchOptions { activeOnly?, ecl?, filter?, language?, limit?, offset?, semanticTag?, signal? }
-interface SearchResult { concepts, filteredOut?, total? }
+interface SearchResult { answeredByServer?, concepts, filteredOut?, total? }
 interface ServerConfig { fhirBaseUrl?, snomedBaseUrl?, snowstormBaseUrl? }
 interface SnomedProviderConfig { auth?, baseUrl?, branch?, defaultEcl?, displayName?, edition?, editionVersion?, expandParameters?, fetchFn?, headers?, language?, languageStrategy?, lookupParameters?, maxResults?, requestTimeoutMs?, transport?, valueSetUri?, version? }
 interface SnowstormAuthConfig { apiKey?, credentials?, headerName?, token?, type }
@@ -88,7 +88,7 @@ interface TerminologyCoding { code, display?, system, version? }
 interface TerminologyCommentVisibility { isVisible(), setVisible() }
 interface TerminologyModuleDefinition { __depends__, terminologyProviderLoader?, terminologyRegistry }
 interface TerminologyPropertiesPanelConfig { excludeTypes?, includeTypes?, serverSearchDebounceMs?, serverSearchMinLength?, showAnnotations?, showBadges?, targetTypes? }
-interface TerminologyPropertiesPanelModuleDefinition { __init__, terminologyPropertiesConfig, terminologyPropertiesProvider }
+interface TerminologyPropertiesPanelModuleDefinition { __depends__, __init__, terminologyDiagnostics, terminologyPropertiesConfig, terminologyPropertiesProvider }
 interface TerminologyProviderLoader { baseUrl, ensureProvider(), preload() }
 interface TerminologyProviderSummary { capabilities, displayName, id, packageKey?, packageName?, packageVersion?, remoteSearch?, sourceLabel?, sourceName?, sourceType?, systemUri, version? }
 interface TerminologyServices { terminologyProviderLoader?, terminologyRegistry }
