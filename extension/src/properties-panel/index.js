@@ -1,10 +1,14 @@
+import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+import TerminologyDiagnostics from './TerminologyDiagnostics.js';
 import TerminologyPropertiesProvider from './TerminologyPropertiesProvider.js';
 import { resolveTerminologyPropertiesConfig } from './config.js';
 
 /**
  * @typedef {Object} TerminologyPropertiesPanelModuleDefinition - bpmn-js dependency-injection module for the terminology properties group.
+ * @property {object[]} __depends__ - Panel adapter of bpm-plus-diagnostics, which brings the service `bpmPlusDiagnostics` along.
  * @property {string[]} __init__ - Services initialized when the modeler starts.
  * @property {[string, Function]} terminologyPropertiesProvider - Provider service registration.
+ * @property {[string, Function]} terminologyDiagnostics - Service that reports the problems of this extension as findings.
  * @property {[string, object]} terminologyPropertiesConfig - Resolved properties-panel configuration value.
  */
 
@@ -36,7 +40,9 @@ import { resolveTerminologyPropertiesConfig } from './config.js';
  */
 export function createTerminologyPropertiesPanelModule(config = {}) {
   return {
+    __depends__: [PanelAdapterModule],
     __init__: ['terminologyPropertiesProvider'],
+    terminologyDiagnostics: ['type', TerminologyDiagnostics],
     terminologyPropertiesProvider: ['type', TerminologyPropertiesProvider],
     terminologyPropertiesConfig: ['value', resolveTerminologyPropertiesConfig(config)]
   };

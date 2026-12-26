@@ -4,7 +4,9 @@ export const ANNOTATION_SEARCH_ENTRY_ID = 'annotation-search';
 export const ANNOTATION_FORM_ENTRY_ID = 'annotation-form';
 
 /**
- * bpmn-js EventBus event fired when a terminology properties-panel error is raised or cleared.
+ * bpmn-js EventBus event fired when an operation of the extension fails, for
+ * example a terminology search; `operation` names it. Nothing is fired when a
+ * later search works; the findings of the service `bpmPlusDiagnostics` cover both.
  *
  * @category Properties panel
  */

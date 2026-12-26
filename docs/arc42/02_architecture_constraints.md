@@ -30,14 +30,16 @@ architectural freedom._
 The published package declares these peer dependencies:
 
 ```text
-bpmn-js                      >= 15.0.0
-bpmn-js-properties-panel     >= 5.0.0
-@bpmn-io/properties-panel    >= 3.0.0
+bpmn-js                      >= 18.9.1
+bpmn-js-properties-panel     >= 5.45.0
+@bpmn-io/properties-panel    >= 3.35.1
 ```
 
 The host application supplies those dependencies. The extension supplies its
 own terminology providers, adapters, properties-panel provider, moddle
-descriptor, CSS, and Vite plugin.
+descriptor, CSS, and Vite plugin. It reports problems through the runtime
+dependency `@forschungsgruppe-digital-health/bpm-plus-diagnostics`, which sets
+these minimum versions.
 
 ## 2.2 Distribution and process constraints
 

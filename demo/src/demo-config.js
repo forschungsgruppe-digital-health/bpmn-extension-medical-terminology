@@ -4,5 +4,7 @@ export const DEMO_FEATURES = Object.freeze({
   showTerminologyAnnotations: true,
   showXmlDownload: true,
   showXmlPreview: true,
-  showFooter: true
+  showFooter: true,
+  // Markers and findings list of bpm-plus-diagnostics; see diagnostics.js.
+  showDiagnostics: true
 });

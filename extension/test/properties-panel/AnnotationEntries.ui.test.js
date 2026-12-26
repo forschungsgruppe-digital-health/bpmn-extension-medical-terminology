@@ -6,6 +6,7 @@ import { render, screen, within, fireEvent, waitFor, cleanup, act } from '@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BpmnModdle } from 'bpmn-moddle';
 import { createAnnotationCommandStack } from '../helpers/annotation-command-stack.js';
+import { setup as setupDiagnostics } from '../helpers/terminology-diagnostics.js';
 import { TerminologyRequestError } from '../../src/core/TerminologyRequestError.js';
 import { TerminologyRegistry } from '../../src/core/TerminologyRegistry.js';
 import { FhirProvider } from '../../src/providers/FhirProvider.js';
@@ -137,8 +138,10 @@ vi.mock('@bpmn-io/properties-panel', async (importOriginal) => {
     useError(id) {
       return serviceState.current.panelErrors?.[id];
     },
-    useErrors() {
-      return serviceState.current.panelErrors || {};
+    useShowEntryEvent(id) {
+      const ref = useRef();
+      (serviceState.current.showEntryRefs ??= {})[id] = ref;
+      return ref;
     }
   };
 });
@@ -1238,66 +1241,188 @@ describe('terminology properties panel UI', () => {
     expect(search).toHaveBeenCalledTimes(2);
   });
 
-  it('publishes and clears the entry error without replacing errors from other entries', async () => {
+  it('reports a failed search as findings and withdraws them once the search works', async () => {
     const context = await createTestContext({
-      id: 'Task_PanelErrorLifecycle',
+      id: 'Task_FindingLifecycle',
       type: 'bpmn:Task',
-      name: 'Panel Error Lifecycle Task'
+      name: 'Finding Lifecycle Task'
     });
-
-    const search = vi.fn()
-      .mockRejectedValueOnce({ kind: 'network' })
-      .mockResolvedValue({ items: [SEARCH_RESULTS.loinc[0]] });
-    const fire = vi.spyOn(context.eventBus, 'fire');
+    const message = 'LOINC could not be reached. Check your network connection and server URL.';
 
     setServices(context, {
-      panelErrors: {
-        name: 'Synthetic existing panel error.'
-      },
       terminologyRegistry: {
         listProviders: () => [PROVIDERS[1]],
-        search,
+        search: vi.fn()
+          .mockRejectedValueOnce(new TerminologyRequestError('Synthetic failure', {
+            kind: 'network',
+            host: 'tx.example.test'
+          }))
+          .mockResolvedValue({ items: [SEARCH_RESULTS.loinc[0]] }),
         on: vi.fn(),
         off: vi.fn()
       }
     });
+    const setErrors = vi.fn();
+    context.eventBus.on('propertiesPanel.setErrors', setErrors);
 
     const view = render(h(AnnotationListEntry, { element: context.element }));
     fireEvent.click(screen.getByText('+ Add annotation'));
     fireEvent.change(getControlByLabel(view.container, 'Terminology'), {
       target: { value: 'loinc' }
     });
-
     const searchInput = getControlByLabel(view.container, 'Search');
-    fireEvent.input(searchInput, {
-      target: { value: 'failed search' }
-    });
+    fireEvent.input(searchInput, { target: { value: 'failed search' } });
 
-    const publishedErrors = {
-      name: 'Synthetic existing panel error.',
-      'medical-terminology': 'LOINC could not be reached. Check your network connection and server URL.',
-      'annotation-search': 'LOINC could not be reached. Check your network connection and server URL.'
-    };
+    await waitFor(() => expect(getFindings()).toEqual([
+      [ expect.stringContaining('Terminology server tx.example.test could not be reached.'), null ],
+      [ message, [ 'annotation-search', 'medical-terminology' ] ]
+    ]));
+    // The field shows its message even if the host shows no findings in the panel.
+    const field = searchInput.closest('[data-entry-id="annotation-search"]');
+    expect(field.className).toContain('has-error');
+    expect(field.textContent).toContain(message);
 
-    await waitFor(() => {
-      expect(fire).toHaveBeenCalledWith('propertiesPanel.setErrors', {
-        errors: publishedErrors
-      });
-    });
-    expect(searchInput.closest('[data-entry-id="annotation-search"]').className).toContain('has-error');
+    fireEvent.input(searchInput, { target: { value: 'Stage group' } });
 
-    serviceState.current.panelErrors = publishedErrors;
-    fireEvent.input(searchInput, {
-      target: { value: 'Stage group' }
-    });
+    await waitFor(() => expect(getFindings()).toEqual([]));
+    // The panel adapter is the only sender of panel errors.
+    expect(setErrors).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() => {
-      expect(fire).toHaveBeenCalledWith('propertiesPanel.setErrors', {
-        errors: {
-          name: 'Synthetic existing panel error.'
-        }
-      });
+  it('withdraws the form findings with the form and never moves them to another element', async () => {
+    const context = await createProcessContext([
+      { id: 'Task_First', type: 'bpmn:Task', name: 'First' },
+      { id: 'Task_Second', type: 'bpmn:Task', name: 'Second' }
+    ]);
+    setServices(context);
+    const elementIds = () => serviceState.current.findings.getAll().map(({ scope }) => scope.elementId);
+    const reported = new Set();
+    serviceState.current.findings.subscribe(() => elementIds().forEach(id => reported.add(id)));
+
+    const view = render(h(AnnotationListEntry, { element: context.elements.Task_First }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.click(screen.getByText('Save annotation'));
+    await waitFor(() => expect(elementIds()).toEqual([ 'Task_First' ]));
+
+    // The panel keeps the component when the selection changes.
+    await act(async () => view.rerender(h(AnnotationListEntry, { element: context.elements.Task_Second })));
+    expect(elementIds()).toEqual([]);
+    expect(reported).toEqual(new Set([ 'Task_First' ]));
+
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.click(screen.getByText('Save annotation'));
+    await waitFor(() => expect(elementIds()).toEqual([ 'Task_Second' ]));
+    expect(reported).toEqual(new Set([ 'Task_First', 'Task_Second' ]));
+
+    await act(async () => view.unmount());
+    expect(elementIds()).toEqual([]);
+  });
+
+  it('leaves no finding behind when the element gets another id', async () => {
+    const context = await createTestContext({ id: 'Task_OldId', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.click(screen.getByText('Save annotation'));
+    await waitFor(() => expect(getFindings()).toHaveLength(1));
+
+    // bpmn-js changes the id of the same element object.
+    context.element.id = 'Task_NewId';
+    await act(async () => context.eventBus.fire('elements.changed', { elements: [ context.element ] }));
+
+    await waitFor(() => expect(getFindings()).toEqual([]));
+    view.unmount();
+  });
+
+  it('leads propertiesPanel.showEntry to the search field and to the form message', async () => {
+    const context = await createTestContext({ id: 'Task_ShowEntry', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.click(screen.getByText('Save annotation'));
+    const { showEntryRefs } = serviceState.current;
+    expect(showEntryRefs['annotation-form'].current.textContent)
+      .toBe('Please provide free text or at least one coding before saving.');
+    expect(showEntryRefs['annotation-form'].current.tabIndex).toBe(-1);
+
+    fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'loinc' } });
+    expect(showEntryRefs['annotation-search'].current).toBe(getControlByLabel(view.container, 'Search'));
+  });
+
+  it('keeps working when listeners of the host throw', async () => {
+    const context = await createTestContext({ id: 'Task_HostListener', type: 'bpmn:Task' });
+    const failure = new TerminologyRequestError('Synthetic failure', { kind: 'network', host: 'tx.example.test' });
+    setServices(context, {
+      terminologyRegistry: {
+        listProviders: () => [PROVIDERS[1]],
+        search: vi.fn().mockRejectedValueOnce(failure).mockResolvedValue({ items: [SEARCH_RESULTS.loinc[0]] })
+      }
     });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    const throwing = () => { throw new Error('Synthetic listener failure'); };
+    context.eventBus.on('medicalTerminology.error', throwing);
+    serviceState.current.diagnosticsEventBus.on('bpmPlusDiagnostics.changed', throwing);
+
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.click(screen.getByText('Save annotation'));
+    await waitFor(() => expect(getFindings()).toHaveLength(1));
+
+    fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'loinc' } });
+    const searchInput = getControlByLabel(view.container, 'Search');
+    const field = searchInput.closest('[data-entry-id="annotation-search"]');
+    fireEvent.input(searchInput, { target: { value: 'failed search' } });
+    await waitFor(() => expect(field.textContent).toContain('LOINC could not be reached.'));
+    await waitFor(() => expect(getFindings()).toHaveLength(2));
+
+    fireEvent.input(searchInput, { target: { value: 'Stage group' } });
+    await waitFor(() => expect(view.container.querySelectorAll('.search-suggestion')).toHaveLength(1));
+    expect(field.className).not.toContain('has-error');
+    await waitFor(() => expect(getFindings()).toEqual([]));
+    // Only the listener of the extension's own event ends in a rejection.
+    await waitFor(() => expect(unhandled).toHaveBeenCalledTimes(1));
+    process.off('unhandledRejection', unhandled);
+  });
+
+  it.each([ '', undefined ])('shows the English error when the host translates to %j', async translation => {
+    const context = await createTestContext({ id: 'Task_NoTranslation', type: 'bpmn:Task' });
+    setServices(context, {
+      translate: () => translation,
+      terminologyRegistry: {
+        listProviders: () => [PROVIDERS[1]],
+        search: vi.fn().mockRejectedValue(new TerminologyRequestError('Synthetic failure', { kind: 'network' }))
+      }
+    });
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'bad id!' } });
+    fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'loinc' } });
+    fireEvent.input(getControlByLabel(view.container, 'Search'), { target: { value: 'synthetic' } });
+
+    await waitFor(() => expect(getFindings().map(([ message ]) => message)).toEqual(expect.arrayContaining([
+      'ID may only contain letters, numbers, dots, underscores, and hyphens.',
+      'LOINC could not be reached. Check your network connection and server URL.'
+    ])));
+  });
+
+  it('shows a host message for the terminology entry next to the own one', async () => {
+    const context = await createTestContext({ id: 'Task_HostError', type: 'bpmn:Task' });
+    const own = 'Please provide free text or at least one coding before saving.';
+    setServices(context, { panelErrors: { 'medical-terminology': 'Synthetic host error.' } });
+
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.click(screen.getByText('Save annotation'));
+
+    expect([ ...view.container.querySelectorAll('.bio-properties-panel-error') ].map(node => node.textContent))
+      .toEqual([ own, 'Synthetic host error.' ]);
+
+    // The panel map repeats the own message at the group entry; it shows once.
+    serviceState.current.panelErrors = { 'annotation-form': own, 'medical-terminology': own };
+    view.rerender(h(AnnotationListEntry, { element: context.element }));
+    expect(view.container.querySelectorAll('.bio-properties-panel-error')).toHaveLength(1);
   });
 
   it('distinguishes an unselected result from an invalid search', async () => {
@@ -1770,6 +1895,9 @@ describe('terminology properties panel UI', () => {
 
     const xml = await serializeXml(context.moddle, context.definitions);
     expect((xml.match(/<mt:annotation\b/g) || [])).toHaveLength(1);
+
+    fireEvent.click(screen.getByTitle('Remove coding'));
+    await waitFor(() => expect(getFindings()).toEqual([]));
   });
 
   it('marks the ID field and shows its error below the field', async () => {
@@ -1779,7 +1907,6 @@ describe('terminology properties panel UI', () => {
       name: 'Configured Task'
     });
 
-    const fire = vi.spyOn(context.eventBus, 'fire');
     setServices(context);
 
     const view = render(h(AnnotationListEntry, { element: context.element }));
@@ -1794,26 +1921,18 @@ describe('terminology properties panel UI', () => {
 
     expect(screen.getByText('ID may only contain letters, numbers, dots, underscores, and hyphens.')).toBeTruthy();
     expect(getControlByLabel(view.container, 'ID').closest('.bio-properties-panel-entry').className).toContain('has-error');
-    const publishedErrors = {
-      'medical-terminology': 'ID may only contain letters, numbers, dots, underscores, and hyphens.',
-      'annotation-id': 'ID may only contain letters, numbers, dots, underscores, and hyphens.'
-    };
-    await waitFor(() => {
-      expect(fire).toHaveBeenCalledWith('propertiesPanel.setErrors', {
-        errors: publishedErrors
-      });
-    });
+    await waitFor(() => expect(getFindings()).toEqual([
+      [
+        'ID may only contain letters, numbers, dots, underscores, and hyphens.',
+        [ 'annotation-id', 'medical-terminology' ]
+      ]
+    ]));
 
-    serviceState.current.panelErrors = publishedErrors;
     fireEvent.input(getControlByLabel(view.container, 'ID'), {
       target: { value: 'valid-id' }
     });
 
-    await waitFor(() => {
-      expect(fire).toHaveBeenCalledWith('propertiesPanel.setErrors', {
-        errors: {}
-      });
-    });
+    await waitFor(() => expect(getFindings()).toEqual([]));
   });
 
   it('clears the missing-content error when free text is entered', async () => {
@@ -1823,7 +1942,6 @@ describe('terminology properties panel UI', () => {
       name: 'Form Error Reset Task'
     });
 
-    const fire = vi.spyOn(context.eventBus, 'fire');
     setServices(context);
 
     const view = render(h(AnnotationListEntry, { element: context.element }));
@@ -1831,14 +1949,12 @@ describe('terminology properties panel UI', () => {
     fireEvent.click(screen.getByText('Save annotation'));
 
     expect(screen.getByText('Please provide free text or at least one coding before saving.')).toBeTruthy();
-    await waitFor(() => {
-      expect(fire).toHaveBeenCalledWith('propertiesPanel.setErrors', {
-        errors: {
-          'medical-terminology': 'Please provide free text or at least one coding before saving.',
-          'annotation-form': 'Please provide free text or at least one coding before saving.'
-        }
-      });
-    });
+    await waitFor(() => expect(getFindings()).toEqual([
+      [
+        'Please provide free text or at least one coding before saving.',
+        [ 'annotation-form', 'medical-terminology' ]
+      ]
+    ]));
 
     fireEvent.input(getControlByLabel(view.container, 'Free text'), {
       target: { value: 'Obviously synthetic annotation' }
@@ -3127,6 +3243,35 @@ describe('terminology properties panel UI', () => {
       expect(select().selectedIndex).toBe(0);
       expect(select().value).toBe('');
     });
+
+    it('leaves no server finding behind when it is removed in the moment its search fails', async () => {
+      const { TerminologyRegistry } = await import('../../src/core/TerminologyRegistry.js');
+      const registry = new TerminologyRegistry();
+      registry.register({
+        ...createProvider('api-a', 'API-A'),
+        search: async () => {
+          // Later than the input event, whose end lets the panel react at once.
+          await new Promise(resolve => setTimeout(resolve));
+          registry.unregister('api-a');
+          throw new TerminologyRequestError('Synthetic failure', {
+            kind: 'authorization', status: 401, host: 'tx.example.test'
+          });
+        }
+      });
+
+      const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+      setServices(context, { terminologyRegistry: registry });
+      const errorListener = vi.fn();
+      context.eventBus.on('medicalTerminology.error', errorListener);
+      const view = render(h(AnnotationListEntry, { element: context.element }));
+
+      fireEvent.click(screen.getByText('+ Add annotation'));
+      fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'api-a' } });
+      fireEvent.input(getControlByLabel(view.container, 'Search'), { target: { value: 'synthetic' } });
+      await waitFor(() => expect(errorListener).toHaveBeenCalledTimes(1));
+
+      expect(getFindings().filter(([ , entryIds ]) => entryIds === null)).toEqual([]);
+    });
   });
 
   describe('results hidden by the provider (filteredOut)', () => {
@@ -3278,7 +3423,7 @@ async function createProcessContext(elementDefinitions) {
       process.flowElements.push(businessObject);
     }
 
-    elements[definition.id] = { businessObject };
+    elements[definition.id] = { id: definition.id, businessObject };
   }
 
   const { modeling, eventBus, commandStack } = createAnnotationCommandStack();
@@ -3294,8 +3439,27 @@ async function createProcessContext(elementDefinitions) {
   };
 }
 
+function translate(value, replacements = {}) {
+  return value.replace(/{([^}]+)}/g, (_, key) => replacements[key] ?? `{${key}}`);
+}
+
+/** Messages of the findings with the entries that show them, `null` for the application. */
+function getFindings() {
+  return serviceState.current.findings.getAll().map(({ message, report }) => [
+    message,
+    report?.propertiesPanel.entryIds ?? null
+  ]);
+}
+
 function setServices(context, overrides = {}) {
+  const { diagnostics, eventBus, store } = setupDiagnostics({
+    translate: overrides.translate || translate,
+    registry: overrides.terminologyRegistry
+  });
   serviceState.current = {
+    findings: store,
+    terminologyDiagnostics: diagnostics,
+    diagnosticsEventBus: eventBus,
     moddle: context.moddle,
     modeling: context.modeling,
     eventBus: context.eventBus,
@@ -3304,9 +3468,7 @@ function setServices(context, overrides = {}) {
         Object.values(context.elements).forEach(callback);
       }
     },
-    translate: (value, replacements = {}) => value.replace(/{([^}]+)}/g, (_, key) =>
-      replacements[key] ?? `{${key}}`
-    ),
+    translate,
     terminologyRegistry: {
       listProviders: () => PROVIDERS,
       search: vi.fn(async (term, providerId) => ({

@@ -84,6 +84,39 @@ and `options.offset`, request displays in `options.language` when it is set, for
 `options.signal` to cancellable requests, set `sourceType: 'api'` if `search()` calls a remote
 server (so the properties panel throttles keystrokes), and set `system` on every returned concept when one provider aggregates multiple code systems.
 
+## Report server problems
+
+If a search fails, the properties panel shows this at the search field. It also reports a
+[finding](/properties-panel/#findings) about the server, but only if the error of `search()` says which
+server failed and how. `FhirProvider` and `SnomedCtProvider` do that. In a provider of your own, add
+the fields to the error:
+
+```js
+throw Object.assign(new Error('Search failed.'), {
+  kind: 'server',
+  host: 'terminology.example.org',
+  status: 503
+});
+```
+
+| `kind` | Use it when the server |
+| --- | --- |
+| `network` | cannot be reached |
+| `timeout` | does not answer in time |
+| `server` | answers with an HTTP error; `status` is required, and a finding follows from 500 on |
+| `authorization` | denies access |
+| `redirect` | redirects the request |
+| `data` | returns data that the provider cannot read |
+
+The panel withdraws the finding when a later search works. For that, the provider names the server
+too:
+
+- Report `sourceType: 'api'`, and as `sourceLabel` the same text as `host` in the errors. With another
+  text, a search that works does not end a warning that another terminology caused. In a
+  `FallbackProvider` it does not even end the warning of the same terminology.
+- If the provider has more than one source, set `answeredByServer` in the search result: the `host`
+  of the server that answered, or `false` if no server was asked.
+
 ## Reuse a transport adapter
 
 An adapter handles HTTP and response mapping; a provider supplies identity, capabilities,

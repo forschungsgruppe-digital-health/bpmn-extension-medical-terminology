@@ -149,7 +149,7 @@ in undo and redo.
   announce the list and the active result.
 - The panel requests at most 15 results and has no paging control.
 - Network, authentication, server, timeout, and invalid-data failures are displayed in the
-  panel without writing incomplete data to the model.
+  panel without writing incomplete data to the model. See [Findings](#findings).
 
 The result's `system`, `version`, `code`, and `display` values are copied into an
 `mt:coding` element. The panel does not derive or rewrite those values later.
@@ -203,11 +203,79 @@ The default values are exported as
 [`DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG`](/api/variables/default_terminology_properties_config/)
 and listed on [Default configuration](/configuration/defaults/#properties-panel).
 
+## Findings
+
+The extension reports its problems as findings to
+[`@forschungsgruppe-digital-health/bpm-plus-diagnostics`](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics),
+which is installed as a dependency. `TerminologyPropertiesPanelModule` brings the service
+`bpmPlusDiagnostics` and the panel adapter along, so a host registers nothing else.
+
+| Problem | Finding | Withdrawn |
+| --- | --- | --- |
+| Invalid or duplicate annotation ID, missing content, duplicate coding, failed search | `error` at the element, shown at the field and at the group | when it is solved or the form closes |
+| Terminology server not reachable, no answer in time, HTTP 500 or above | `warning` for the application, one per server | when this server answers again, or with **Dismiss** |
+| Terminology server denies access, redirects, or returns invalid data | `error` for the application, one per server and kind of problem | when a search with the same terminology works again, or with **Dismiss** |
+
+A server finding also goes away when the providers that had the problem are unregistered. Concepts
+that an offline package with server fallback finds locally leave the finding as it is. A custom
+provider needs [a few fields](/extending/#report-server-problems) for server findings. The source
+name of all findings is `medical-terminology`.
+
+A finding for the application belongs to no element, so by default neither the panel nor a marker
+shows it. The findings list and the banner of the library show it, with the **Dismiss** button, if
+the host adds one of them. Without them the user only sees the failed search at the search field. A
+host can also read all findings itself:
+
+```js
+modeler.get('eventBus').on('bpmPlusDiagnostics.changed', ({ findings }) => {
+  console.log(findings.map(({ source, severity, message }) => ({ source, severity, message })));
+});
+```
+
+Diagrams that share one findings store (`bpmPlusDiagnostics: { store }`) need different element IDs.
+Otherwise a form problem of one diagram also shows in the panel of the other.
+
+Markers in the diagram, a findings list and a banner are optional parts of the library. To use them,
+install the library in the host too, in exactly the version that this package depends on. The first
+command shows this version:
+
+```bash
+npm ls @forschungsgruppe-digital-health/bpm-plus-diagnostics
+npm install --save-exact @forschungsgruppe-digital-health/bpm-plus-diagnostics@<version>
+```
+
+Without a version npm can install `0.0.0-stage`, an empty placeholder. With another version npm
+installs two copies. Then follow the
+[integration guide](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/blob/main/docs/integration-guide.md)
+of the library. The demo shows the markers and the list in
+[`demo/src/diagnostics.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/diagnostics.js).
+
+:::caution[What changes for the host]
+- The minimum versions of `bpmn-js`, `bpmn-js-properties-panel` and `@bpmn-io/properties-panel` are
+  higher. With older versions npm stops with `ERESOLVE` or raises them without a message.
+  [Raise them first](/compatibility/#older-versions-of-bpmn-js).
+- The panel adapter takes over `propertiesPanel.setErrors` and `propertiesPanel.setDiagnostics` of
+  every sender in the editor and sends one merged map. If the host and this extension name the same
+  entry, the panel shows the message of the host.
+- A message that the host sends with these events belongs to the element that is selected at that
+  moment. It is dropped when another element is selected. Without the adapter the panel kept it until
+  the next event. Send it again on `selection.changed`, or report it to `bpmPlusDiagnostics` as a
+  finding of an own source, which stays.
+- A host that must stay the only sender sets
+  `bpmPlusDiagnostics: { propertiesPanel: { mode: 'consumer' } }` in the modeler options. The
+  fields of the annotation form still show their own messages.
+- Remove an own module that turns `TERMINOLOGY_ERROR_EVENT` into findings. It would report the
+  same failure a second time.
+- The library declares Node.js 22.12 or later. npm warns on older versions, and an installation with
+  `engine-strict` fails there. In the browser this has no effect.
+- The library is a release candidate and calls itself experimental.
+:::
+
 ### Listening for search errors (`TERMINOLOGY_ERROR_EVENT`)
 
-When a provider search fails, the properties panel displays the error inline and fires
-`TERMINOLOGY_ERROR_EVENT` on the bpmn-js `eventBus` so the host application can log or react
-to it:
+When a provider search fails, the extension also fires `TERMINOLOGY_ERROR_EVENT` on the bpmn-js
+`eventBus` with the original error, for example for a log. No event follows when a later search
+works; use the findings for that.
 
 ```js
 import {
@@ -332,7 +400,8 @@ the original layout, switch comments off before you save.
 
 Every text of the terminology group goes through the bpmn-js service
 `translate(template, replacements)`: labels, placeholders, buttons, tooltips, status hints,
-validation and search errors, and the `aria-label` of the `MT` badge. The English text is the key.
+validation and search errors, [findings](#findings) about terminology servers, and the `aria-label`
+of the `MT` badge. The English text is the key.
 Values that change are `{placeholders}`, which the service fills from `replacements`. The extension
 keeps no language setting of its own.
 
@@ -378,11 +447,22 @@ Not translated through this service:
 - The text of [generated comments](#generated-comments), which is built from the `mt:` data.
 - Messages for developers in the browser console and in thrown errors.
 
+Two things to know about [findings](#findings):
+
+- The markers and the findings list of `bpm-plus-diagnostics` ask the same service for
+  [texts of their own](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/blob/main/docs/i18n.md),
+  which are not in the table below. Some of their keys, such as `Message` and `Error`, are also keys
+  of the properties panel of bpmn-js, where they name parts of BPMN. The demo keeps the two apart
+  (`demo/src/diagnostics.js`).
+- A failed search and a finding about a server keep the language they were reported in, also after
+  the host has switched to another one.
+
 ### Translation keys
 
 The table lists every key with a German translation that can be copied into the dictionary of the
 example above. The demo shows the terminology group in German with this table
-(`demo/src/panel-i18n.js`); the texts of bpmn-js itself stay English there.
+(`demo/src/panel-i18n.js`), and the findings list and the markers with a second one
+(`demo/src/diagnostics-i18n.js`); the texts of bpmn-js itself stay English there.
 
 | Key | German |
 | --- | --- |
@@ -440,6 +520,13 @@ example above. The demo shows the terminology group in German with this table
 | `{providerName} redirected the search request. Use a redirect-free endpoint or a host-owned same-origin endpoint.` | {providerName} hat die Suchanfrage umgeleitet. Einen Endpunkt ohne Umleitung oder einen eigenen Endpunkt mit gleichem Ursprung verwenden. |
 | `{providerName} did not respond in time. Please try again.` | {providerName} hat nicht rechtzeitig geantwortet. Bitte erneut versuchen. |
 | `{providerName} could not be reached. Check your network connection and server URL.` | {providerName} ist nicht erreichbar. Netzwerkverbindung und Server-URL prüfen. |
+| `Terminology server {host} could not be reached. Check your network connection and the server URL.` | Terminologieserver {host} ist nicht erreichbar. Netzwerkverbindung und Server-URL prüfen. |
+| `Terminology server {host} did not respond in time. Try again later.` | Terminologieserver {host} hat nicht rechtzeitig geantwortet. Später erneut versuchen. |
+| `Terminology server {host} is currently unavailable. Try again later.` | Terminologieserver {host} ist derzeit nicht verfügbar. Später erneut versuchen. |
+| `Terminology server {host} denied access. Check the server credentials and permissions.` | Terminologieserver {host} hat den Zugriff verweigert. Zugangsdaten und Berechtigungen des Servers prüfen. |
+| `Terminology server {host} redirected the request. Configure a redirect-free endpoint.` | Terminologieserver {host} hat die Anfrage umgeleitet. Einen Endpunkt ohne Umleitung konfigurieren. |
+| `Terminology server {host} returned invalid terminology data. Check the server compatibility.` | Terminologieserver {host} hat ungültige Terminologiedaten geliefert. Kompatibilität des Servers prüfen. |
+| `Dismiss` | Ausblenden |
 
 ## Known limitations
 

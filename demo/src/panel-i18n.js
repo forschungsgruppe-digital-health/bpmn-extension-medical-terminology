@@ -10,25 +10,33 @@ const GERMAN = new Map(
 const TERMINOLOGY_GROUP = '[data-group-id="group-medical-terminology"]';
 
 /**
- * German texts for the terminology group of the properties panel and the `MT`
- * badges, as a host adds them: a `translate` service in place of the one of
- * bpmn-js. A text without a translation, such as those of bpmn-js itself, stays
+ * A `translate` service with German texts. A text without a translation stays
  * English.
  *
+ * @param {Map<string, string>} german - German text per English one.
  * @param {() => string} getLanguage - Read for each text, so that the service
  *   follows the DE | EN switch.
- * @returns {{ translate: [ 'value', Function ] }} A bpmn-js module.
  */
-export function createPanelTranslateModule(getLanguage) {
-  function translate(template, replacements = {}) {
-    const text = (getLanguage() === 'de' && GERMAN.get(template)) || template;
+export function createTranslate(german, getLanguage) {
+  return function translate(template, replacements = {}) {
+    const text = (getLanguage() === 'de' && german.get(template)) || template;
 
     return text.replace(/{([^}]+)}/g, (placeholder, key) =>
       key in replacements ? replacements[key] : placeholder
     );
-  }
+  };
+}
 
-  return { translate: [ 'value', translate ] };
+/**
+ * German texts for the terminology group of the properties panel and the `MT`
+ * badges, as a host adds them: a `translate` service in place of the one of
+ * bpmn-js. The texts of bpmn-js itself stay English.
+ *
+ * @param {() => string} getLanguage
+ * @returns {{ translate: [ 'value', Function ] }} A bpmn-js module.
+ */
+export function createPanelTranslateModule(getLanguage) {
+  return { translate: [ 'value', createTranslate(GERMAN, getLanguage) ] };
 }
 
 /**

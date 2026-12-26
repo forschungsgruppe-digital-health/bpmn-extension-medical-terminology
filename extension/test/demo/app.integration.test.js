@@ -11,12 +11,14 @@ import { LIVE_SEARCH_CONSENT_KEY } from '../../../demo/src/live-search.js';
 import { SNOMED_DECLARATION_KEY } from '../../../demo/src/snomed-unlock.js';
 
 const activeRegistryRef = vi.hoisted(() => ({ current: null }));
+const activeInjectorRef = vi.hoisted(() => ({ current: null }));
 
-function captureTerminologyRegistry(terminologyRegistry) {
+function captureTerminologyRegistry(terminologyRegistry, injector) {
   activeRegistryRef.current = terminologyRegistry;
+  activeInjectorRef.current = injector;
   return {};
 }
-captureTerminologyRegistry.$inject = [ 'terminologyRegistry' ];
+captureTerminologyRegistry.$inject = [ 'terminologyRegistry', 'injector' ];
 
 // Upstream bpmn.io packages use extensionless/directory ESM imports that need a
 // bundler; shim only those two peer imports so demo/src/app.js and the entire
@@ -118,6 +120,8 @@ beforeEach(() => {
 
 afterEach(() => {
   activeRegistryRef.current = null;
+  activeInjectorRef.current = null;
+  vi.doUnmock('../../../demo/src/demo-config.js');
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   window.sessionStorage.clear();
@@ -297,5 +301,96 @@ describe('demo/src/app.js runtime integration', () => {
 
     expect(document.getElementById('btn-live-search-open').hidden).toBe(true);
     expect(document.querySelector('.demo-notice__text[data-server-mode="configured"]').hidden).toBe(false);
+  });
+
+  it('shows form errors and terminology failures as findings below the canvas', async () => {
+    await bootDemoApp();
+    expect(console.error).not.toHaveBeenCalled();
+
+    const findings = document.getElementById('findings');
+    const rows = () => [ ...findings.querySelectorAll('tbody tr') ].map(row => row.textContent);
+    expect(findings.hidden).toBe(false);
+    expect(findings.closest('[lang]').getAttribute('lang')).toBe('en');
+    expect(rows()).toEqual([]);
+
+    const reporter = activeInjectorRef.current.get('terminologyDiagnostics');
+
+    // An error of the annotation form: marker at the element and row.
+    reporter.setFormErrors('Task_Staging', { 'annotation-id': 'Synthetic ID error' });
+    expect(rows()).toEqual([ expect.stringMatching(/Synthetic ID error.*Perform TNM Staging/) ]);
+    expect(document.querySelectorAll('#canvas .bpd-marker--error')).toHaveLength(1);
+    reporter.withdrawFormErrors();
+    expect(rows()).toEqual([]);
+    expect(document.querySelectorAll('#canvas .bpd-marker')).toHaveLength(0);
+
+    // A terminology server that fails: a row for the application until a search works.
+    const failure = Object.assign(new Error('Synthetic failure'), { kind: 'network', host: 'tx.example.test' });
+    reporter.reportSearchFailure(failure, 'loinc');
+    expect(rows()).toHaveLength(1);
+    reporter.reportSearchSuccess({ id: 'loinc' });
+    expect(rows()).toEqual([]);
+
+    // Dismissible as well.
+    reporter.reportSearchFailure(failure, 'loinc');
+    expect(rows()).toEqual([ expect.stringMatching(/tx\.example\.test could not be reached.*Application.*checked at/) ]);
+    fireEvent.click(findings.querySelector('.bpd-list__action'));
+    expect(rows()).toEqual([]);
+
+    // The page lowers the list while it is collapsed.
+    const toggle = findings.querySelector('.bpd-list__toggle');
+    fireEvent.click(toggle);
+    expect(findings.classList.contains('app-findings--collapsed')).toBe(true);
+    fireEvent.click(toggle);
+    expect(findings.classList.contains('app-findings--collapsed')).toBe(false);
+  });
+
+  it('shows the findings in the language of the page and leaves the words of bpmn-js alone', async () => {
+    await bootDemoApp();
+
+    const findings = document.getElementById('findings');
+    const text = selector => findings.querySelector(selector).textContent;
+    const headings = () => [ ...findings.querySelectorAll('thead th') ].map(node => node.textContent);
+    const markerLabel = () => document.querySelector('#canvas .bpd-marker button').getAttribute('aria-label');
+    const switchTo = language => fireEvent.click(document.querySelector(`[data-lang-switch="${language}"]`));
+
+    activeInjectorRef.current.get('terminologyDiagnostics')
+      .setFormErrors('Task_Staging', { 'annotation-id': 'Synthetic ID error' });
+    fireEvent.click(findings.querySelector('.bpd-list__toggle'));
+
+    switchTo('de');
+    expect(findings.getAttribute('lang')).toBe('de');
+    expect(findings.querySelectorAll('table')).toHaveLength(1);
+    expect(text('.bpd-list__title')).toBe('Befunde');
+    expect(headings()).toEqual([ 'Meldung', 'Element', 'Quelle' ]);
+    expect(text('tbody')).toContain('Fehler: Synthetic ID error');
+    expect(markerLabel()).toBe('1 Fehler');
+
+    // The new list keeps the state of the old one.
+    expect(findings.querySelector('.bpd-list__toggle').getAttribute('aria-expanded')).toBe('false');
+    expect(findings.classList.contains('app-findings--collapsed')).toBe(true);
+
+    // The properties panel of bpmn-js asks for the message and the error of BPMN.
+    const translate = activeInjectorRef.current.get('translate');
+    expect([ translate('Message'), translate('Error') ]).toEqual([ 'Message', 'Error' ]);
+
+    switchTo('en');
+    expect(findings.getAttribute('lang')).toBe('en');
+    expect(headings()).toEqual([ 'Message', 'Element', 'Source' ]);
+    expect(markerLabel()).toBe('1 error');
+  });
+
+  it('runs without the findings display when showDiagnostics is off', async () => {
+    vi.doMock('../../../demo/src/demo-config.js', async importOriginal => {
+      const { DEMO_FEATURES } = await importOriginal();
+      return { DEMO_FEATURES: { ...DEMO_FEATURES, showDiagnostics: false } };
+    });
+    await bootDemoApp();
+
+    expect(console.error).not.toHaveBeenCalled();
+    expect(document.getElementById('findings').hidden).toBe(true);
+    expect(document.getElementById('findings').childElementCount).toBe(0);
+    expect(activeInjectorRef.current.get('bpmPlusDiagnosticsMarkers', false)).toBeFalsy();
+    fireEvent.click(document.querySelector('[data-lang-switch="de"]'));
+    expect(document.documentElement.getAttribute('lang')).toBe('de');
   });
 });

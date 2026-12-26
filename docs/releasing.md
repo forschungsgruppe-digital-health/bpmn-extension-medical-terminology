@@ -139,6 +139,9 @@ version. So check it first:
       once somebody uses it.
 - [ ] **One user action is one undo step, and what a user adds can be removed.**
       By hand, with the [process-designer UI test](DESIGNER-TEST.md).
+- [ ] **`bpm-plus-diagnostics` is a stable version,** not a release candidate:
+      `dependencies` in `extension/package.json`, and see
+      [ADR-0006](adr/0006-findings-through-bpm-plus-diagnostics.md).
 - [ ] **The data format is final:** prefix, namespace URI, types and attributes.
       Diagrams keep them for good. See
       [ADR-0004](adr/0004-namespace-authority-and-versioning.md).

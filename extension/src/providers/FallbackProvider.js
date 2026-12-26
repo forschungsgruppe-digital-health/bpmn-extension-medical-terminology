@@ -5,6 +5,15 @@ function getResultItems(result) {
   return Array.isArray(items) ? items : [];
 }
 
+/** Server that answered, if the result or the provider names it. */
+function getAnsweringServer(provider, result) {
+  return result?.answeredByServer ?? (provider?.sourceType === 'api' ? provider.sourceLabel : undefined);
+}
+
+function withAnsweringServer(result, server) {
+  return result && server !== undefined ? { ...result, answeredByServer: server } : result;
+}
+
 function hasRemoteSearch(provider) {
   return provider?.sourceType === 'api' || provider?.remoteSearch === true;
 }
@@ -87,7 +96,9 @@ export class FallbackProvider extends TerminologyProvider {
 
   /**
    * Search the primary provider first, falling back to the secondary provider
-   * when no concepts match or the primary throws a non-aborted error.
+   * when no concepts match or the primary throws a non-aborted error. The
+   * result names the server that answered in `answeredByServer`; `false` means
+   * that a local primary provider answered.
    *
    * @param {string} term
    * @param {import('../core/types.js').SearchOptions} [options]
@@ -99,7 +110,12 @@ export class FallbackProvider extends TerminologyProvider {
     try {
       primaryResult = await this._primaryProvider.search(term, options);
       if (getResultItems(primaryResult).length > 0) {
-        return primaryResult;
+        return withAnsweringServer(
+          primaryResult,
+          hasRemoteSearch(this._primaryProvider)
+            ? getAnsweringServer(this._primaryProvider, primaryResult)
+            : false
+        );
       }
     } catch (error) {
       // A search the caller cancelled is no provider failure: pass the
@@ -114,14 +130,15 @@ export class FallbackProvider extends TerminologyProvider {
 
     const fallbackResult = await this._fallbackProvider.search(term, options);
     const fallbackItems = getResultItems(fallbackResult);
+    const server = getAnsweringServer(this._fallbackProvider, fallbackResult);
 
     // A fallback page whose items were all hidden (`filteredOut`) still says
     // more than an empty primary result.
     if (fallbackItems.length > 0 || primaryResult === null || fallbackResult?.filteredOut > 0) {
-      return fallbackResult;
+      return withAnsweringServer(fallbackResult, server);
     }
 
-    return primaryResult;
+    return withAnsweringServer(primaryResult, server);
   }
 
   /**

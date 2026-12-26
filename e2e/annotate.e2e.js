@@ -359,6 +359,56 @@ test('shows the line breaks of the free text in the saved annotation', async ({ 
   expect(await saved.evaluate(node => node.scrollHeight - node.clientHeight)).toBe(0);
 });
 
+test('lists an error of the form in the language of the page and leads back to its field', async ({ page }) => {
+  const { panel } = await openSearch(page, 'ihe-xds-class');
+  const list = page.locator('#findings');
+  const marker = page.locator('#canvas .bpd-marker').getByRole('button');
+
+  await test.step('show the error at the field, at the task and in the list', async () => {
+    await panel.getByRole('textbox', { name: 'ID', exact: true }).last().fill('not valid');
+
+    await expect(panel.locator('.bio-properties-panel-error')).toHaveText([/^ID may only contain/]);
+    await expect(marker).toHaveAttribute('aria-label', '1 error');
+    await expect(list.locator('tbody tr')).toHaveText([/Error: ID may only contain/]);
+  });
+
+  await test.step('switch to German', async () => {
+    await page.getByRole('button', { name: 'Deutsch', exact: true }).click();
+
+    await expect(list).toHaveAttribute('lang', 'de');
+    await expect(list.getByRole('columnheader')).toHaveText(['Meldung', 'Element', 'Quelle']);
+    await expect(list.locator('tbody tr')).toHaveText([/Fehler: Die ID darf nur/]);
+    await expect(marker).toHaveAttribute('aria-label', '1 Fehler');
+  });
+
+  await test.step('open the field from the list, and correct it', async () => {
+    const id = panel.getByRole('textbox', { name: 'ID', exact: true }).last();
+
+    await list.locator('tbody').getByRole('button').first().click();
+    await expect(id).toBeFocused();
+    await id.fill('valid-id');
+
+    await expect(list.locator('tbody tr')).toHaveCount(0);
+    await expect(marker).toHaveCount(0);
+  });
+});
+
+test('keeps every entry of the palette within reach in a low window', async ({ page }) => {
+  // The page of a notebook with a screen of 1366 x 768.
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await expect(page.locator('#findings')).toBeVisible();
+
+  const getCovered = () => page.locator('.djs-palette .entry').evaluateAll(entries => entries
+    .filter(entry => {
+      const { x, y, width, height } = entry.getBoundingClientRect();
+      return !entry.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    })
+    .map(entry => entry.dataset.action));
+
+  await expect(page.locator('.djs-palette .entry')).not.toHaveCount(0);
+  await expect.poll(getCovered).toEqual([]);
+});
+
 test('shows the terminology group in the language of the page and keeps an open form', async ({ page }) => {
   const { panel, search } = await openSearch(page, 'ihe-xds-class');
   const group = panel.locator('[data-group-id="group-medical-terminology"]');

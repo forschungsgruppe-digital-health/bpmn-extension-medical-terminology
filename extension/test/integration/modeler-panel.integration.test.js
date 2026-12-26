@@ -47,8 +47,8 @@ vi.mock('@bpmn-io/properties-panel', async (importOriginal) => {
     useError() {
       return undefined;
     },
-    useErrors() {
-      return {};
+    useShowEntryEvent() {
+      return useRef();
     }
   };
 });
@@ -156,23 +156,21 @@ let activeModelers = [];
 async function mountModeler({
   panelModule = TerminologyPropertiesPanelModule,
   terminologyModule = createDefaultTerminologyModule(),
-  xml = COLLABORATION_DIAGRAM
+  xml = COLLABORATION_DIAGRAM,
+  options = {}
 } = {}) {
   const canvasEl = document.createElement('div');
   document.body.append(canvasEl);
 
   const registeredProviders = [];
-  const panelErrors = [];
   const propertiesPanelService = {
     registerProvider(priority, provider) {
       registeredProviders.push({ priority, provider });
-    },
-    setErrors(errors) {
-      panelErrors.push(errors);
     }
   };
 
   const modeler = new BpmnModeler({
+    ...options,
     container: canvasEl,
     additionalModules: [
       { propertiesPanel: [ 'value', propertiesPanelService ] },
@@ -187,7 +185,7 @@ async function mountModeler({
   activeModelerRef.current = modeler;
   await modeler.importXML(xml);
 
-  return { modeler, canvasEl, registeredProviders, panelErrors };
+  return { modeler, canvasEl, registeredProviders };
 }
 
 function getTerminologyEntryIds(modeler, element) {
@@ -196,6 +194,14 @@ function getTerminologyEntryIds(modeler, element) {
   const group = groups.find(entry => entry.id === 'medical-terminology');
 
   return group ? group.entries.map(entry => entry.id) : [];
+}
+
+function renderAnnotationEntry(modeler, element) {
+  const entry = modeler.get('terminologyPropertiesProvider').getGroups(element)([])
+    .find(group => group.id === 'medical-terminology')
+    .entries.find(item => item.id === MEDICAL_TERMINOLOGY_ENTRY_ID);
+
+  return render(h(entry.component, { element, id: entry.id }));
 }
 
 function jsonResponse(body, status = 200) {
@@ -589,12 +595,7 @@ describe('lib integration: BpmnModeler + BpmnPropertiesPanelModule + terminology
     });
 
     const task = modeler.get('elementRegistry').get('Task_1');
-    const groups = modeler.get('terminologyPropertiesProvider').getGroups(task)([]);
-    const entry = groups
-      .find(group => group.id === 'medical-terminology')
-      .entries.find(item => item.id === MEDICAL_TERMINOLOGY_ENTRY_ID);
-
-    const { container, getByText } = render(h(entry.component, { element: task, id: entry.id }));
+    const { container, getByText } = renderAnnotationEntry(modeler, task);
 
     fireEvent.click(getByText('+ Add annotation'));
     const select = container.querySelector('select');
@@ -623,6 +624,87 @@ describe('lib integration: BpmnModeler + BpmnPropertiesPanelModule + terminology
       expect(container.textContent).toContain('Synthetic diagnosis');
       expect(container.textContent).not.toContain('HTTP 404');
     });
+  });
+
+  it('sends form errors to the panel through bpm-plus-diagnostics and keeps errors of the host', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { modeler } = await mountModeler();
+    const eventBus = modeler.get('eventBus');
+    const task = modeler.get('elementRegistry').get('Task_1');
+    modeler.get('selection').select(task);
+
+    // What the panel receives: it listens with the default priority.
+    let panelErrors = {};
+    eventBus.on('propertiesPanel.setErrors', ({ errors }) => {
+      panelErrors = errors;
+    });
+    eventBus.fire('propertiesPanel.setErrors', { errors: { name: 'Synthetic host error.' } });
+
+    const { container, getByText, unmount } = renderAnnotationEntry(modeler, task);
+    fireEvent.click(getByText('+ Add annotation'));
+    fireEvent.input(container.querySelector('#bio-properties-panel-annotation-id'), {
+      target: { value: 'invalid id' }
+    });
+
+    const message = 'ID may only contain letters, numbers, dots, underscores, and hyphens.';
+    await waitFor(() => expect(panelErrors).toEqual({
+      name: 'Synthetic host error.',
+      'annotation-id': message,
+      'medical-terminology': message
+    }));
+    expect(modeler.get('bpmPlusDiagnostics').getByElement('Task_1').map(finding => finding.source).sort())
+      .toEqual([ 'external', 'medical-terminology' ]);
+
+    unmount();
+    await waitFor(() => expect(panelErrors).toEqual({ name: 'Synthetic host error.' }));
+  });
+
+  it('shows the error of the host when both name the same entry, and keeps it when the form closes', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { modeler } = await mountModeler();
+    const eventBus = modeler.get('eventBus');
+    const task = modeler.get('elementRegistry').get('Task_1');
+    modeler.get('selection').select(task);
+    let panelErrors = {};
+    eventBus.on('propertiesPanel.setErrors', ({ errors }) => {
+      panelErrors = errors;
+    });
+
+    const { container, getByText, unmount } = renderAnnotationEntry(modeler, task);
+    fireEvent.click(getByText('+ Add annotation'));
+    fireEvent.input(container.querySelector('#bio-properties-panel-annotation-id'), {
+      target: { value: 'invalid id' }
+    });
+    await waitFor(() => expect(panelErrors).toHaveProperty('annotation-id'));
+
+    eventBus.fire('propertiesPanel.setErrors', { errors: { 'annotation-id': 'Synthetic host error.' } });
+    await waitFor(() => expect(panelErrors).toEqual({
+      'annotation-id': 'Synthetic host error.',
+      'medical-terminology': 'ID may only contain letters, numbers, dots, underscores, and hyphens.'
+    }));
+
+    unmount();
+    await waitFor(() => expect(panelErrors).toEqual({ 'annotation-id': 'Synthetic host error.' }));
+  });
+
+  it('reports findings also when the host turns the panel display off', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { modeler } = await mountModeler({
+      options: { bpmPlusDiagnostics: { displays: { propertiesPanel: false } } }
+    });
+    const setErrors = vi.fn();
+    modeler.get('eventBus').on('propertiesPanel.setErrors', setErrors);
+    const task = modeler.get('elementRegistry').get('Task_1');
+
+    const { container, getByText } = renderAnnotationEntry(modeler, task);
+    fireEvent.click(getByText('+ Add annotation'));
+    fireEvent.click(getByText('Save annotation'));
+
+    const message = 'Please provide free text or at least one coding before saving.';
+    await waitFor(() => expect(modeler.get('bpmPlusDiagnostics').getAll().map(finding => finding.message))
+      .toEqual([ message ]));
+    expect(container.textContent).toContain(message);
+    expect(setErrors).not.toHaveBeenCalled();
   });
 
   it('keeps focus inside the properties panel container after save and delete so Ctrl+Z/Ctrl+Y work immediately', async () => {
