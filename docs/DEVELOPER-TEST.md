@@ -16,7 +16,7 @@ Für eine stabile `0.x`-Version über GitHub Packages (nur mit GitHub-Konto, das
 npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 ```
 
-*(Falls das Host-Projekt ältere Versionen von `bpmn-js`, `bpmn-js-properties-panel` oder `@bpmn-io/properties-panel` hat, als das Paket verlangt, bricht npm mit `ERESOLVE` ab. Dann zuerst [diese Pakete anheben](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#older-versions-of-bpmn-js). `--legacy-peer-deps` nur ergänzen, wenn die Mindestversionen erfüllt sind, und die drei Pakete dann explizit mitinstallieren.)*
+*(Falls das Host-Projekt ältere Versionen von `bpmn-js`, `bpmn-js-properties-panel` oder `@bpmn-io/properties-panel` hat, als das Paket verlangt, bricht npm mit `ERESOLVE` ab oder hebt sie ohne Meldung an. Dann zuerst [diese Pakete anheben](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/compatibility/#older-versions-of-bpmn-js). `--legacy-peer-deps` nur ergänzen, wenn die Mindestversionen erfüllt sind, und die drei Pakete dann explizit mitinstallieren.)*
 
 Minimal-Setup einbinden:
 

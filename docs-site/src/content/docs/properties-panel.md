@@ -252,7 +252,7 @@ of the library. The demo shows the markers and the list in
 
 :::caution[What changes for the host]
 - The minimum versions of `bpmn-js`, `bpmn-js-properties-panel` and `@bpmn-io/properties-panel` are
-  higher. With older versions npm stops with `ERESOLVE`.
+  higher. With older versions npm stops with `ERESOLVE` or raises them without a message.
   [Raise them first](/compatibility/#older-versions-of-bpmn-js).
 - The panel adapter takes over `propertiesPanel.setErrors` and `propertiesPanel.setDiagnostics` of
   every sender in the editor and sends one merged map. If the host and this extension name the same

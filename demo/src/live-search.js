@@ -191,7 +191,8 @@ export function createThrottledFetch({
       response = await fetchFn(input, init);
     } finally {
       // A cached answer would look as if the server worked again. An aborted
-      // request says nothing about the server: a new search aborts the one before.
+      // request keeps the cache: a new search aborts the one before. A timeout
+      // aborts the same signal, so it cannot be told apart here.
       if (!response?.ok && !init.signal?.aborted) {
         cache.clear();
       }

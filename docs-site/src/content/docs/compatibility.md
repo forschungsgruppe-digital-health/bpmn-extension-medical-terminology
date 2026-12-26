@@ -84,8 +84,9 @@ and
 
 ### Older versions of bpmn-js
 
-If the host has a version below the [minimum](#at-a-glance), npm stops with `ERESOLVE`. Raise the
-three packages first, then install the extension:
+If the version ranges in the host's `package.json` do not reach the [minimum](#at-a-glance), npm
+stops with `ERESOLVE`. If they do, npm can raise the installed versions without a message. Either
+way, raise the three packages yourself first, check the application, then install the extension:
 
 ```bash
 npm install "bpmn-js@^18.9.1" "bpmn-js-properties-panel@^5.45.0" "@bpmn-io/properties-panel@^3.35.1"
