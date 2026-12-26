@@ -25,7 +25,7 @@ let bpmnlintBin;
 try {
   bpmnlintBin = require.resolve('bpmnlint/bin/bpmnlint.js');
 } catch {
-  console.error('bpmnlint is not installed. Run `npm install --legacy-peer-deps` first.');
+  console.error('bpmnlint is not installed. Run `npm ci` first.');
   process.exit(1);
 }
 

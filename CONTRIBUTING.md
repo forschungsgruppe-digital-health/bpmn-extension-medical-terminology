@@ -14,12 +14,12 @@ what is wrong.
 ```bash
 git clone https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology.git
 cd bpmn-extension-medical-terminology
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 ```
 
-Use Node.js 24 (`.nvmrc`). It is the version CI tests, and `devEngines` in
-`package.json` names it: `npm install` and `npm ci` stop on any other major
-version.
+Use Node.js 24 (`.nvmrc`) or 22 (22.13 or later). CI tests these two, and
+`devEngines` in `package.json` lists them: npm stops on any other version. To change
+a dependency, see [Lockfile](#lockfile).
 
 ## Layout
 
@@ -148,10 +148,12 @@ them. The root `CHANGELOG.md` is written by hand.
 ### Lockfile
 
 Change dependencies with `npm install <package>@<range>` or
-`npm update <package>` on Node.js 24, and commit `package.json` and
-`package-lock.json` together. Never edit `package-lock.json` by hand. In a merge
-conflict, take the one of the target branch, let npm add your changes, and commit
-the result:
+`npm update <package>`, and commit `package.json` and `package-lock.json`
+together. Use npm 11, which comes with Node.js 24: npm 10 drops the `libc` fields
+from the lockfile. On Node.js 22 write `npx npm@11 install …`.
+
+Never edit `package-lock.json` by hand. In a merge conflict, take the one of the
+target branch, let npm add your changes, and commit the result:
 
 ```bash
 git checkout origin/dev -- package-lock.json

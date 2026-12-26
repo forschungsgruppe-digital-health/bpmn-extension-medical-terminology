@@ -22,9 +22,9 @@ Before you start, two rules apply to every change without exception:
 
 ### Prerequisites
 
-- **Node.js 24.** The root `package.json` declares `"engines": { "node": ">=24" }`, and its
-  `devEngines` names Node.js 24, the version CI tests: npm stops on any other major version.
-  The [version matrix](/version-matrix/) records the Node major used by CI.
+- **Node.js 22 (22.13 or later) or 24.** `devEngines` in the root `package.json` lists these two,
+  and CI tests both: npm stops on any other version. The [version matrix](/version-matrix/) records
+  the Node majors used by CI.
 - **`xmllint`** (from `libxml2-utils` on Debian and Ubuntu) for the XSD validation steps. Without
   it, `npm run check:xsd` and `npm run xsd:ext` cannot run.
 - A checkout of the repository. Some of the tooling only does its job inside a git working tree.
@@ -32,13 +32,17 @@ Before you start, two rules apply to every change without exception:
 ```bash title="Clone and install"
 git clone https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology.git
 cd bpmn-extension-medical-terminology
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 ```
 
-The repository's `.npmrc` sets `legacy-peer-deps` as well, so a plain `npm install` or `npm ci` in
-the root gives the same result. Every workflow in continuous integration uses the flag too
-(`npm ci --legacy-peer-deps`). It is a precaution, not a requirement: today the dependencies also
-resolve with `--legacy-peer-deps=false`, to the same `package-lock.json`.
+`npm ci` installs exactly the versions in `package-lock.json`. Change a dependency with npm 11, which
+comes with Node.js 24. On Node.js 22 write `npx npm@11 install <package>@<range>`: npm 10, which comes
+with it, rewrites the lockfile.
+
+The repository's `.npmrc` sets `legacy-peer-deps` as well, so a plain `npm ci` in the root gives the
+same result. Every workflow in continuous integration uses the flag too. It is a precaution, not a
+requirement: today the dependencies also resolve with `--legacy-peer-deps=false`, to the same
+versions.
 
 Installing also runs the root `prepare` script, which points git at the repository's committed
 hooks by setting `core.hooksPath` to `.githooks`. It is written so it can never fail an install:
@@ -48,7 +52,7 @@ You can re-run it at any time with `npm run hooks:install`.
 :::tip[Devcontainer]
 The repository ships a `.devcontainer` definition that installs `xmllint` and the workspace
 dependencies on create, and starts the demo modeler on port 5173 on attach. Its image uses
-Node 24, matching the repository's declared minimum.
+Node 24, the version in `.nvmrc`.
 :::
 
 ### Run the demo modeler
@@ -134,7 +138,8 @@ npm run test:coverage   # then open extension/coverage/index.html
 This runs the same suite with Istanbul coverage and fails when a floor in
 `extension/vitest.config.js` is missed. `npm run verify`, the pre-push hook and continuous
 integration use it. A pull request shows the table in the summary of the `validate` run; the HTML
-report is attached there as the `coverage-report` artifact.
+reports are attached there as the artifacts `coverage-report-node-22` and
+`coverage-report-node-24`.
 
 - **What counts:** every JavaScript file under `extension/src/`, also one that no test loads.
   The demo, `tools/` and the private bpmnlint plugin are not shipped and do not count, although
@@ -328,6 +333,10 @@ npm run docs:build     # refresh the TypeDoc output, then build the static site
 npm run docs:preview   # serve the built output
 ```
 
+The site needs Node.js 24, or 22 from 22.23.4 on: Astro stops on an older version. On Node.js 22
+install its dependencies with `npm ci --prefix docs-site`, because npm 10 would rewrite
+`docs-site/package-lock.json`.
+
 Several parts of the site are generated rather than written by hand:
 
 - **`src/content/docs/api/`** is produced by the `starlight-typedoc` plugin while the site builds,
@@ -383,9 +392,9 @@ request from `dev` to `main`. Do not push directly to `main`.
 
 Continuous integration (`.github/workflows/validate.yml`) runs on pushes and pull requests against
 both branches, in two jobs: one installs, lints the BPMN fixtures, asserts that the *invalid*
-fixtures still fail, runs the tests and builds the workspaces; the other runs the full conformance
-and package-convention gates plus an audit of production dependencies that fails on any high or
-critical advisory. A last job, `validate`, passes only if both of them did.
+fixtures still fail, runs the tests and builds the workspaces, on Node.js 22 and on 24; the other
+runs the full conformance and package-convention gates plus an audit of production dependencies that
+fails on any high or critical advisory. A last job, `validate`, passes only if both of them did.
 
 A pull request that is easy to merge tends to look like this:
 

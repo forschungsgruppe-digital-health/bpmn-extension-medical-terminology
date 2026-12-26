@@ -29,7 +29,9 @@ library ships raw ESM (no build step). The central upgrade risk is
 
 3. **Incremental Upgrade**
    - Update the version in the relevant manifest(s).
-   - Reinstall with `npm install --legacy-peer-deps`.
+   - Reinstall with `npm install --legacy-peer-deps` and npm 11, which comes with
+     Node.js 24. On Node.js 22 write `npx npm@11 install --legacy-peer-deps`:
+     npm 10 rewrites `package-lock.json`.
    - Fix any broken imports / deprecated API usage in `extension/src/**` and
      `tools/**`. Keep JSDoc types in sync — no TypeScript.
    - If the change touches a moddle descriptor (`extension/src/moddle/*.json`) or

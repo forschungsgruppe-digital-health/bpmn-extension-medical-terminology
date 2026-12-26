@@ -20,7 +20,9 @@ Run `npm run validate` before you propose a commit or a pull request
 - `npm run test:coverage` — Vitest suite with the coverage floors of
   `extension/vitest.config.js` (`npm test` runs it without coverage)
 
-Install dependencies with `npm install --legacy-peer-deps`.
+Install dependencies with `npm ci --legacy-peer-deps`. Change them with npm 11, which
+comes with Node.js 24 (on Node.js 22: `npx npm@11 install <package>@<range>`): npm 10
+rewrites `package-lock.json`.
 
 ## Hard rules
 

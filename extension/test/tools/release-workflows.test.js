@@ -126,12 +126,17 @@ describe('validate.yml', () => {
   const all = code('validate.yml').join('\n');
 
   it('keeps the documented job names, and `validate` needs every job', () => {
-    // "build-and-test (24)": the job key with its one matrix value.
+    // "build-and-test (22)" and "build-and-test (24)": the job key with a value of the matrix.
     expect(gate['build-and-test'].name).toBe('build-and-test');
-    expect(gate['build-and-test'].text).toMatch(/^ {8}node-version: \[24\]$/m);
+    expect(gate['build-and-test'].text).toMatch(/^ {8}node-version: \[22, 24\]$/m);
     expect(gate.conformance.name).toBe('BPMN conformance & conventions');
     expect(validate.needs.sort()).toEqual(Object.keys(gate).sort());
     expect(validate.text).toMatch(/^ {4}if: \$\{\{ always\(\) \}\}$/m);
+  });
+
+  it('uploads the coverage report of each Node.js version under a name of its own', () => {
+    // A second artifact of the same name fails the job.
+    expect(gate['build-and-test'].text).toMatch(/^ {10}name: coverage-report-node-\$\{\{ matrix\.node-version \}\}$/m);
   });
 
   it('runs on every pull request, whatever its base branch', () => {
