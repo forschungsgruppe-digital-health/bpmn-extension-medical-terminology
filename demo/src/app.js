@@ -54,6 +54,11 @@ const SAMPLES = {
 let uiLanguage = 'en';
 const getUiLanguage = () => uiLanguage;
 
+/** Findings list and markers; null while `DEMO_FEATURES.showDiagnostics` is off. */
+let diagnostics = null;
+const showFindings = () =>
+  diagnostics?.showFindings(modeler, document.getElementById('findings'), uiLanguage);
+
 const FIT_MARGIN = 20;
 
 /**
@@ -188,10 +193,10 @@ async function bootstrap() {
     moddleExtensions.mt = TerminologyModdleDescriptor;
   }
 
-  const diagnostics = DEMO_FEATURES.showDiagnostics ? await import('./diagnostics.js') : null;
+  diagnostics = DEMO_FEATURES.showDiagnostics ? await import('./diagnostics.js') : null;
 
   if (diagnostics) {
-    additionalModules.push(...diagnostics.diagnosticsModules);
+    additionalModules.push(...diagnostics.createDiagnosticsModules(getUiLanguage));
   }
 
   modeler = new BpmnModeler({
@@ -208,7 +213,7 @@ async function bootstrap() {
     moddleExtensions
   });
 
-  diagnostics?.mountFindingsList(modeler, document.getElementById('findings'));
+  showFindings();
 
   const downloadButton = setVisibility('#btn-download', DEMO_FEATURES.showXmlDownload);
   const xmlToggleButton = setVisibility('#btn-xml-toggle', DEMO_FEATURES.showXmlPreview);
@@ -276,6 +281,7 @@ setupLanguageSwitch({
 
     if (modeler) {
       refreshPanelLanguage(modeler);
+      showFindings();
     }
   }
 });

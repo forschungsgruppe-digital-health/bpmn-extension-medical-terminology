@@ -344,6 +344,41 @@ describe('demo/src/app.js runtime integration', () => {
     expect(findings.classList.contains('app-findings--collapsed')).toBe(false);
   });
 
+  it('shows the findings in the language of the page and leaves the words of bpmn-js alone', async () => {
+    await bootDemoApp();
+
+    const findings = document.getElementById('findings');
+    const text = selector => findings.querySelector(selector).textContent;
+    const headings = () => [ ...findings.querySelectorAll('thead th') ].map(node => node.textContent);
+    const markerLabel = () => document.querySelector('#canvas .bpd-marker button').getAttribute('aria-label');
+    const switchTo = language => fireEvent.click(document.querySelector(`[data-lang-switch="${language}"]`));
+
+    activeInjectorRef.current.get('terminologyDiagnostics')
+      .setFormErrors('Task_Staging', { 'annotation-id': 'Synthetic ID error' });
+    fireEvent.click(findings.querySelector('.bpd-list__toggle'));
+
+    switchTo('de');
+    expect(findings.getAttribute('lang')).toBe('de');
+    expect(findings.querySelectorAll('table')).toHaveLength(1);
+    expect(text('.bpd-list__title')).toBe('Befunde');
+    expect(headings()).toEqual([ 'Meldung', 'Element', 'Quelle' ]);
+    expect(text('tbody')).toContain('Fehler: Synthetic ID error');
+    expect(markerLabel()).toBe('1 Fehler');
+
+    // The new list keeps the state of the old one.
+    expect(findings.querySelector('.bpd-list__toggle').getAttribute('aria-expanded')).toBe('false');
+    expect(findings.classList.contains('app-findings--collapsed')).toBe(true);
+
+    // The properties panel of bpmn-js asks for the message and the error of BPMN.
+    const translate = activeInjectorRef.current.get('translate');
+    expect([ translate('Message'), translate('Error') ]).toEqual([ 'Message', 'Error' ]);
+
+    switchTo('en');
+    expect(findings.getAttribute('lang')).toBe('en');
+    expect(headings()).toEqual([ 'Message', 'Element', 'Source' ]);
+    expect(markerLabel()).toBe('1 error');
+  });
+
   it('runs without the findings display when showDiagnostics is off', async () => {
     vi.doMock('../../../demo/src/demo-config.js', async importOriginal => {
       const { DEMO_FEATURES } = await importOriginal();
@@ -355,5 +390,7 @@ describe('demo/src/app.js runtime integration', () => {
     expect(document.getElementById('findings').hidden).toBe(true);
     expect(document.getElementById('findings').childElementCount).toBe(0);
     expect(activeInjectorRef.current.get('bpmPlusDiagnosticsMarkers', false)).toBeFalsy();
+    fireEvent.click(document.querySelector('[data-lang-switch="de"]'));
+    expect(document.documentElement.getAttribute('lang')).toBe('de');
   });
 });

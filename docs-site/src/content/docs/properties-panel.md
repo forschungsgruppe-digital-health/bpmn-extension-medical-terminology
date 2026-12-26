@@ -430,11 +430,22 @@ Not translated through this service:
 - The text of [generated comments](#generated-comments), which is built from the `mt:` data.
 - Messages for developers in the browser console and in thrown errors.
 
+Two things to know about [findings](#findings):
+
+- The markers and the findings list of `bpm-plus-diagnostics` ask the same service for
+  [texts of their own](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/blob/main/docs/i18n.md),
+  which are not in the table below. Some of their keys, such as `Message` and `Error`, are also keys
+  of the properties panel of bpmn-js, where they name parts of BPMN. The demo keeps the two apart
+  (`demo/src/diagnostics.js`).
+- A failed search and a finding about a server keep the language they were reported in, also after
+  the host has switched to another one.
+
 ### Translation keys
 
 The table lists every key with a German translation that can be copied into the dictionary of the
 example above. The demo shows the terminology group in German with this table
-(`demo/src/panel-i18n.js`); the texts of bpmn-js itself stay English there.
+(`demo/src/panel-i18n.js`), and the findings list and the markers with a second one
+(`demo/src/diagnostics-i18n.js`); the texts of bpmn-js itself stay English there.
 
 | Key | German |
 | --- | --- |
