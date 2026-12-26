@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.0.0-rc.5](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v1.0.0-rc.4...terminology-v1.0.0-rc.5) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **extension:** needs bpmn-js 18.9.1, bpmn-js-properties-panel 5.45.0 and @bpmn-io/properties-panel 3.35.1 or later. The panel adapter of bpm-plus-diagnostics takes over propertiesPanel.setErrors and propertiesPanel.setDiagnostics of every sender in the editor; its panel mode 'consumer' turns this off. A message sent with these events is dropped when another element is selected. With npm engine-strict the installation needs Node.js 22.12 or later.
+
+### Features
+
+* **extension:** annotate custom element types of the host and tolerate elements without a business object ([#156](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/156)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* **extension:** draw the MT badge on annotated sequence flows and other connections ([#155](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/155)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* **extension:** make every text of the terminology interface translatable ([#154](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/154)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* **extension:** report problems as findings of bpm-plus-diagnostics ([#132](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/132)) ([916d66e](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/916d66e2d47d011960f7e02b8013b1954dbbfd8c))
+
+
+### Bug Fixes
+
+* add no result with Enter or Tab while the result list is not shown ([#173](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/173)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* honour SearchOptions.language in the bundled providers ([#164](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/164)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* ignore non-numeric SNOMED CT codes with Snowstorm and read package versions in linear time ([#165](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/165)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* leave the right arrow to the cursor while the result list is closed ([#176](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/176)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* make the suggestion list a WAI-ARIA combobox ([#171](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/171)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* move the focus back with Shift+Tab while the result list is open ([#177](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/177)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* raise the contrast of the annotation panel and show the line breaks of the free text ([#180](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/180)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* react in the result list only to the main mouse button and the plain right arrow ([#179](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/179)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* remove characters that XML forbids from annotation text and display ([#163](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/163)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* remove the empty mt:annotations element after the last annotation is deleted ([#166](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/166)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* show an exact code or name first in the search of the bundled terminologies ([#178](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/178)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+* show the code of a SNOMED CT concept without a name with Snowstorm ([#174](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/174)) ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+
+
+### Miscellaneous
+
+* release 1.0.0-rc.5 ([157aafc](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/157aafcbb4a4a9656c0d72628925c38042901436))
+
 ## [1.0.0-rc.4](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v1.0.0-rc.3...terminology-v1.0.0-rc.4) (2026-12-24)
 
 
