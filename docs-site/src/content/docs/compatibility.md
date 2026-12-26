@@ -10,7 +10,7 @@ description: Supported package, runtime, bpmn-js, and framework-independent XML 
 | Package format | Raw ESM |
 | Application build | Vite, esbuild, Rollup (with plugins), or webpack 5 (needs [one extra rule](#bundlers)) |
 | Node for repository development | Node.js 24 |
-| Node for the installation in a host | Node.js 24 or later with `engine-strict`, otherwise a warning on older versions ([reason](/properties-panel/#findings)) |
+| Node for the installation in a host | Node.js 22.12 or later with `engine-strict`, otherwise a warning on older versions ([reason](/properties-panel/#findings)) |
 | bpmn-js | `>=18.9.1` |
 | bpmn-js-properties-panel | `>=5.45.0` |
 | @bpmn-io/properties-panel | `>=3.35.1` |

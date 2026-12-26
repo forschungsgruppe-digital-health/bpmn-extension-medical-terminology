@@ -249,7 +249,7 @@ The demo shows both in
   fields of the annotation form still show their own messages.
 - Remove an own module that turns `TERMINOLOGY_ERROR_EVENT` into findings. It would report the
   same failure a second time.
-- The library declares Node.js 24 or later. npm warns on older versions, and an installation with
+- The library declares Node.js 22.12 or later. npm warns on older versions, and an installation with
   `engine-strict` fails there. In the browser this has no effect.
 - The library is a release candidate and calls itself experimental.
 :::
