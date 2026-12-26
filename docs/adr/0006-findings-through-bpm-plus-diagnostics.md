@@ -3,8 +3,7 @@
 - **Status:** proposed
 - **Date:** 2026-12-23
 - **Deciders:** maintainers (pending)
-
-The number 0005 is taken by the draft in pull request #92.
+- **Supersedes:** [ADR-0005](0005-finding-contract-and-diagnostics-aggregator.md)
 
 ## Context
 
@@ -17,12 +16,12 @@ errors of others. `setErrors` is deprecated since `@bpmn-io/properties-panel`
 the host learned nothing about form problems, and nothing told the host that a
 search worked again (#131).
 
-The draft ADR-0005 in #92 proposed a diagnostics module inside this package. That
-idea became the separate library
+[ADR-0005](0005-finding-contract-and-diagnostics-aggregator.md)
+proposed a diagnostics module inside this package. That idea became the separate library
 `@forschungsgruppe-digital-health/bpm-plus-diagnostics`. It collects findings per
 source, is the only sender of the panel map, and offers markers, a findings list
 and other displays. It ships no rules. Its README calls it experimental and not
-for production use; its first published candidate, `0.1.0-rc.2`, is the version used here.
+for production use. The version used here is the release candidate `0.1.0-rc.3`.
 
 ## Decision
 
@@ -59,8 +58,8 @@ error hook without a fallback.
 - The minimum versions rise to those of the library: `bpmn-js` 18.9.1,
   `bpmn-js-properties-panel` 5.45.0 and `@bpmn-io/properties-panel` 3.35.1. This is
   a breaking change for hosts on older versions.
-- The library declares Node.js 24 or later, so an installation with `engine-strict`
-  fails on older versions.
+- The library declares Node.js 22.12 or later, so an installation with
+  `engine-strict` fails on older versions.
 - A release of this package depends on a library that is a release candidate. A
   stable release should wait for `0.1.0` of the library.
 - Both packages share a scope. A host that takes the scope from GitHub Packages
@@ -73,6 +72,7 @@ error hook without a fallback.
   removes.
 - **Displays in the demo only (#130).** Leaves the hook and its limits in place for
   every other host.
-- **Own module in this package (ADR-0005 in #92).** Would duplicate the library.
+- **Own module in this package ([ADR-0005](0005-finding-contract-and-diagnostics-aggregator.md)).**
+  Would duplicate the library.
 - **`bpmnlint` source for the form rules.** Lint rules check the saved model, not an
   open form, and the lint plugin of this repository is not published.
