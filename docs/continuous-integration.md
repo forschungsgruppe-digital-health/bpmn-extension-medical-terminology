@@ -96,6 +96,12 @@ more:
   data. Raise them by hand, then run `npm run generate:hl7`.
 - **A security update** opens against `main`. Change its base branch to `dev`.
 
+`extension/package.json` names its peers under `devDependencies` too: npm ignores
+peers here (`legacy-peer-deps` in `.npmrc`), so Dependabot could not update a package
+that is only a peer. Raise a major there and in `demo/package.json` together; otherwise
+npm installs two copies. The peer ranges are a promise to the users: change them by
+hand.
+
 If `pr-title` rejects a title, write `chore(deps): …`.
 
 ### npm audit

@@ -14,7 +14,7 @@ library ships raw ESM (no build step). The central upgrade risk is
 
 1. **Version Assessment**
    - Find current version:    root `package.json` (`devDependencies`) and `extension/package.json`
-   (`dependencies` / `peerDependencies`). Detection only.
+   (`dependencies` / `peerDependencies` / `devDependencies`). Detection only.
    - Check the library's changelog and breaking changes.
    - Grep the codebase for deprecated / removed APIs (`extension/src/**`, `tools/**`).
 
@@ -24,6 +24,11 @@ library ships raw ESM (no build step). The central upgrade risk is
      **peer ranges** in multiple packages. Confirm the new version stays within a
      single overlapping range across `extension` and `demo`, and
      widen the peer ranges deliberately rather than pinning.
+   - Raise a major of `bpmn-js`, `bpmn-js-properties-panel` or
+     `@bpmn-io/properties-panel` in `demo/package.json` and in the
+     `devDependencies` of `extension/package.json` together. Otherwise npm
+     installs two copies without an error, and the tests of the extension keep
+     running on the old one.
    - Installs use `npm install --legacy-peer-deps` (intentional, per AGENTS.md);
      do not "fix" this by tightening peers without sign-off.
 
