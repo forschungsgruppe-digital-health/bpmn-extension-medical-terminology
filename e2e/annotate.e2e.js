@@ -393,6 +393,22 @@ test('lists an error of the form in the language of the page and leads back to i
   });
 });
 
+test('keeps every entry of the palette within reach in a low window', async ({ page }) => {
+  // The page of a notebook with a screen of 1366 x 768.
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await expect(page.locator('#findings')).toBeVisible();
+
+  const getCovered = () => page.locator('.djs-palette .entry').evaluateAll(entries => entries
+    .filter(entry => {
+      const { x, y, width, height } = entry.getBoundingClientRect();
+      return !entry.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    })
+    .map(entry => entry.dataset.action));
+
+  await expect(page.locator('.djs-palette .entry')).not.toHaveCount(0);
+  await expect.poll(getCovered).toEqual([]);
+});
+
 test('shows the terminology group in the language of the page and keeps an open form', async ({ page }) => {
   const { panel, search } = await openSearch(page, 'ihe-xds-class');
   const group = panel.locator('[data-group-id="group-medical-terminology"]');
