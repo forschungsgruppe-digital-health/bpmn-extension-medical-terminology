@@ -461,8 +461,29 @@ module.exports = function () {
 Plugins are named `bpmnlint-plugin-<name>` and referenced as
 `plugin:<name>/...` in `.bpmnlintrc`. The current repository plugin lives at
 [`extension/lint/bpmnlint-plugin-terminology/`](../extension/lint/bpmnlint-plugin-terminology/).
-Its `annotation-requires-id` rule checks that every `mt:Annotation` has a
-non-empty ID containing only letters, numbers, dots, underscores, and hyphens:
+Its rules are:
+
+- `annotation-requires-id` checks that every `mt:Annotation` has a non-empty ID
+  containing only letters, numbers, dots, underscores, and hyphens.
+- `no-unrecognized-extension-elements` reports terminology data that the
+  extension cannot read. bpmn-moddle loads such data without a warning, but
+  neither the properties panel nor the rule above sees it. The rule finds:
+  - data of the releases 0.1.0 to 0.1.9, which used the prefix `term` and the
+    namespace `https://clinical-bpmn.org/terminology/v1`;
+  - data in another version of the format, such as `.../ns/terminology/v2`;
+  - the prefix `mt` bound to any other namespace, because the extension cannot
+    save such a diagram;
+  - `mt:` data while the descriptor is not registered.
+
+  Data of other tools is not reported.
+
+`no-unrecognized-extension-elements` takes the prefix and the namespace from
+`lib/namespace.js`, because it also has to work without the descriptor. A test
+fails if that file and the descriptor differ. Another test requires, for each
+rule, a diagram in [`examples/invalid/`](../examples/invalid/) that only this
+rule reports.
+
+The configuration turns on the plugin and registers the descriptor:
 
 ```json
 {
@@ -597,10 +618,11 @@ npm run validate              # all of the above (npm run verify is the same)
 discovers BPMN files under `examples/valid/` and `docs/` and invokes bpmnlint
 with the repository `.bpmnlintrc`. The standard rules check BPMN correctness
 such as connectedness, start/end events, implicit splits, and references. The
-terminology plugin additionally checks annotation IDs. The negative fixtures
-can be checked separately with `npm run lint:invalid`. A custom list of files
-or directories can be passed to the script, as to the roundtrip and XSD scripts
-below; a path that does not exist or holds no diagram fails the check.
+terminology plugin additionally checks annotation IDs and reports terminology
+data that the extension cannot read. The negative fixtures can be checked
+separately with `npm run lint:invalid`. A custom list of files or directories
+can be passed to the script, as to the roundtrip and XSD scripts below; a path
+that does not exist or holds no diagram fails the check.
 
 ### Moddle roundtrip — extension data
 
@@ -614,11 +636,12 @@ it:
 4. requires the second serialization to equal the first; and
 5. compares the number of `mt:` elements before and after parsing.
 
-Serialization instability or dropped extension elements fails the check.
-Unknown extension warnings are non-fatal by default and can be promoted with
-`node tools/moddle-roundtrip.mjs --strict`. This is the authoritative check
-for the terminology descriptor; the BPMN XSD cannot prove the shape of
-foreign extension content.
+Serialization instability or dropped extension elements fails the check. So
+does a diagram that cannot be written back, for example because it binds the
+prefix `mt` to another namespace. Unknown extension warnings are non-fatal by
+default and can be promoted with `node tools/moddle-roundtrip.mjs --strict`.
+This is the authoritative check for the terminology descriptor; the BPMN XSD
+cannot prove the shape of foreign extension content.
 
 ### Generated extension schema
 
