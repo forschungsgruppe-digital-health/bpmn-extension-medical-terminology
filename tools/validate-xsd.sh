@@ -65,7 +65,7 @@ fi
 # Locate the BPMN20.xsd shipped with bpmn-moddle.
 MODDLE_PKG="$(node -e "process.stdout.write(require.resolve('bpmn-moddle/package.json'))" 2>/dev/null)"
 if [ -z "$MODDLE_PKG" ]; then
-  unavailable "bpmn-moddle not installed (run npm install --legacy-peer-deps)"
+  unavailable "bpmn-moddle not installed (run npm ci)"
 fi
 XSD="$(dirname "$MODDLE_PKG")/resources/bpmn/xsd/BPMN20.xsd"
 if [ ! -f "$XSD" ]; then

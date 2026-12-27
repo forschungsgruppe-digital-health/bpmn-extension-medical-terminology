@@ -78,8 +78,8 @@ point, and recommended publishing metadata.
 
 ### Q7 — Test regression
 
-When a pull request or push is validated, the Node 24 workflow runs the
-extension Vitest suite and builds the demo after the tests pass. See the
+When a pull request or push is validated, the workflow runs the extension
+Vitest suite on Node 22 and 24 and builds the demo after the tests pass. See the
 [version matrix](../../docs-site/src/content/docs/version-matrix.md) for the
 current tested toolchain.
 

@@ -93,7 +93,7 @@ formal accepted ADRs in `docs/adr/`:
 - The conformance commands are `lint:bpmn`, `check:roundtrip`, `xsd:gen:check`,
   `xsd:ext`, `check:xsd`, and `check:packages`, aggregated by
   `check:conformance` and `verify`.
-- The published package is raw ESM and targets Node.js `>=24` for repository
+- The published package is raw ESM and targets Node.js `>=22.13` for repository
   tooling. There is no library build step; the demo is built with Vite and the
   documentation site (`docs-site/`) with Astro Starlight.
 - Distribution is npmjs.com (staged) and GitHub Packages for every release, through

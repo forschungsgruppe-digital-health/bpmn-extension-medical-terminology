@@ -14,7 +14,7 @@ declared compatibility ranges from the exact demo dependencies resolved in each 
 lockfile. The lockfile versions are the repository's exercised integration stack, not an
 exhaustive compatibility matrix for every version in the peer ranges.
 
-The CI column reports the Node.js major configured in `validate.yml`; it does not pin the
+The CI column reports the Node.js majors configured in `validate.yml`; it does not pin the
 runner's exact Node.js or npm patch version.
 
 | Extension version | Source | Namespace URI | Declared peer ranges | Locked demo versions | CI Node |

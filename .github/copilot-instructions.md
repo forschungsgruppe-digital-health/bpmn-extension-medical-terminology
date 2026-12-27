@@ -41,4 +41,4 @@ command before proposing a commit or PR.
   never in the `bpmn:` / `bpmndi:` namespace, and never by changing the BPMN core structure.
 - Renaming or removing a moddle type/property is a breaking (MAJOR) change and needs human sign-off.
 - ESM only; package names use `@forschungsgruppe-digital-health/*` (or `bpmn-js-*` / `bpmnlint-plugin-*`).
-- Install with `npm install --legacy-peer-deps`.
+- Install with `npm ci --legacy-peer-deps`.

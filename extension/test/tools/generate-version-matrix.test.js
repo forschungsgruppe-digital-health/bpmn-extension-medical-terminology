@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   compareVersionsDescending,
+  nodeVersions,
   publishedVersions,
   renderMatrix
 } from '../../../tools/generate-version-matrix.mjs';
@@ -43,6 +44,19 @@ describe('published version matrix', () => {
     expect(versions.sort(compareVersionsDescending)).toEqual([
       '1.0.0', '1.0.0-rc.10', '1.0.0-rc.2', '1.0.0-rc', '0.10.0', '0.1.9'
     ]);
+  });
+
+  it('names every Node.js major that CI tests', () => {
+    const gate = versions => [
+      `        node-version: ${versions}`,
+      '          node-version: ${{ matrix.node-version }}',
+      '          node-version: 24'
+    ].join('\n');
+    expect(nodeVersions(gate('[22, 24]'))).toBe('Node 22, 24');
+    expect(nodeVersions(gate("['22.13.0', '24']"))).toBe('Node 22, 24');
+    // The releases so far were tested on one version.
+    expect(nodeVersions(gate('[24]'))).toBe('Node 24');
+    expect(nodeVersions('jobs: {}')).toBe('Not declared');
   });
 
   it('disables edit links and omits maintainer CLI instructions from consumer markdown', () => {
