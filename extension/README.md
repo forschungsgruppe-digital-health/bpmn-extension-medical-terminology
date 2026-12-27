@@ -2,6 +2,11 @@
 
 Medical terminology for bpmn-js.
 
+> **Not for production use.** This package is actively developed research software
+> and is intended for synthetic data only; never send real patient data to this
+> project. See the
+> [security policy](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/SECURITY.md).
+
 The package exports the `mt:` moddle descriptor, a bpmn-js properties-panel
 module, terminology providers, default service factories, and a Vite
 package-discovery plugin. See the

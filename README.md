@@ -12,7 +12,7 @@ terminology services, and a Vite plugin for discovering terminology packages.
 All annotations are stored as standard BPMN 2.0 `extensionElements`, so BPMN
 tools that do not understand the extension preserve the model unchanged.
 
-> **Research software — synthetic data only:** This extension is actively developed
+> **Not for production use — synthetic data only:** This extension is actively developed
 > research software. Do not commit or submit real patient data to this repository;
 > all examples and tests use synthetic clinical data. See [SECURITY.md](SECURITY.md)
 > and [Licensing](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/licensing/).
