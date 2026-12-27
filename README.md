@@ -106,7 +106,8 @@ Install the public release candidate from npm; no token is needed:
 npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc
 ```
 
-Keep the `@rc` tag: without it, npm installs an empty placeholder version.
+Keep the `@rc` tag until a stable version is on npm: without it, npm installs an
+empty placeholder version.
 The stable `0.x` versions are only on GitHub Packages, where the package is
 private and needs an account with access; `0.11.0` is on neither registry.
 
@@ -280,7 +281,7 @@ for all demo environment variables, SNOMED CT options, and release gates.
 The documentation site at <https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/> is the place to start. It carries the guides,
 the API reference generated from the source, the XML schema reference and the compatibility
 matrix, and it is rebuilt from this repository on every push to `main`. Build it locally with
-`npm run docs:install` followed by `npm run docs:dev`.
+`npm run docs:install` followed by `npm run docs:dev`; this needs Node.js 24, or 22 from 22.23.4 on.
 
 | Page | Audience | Content |
 |---|---|---|

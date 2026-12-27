@@ -180,8 +180,8 @@ changes have been looked at.
   closed until the template changes again.
 - `npm run template:update` merges those changes on a new branch without
   committing them. Review every file: this repository solves several things in its
-  own way. Then run `npm install` and `npm run validate`, and open a pull request
-  into `dev`. For a few changes it is easier to take them over by hand and to run
+  own way. Then run `npm install` with npm 11 (see [Lockfile](#lockfile)) and
+  `npm run validate`, and open a pull request into `dev`. For a few changes it is easier to take them over by hand and to run
   `npm run template:update -- --record`, which only updates `.template.json`.
 
 The template describes both commands in its `docs/using-the-template.md`

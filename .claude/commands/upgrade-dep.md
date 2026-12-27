@@ -29,8 +29,8 @@ library ships raw ESM (no build step). The central upgrade risk is
      `devDependencies` of `extension/package.json` together. Otherwise npm
      installs two copies without an error, and the tests of the extension keep
      running on the old one.
-   - Installs use `npm install --legacy-peer-deps` (intentional, per AGENTS.md);
-     do not "fix" this by tightening peers without sign-off.
+   - `--legacy-peer-deps` is intentional (set in `.npmrc`, see AGENTS.md); do not
+     "fix" this by tightening peers without sign-off.
 
 3. **Incremental Upgrade**
    - Update the version in the relevant manifest(s).

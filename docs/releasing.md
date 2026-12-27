@@ -101,6 +101,12 @@ leave it.
   [the next section](#a-release-without-a-change-in-the-package).
 - **On the registries** a candidate gets a tag of its own, never `latest`: see
   [Good to know](publishing.md#good-to-know).
+- **With the first stable version, take `@rc` out of the install commands,** and
+  with it the sentence about the empty placeholder version: in
+  `extension/README.md` (the npm page), `README.md`, `docs/DEVELOPER-TEST.md`, and
+  `compatibility.md`, `index.mdx` and `configuration/index.md` in
+  `docs-site/src/content/docs/`. Do it on `dev` before that release. `@rc` would go
+  on installing the last candidate.
 - **On GitHub** a candidate is marked as a pre-release, because
   `release-please-config.json` has `"prerelease": true`.
 
@@ -163,7 +169,7 @@ Three rules come first:
 |------------|---------|
 | `verify`, by chance (network) | Re-run the failed jobs. |
 | `verify`, a real problem | Fix it in a pull request into `main`, from a branch of `main`: through `dev`, unreleased changes would come along. If the commit was a merged release pull request, the next green run tags that commit but packs the fixed one, with a warning. |
-| `verify`, versions differ | Correct the `extra-files` entry in `release-please-config.json`. Then set the file it missed to the version in `.release-please-manifest.json`: the only time you edit a version. For the XSD run `npm run xsd:gen`, for the lockfile `npm install`. |
+| `verify`, versions differ | Correct the `extra-files` entry in `release-please-config.json`. Then set the file it missed to the version in `.release-please-manifest.json`: the only time you edit a version. For the XSD run `npm run xsd:gen`, for the lockfile `npm install` with npm 11 (see [Lockfile](../CONTRIBUTING.md#lockfile)). |
 | `release-pr` | Nothing is lost. Fix the cause and re-run the failed job, or let the next push to `main` repeat it. |
 | `pack`, with *the release has the tag …, but … has the version …* | A re-run of this older run tagged a newer release. Nothing was packed or published. Do not re-run this run; [hand the release on again](#a-release-that-was-not-published) in the run of the commit that the tag points at. |
 | `pack`, `attest`, a publish job, anything else | Fix the cause. With `stage`, first approve what was staged. Then re-run the failed jobs, within 30 days: they publish only what is missing. |

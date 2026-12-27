@@ -118,7 +118,8 @@ Run `npm audit --omit=dev` to see what it is, then take the first of these that
 works:
 
 1. Merge the open Dependabot pull request.
-2. Run `npm update <package>`, or raise the range in `package.json`.
+2. Run `npm update <package>`, or raise the range in `package.json`; use npm 11
+   (see [Lockfile](../CONTRIBUTING.md#lockfile)).
 3. Add an `overrides` entry to the root `package.json`, if another package holds
    the old version.
 
