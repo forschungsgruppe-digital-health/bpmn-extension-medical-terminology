@@ -23,6 +23,12 @@ updates:
       day: monday
     cooldown:
       default-days: 14
+    # Change a range only when the new version is outside it; otherwise the pull
+    # request updates the lockfile alone. A package that only the workspaces name,
+    # such as bpmn-js, is an exception: npm raises its range in demo/package.json
+    # and in the devDependencies of the extension every time. The peer ranges of the
+    # extension are a promise to its users: change them by hand.
+    versioning-strategy: increase-if-necessary
     commit-message:
       prefix: chore
       include: scope
@@ -83,6 +89,7 @@ updates:
       day: monday
     cooldown:
       default-days: 14
+    versioning-strategy: increase-if-necessary
     commit-message:
       prefix: chore
       include: scope
