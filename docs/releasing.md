@@ -102,8 +102,9 @@ leave it.
 - **On the registries** a candidate gets a tag of its own, never `latest`: see
   [Good to know](publishing.md#good-to-know).
 - **With the first stable version, take `@rc` out of the install commands,** and
-  with it the sentence about the empty placeholder version: in
-  `extension/README.md` (the npm page), `README.md`, `docs/DEVELOPER-TEST.md`, and
+  with it the sentences about release candidates and the empty placeholder version:
+  in `extension/README.md` (the npm page), `README.md`, `schema/README.md`,
+  `docs/DEVELOPER-TEST.md`, and
   `compatibility.md`, `index.mdx` and `configuration/index.md` in
   `docs-site/src/content/docs/`. Do it on `dev` before that release. `@rc` would go
   on installing the last candidate.

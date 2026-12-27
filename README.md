@@ -282,6 +282,7 @@ The documentation site at <https://forschungsgruppe-digital-health.github.io/bpm
 the API reference generated from the source, the XML schema reference and the compatibility
 matrix, and it is rebuilt from this repository on every push to `main`. Build it locally with
 `npm run docs:install` followed by `npm run docs:dev`; this needs Node.js 24, or 22 from 22.23.4 on.
+On Node.js 22 install with `npm ci --prefix docs-site` instead, because npm 10 rewrites the lockfile.
 
 | Page | Audience | Content |
 |---|---|---|
