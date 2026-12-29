@@ -71,9 +71,12 @@ Repository skills live in [`skills/`](skills/README.md) (symlinked into `.agents
   again after a release, run `npm run release:sync`. Follow
   [Releasing](docs/releasing.md); never use `git merge -s ours` by hand.
 - Never edit what Release Please owns: `.release-please-manifest.json`,
-  `extension/CHANGELOG.md` and every version `npm run versions` lists. Never
-  write `release-as` into `release-please-config.json`. If `npm run versions`
-  fails, report which file differs.
+  `extension/CHANGELOG.md` and every version `npm run versions` lists, except
+  for the repairs in
+  [When a release run fails](docs/releasing.md#when-a-release-run-fails), if you
+  are asked for one. Never write `release-as` into `release-please-config.json`.
+  If `npm run versions` fails, report which file differs or the version it
+  names.
 - Never publish by hand or outside `release-please.yml`. Never set the variables
   `NPM_PUBLISH` or `GH_PACKAGES_PUBLISH`, add `NPM_TOKEN`, or create or change
   the environments `npm` and `github-packages` without an explicit request

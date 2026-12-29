@@ -143,7 +143,8 @@ has failed or has not run. Only a maintainer brings `dev` into `main`, as
 [Releasing](docs/releasing.md#bringing-dev-into-main) says.
 
 Never edit a release version or `extension/CHANGELOG.md`: Release Please writes
-them. The root `CHANGELOG.md` is written by hand.
+them. Only [When a release run fails](docs/releasing.md#when-a-release-run-fails)
+names repairs by hand. The root `CHANGELOG.md` is written by hand.
 
 ### Lockfile
 
