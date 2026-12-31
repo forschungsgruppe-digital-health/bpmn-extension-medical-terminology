@@ -259,6 +259,7 @@ On Node.js 22 install with `npm ci --prefix docs-site` instead, because npm 10 r
 | [Licensing](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/licensing/) | Integrators | Terminology rights, publishers' notices, the demo and privacy |
 | [Extending](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/extending/) | Contributors | Writing a provider or a transport adapter |
 | [API reference](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/api/) | Developers | Every export, generated from the source |
+
 The repository documents below remain the source for what they cover. Two
 checklists help to try an integration: the
 [process-designer UI test](docs/DESIGNER-TEST.md) (German) and the
