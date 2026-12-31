@@ -14,6 +14,11 @@ ADRs.
 | [ADR-0002](../adr/0002-bundled-terminology-defaults.md) | Bundle default FHIR terminology packages as runtime dependencies and expose their providers without mandatory consumer discovery setup | Default service configuration and package-backed CodeSystems |
 | [ADR-0003](../adr/0003-bound-automatic-package-discovery.md) | Limit automatic package discovery to the bundled HL7, IHE XDS, and KDL resources | Vite discovery, runtime package registries, and bundle size |
 | [ADR-0004](../adr/0004-namespace-authority-and-versioning.md) | Use resolvable, versioned GitHub Pages namespaces for the extension family | XML authority, format compatibility, generated namespace documentation |
+| [ADR-0006](../adr/0006-findings-through-bpm-plus-diagnostics.md) | Report every problem of the extension as a finding of `bpm-plus-diagnostics` | Properties-panel errors, runtime dependency, minimum host versions |
+| [ADR-0007](../adr/0007-defaults-without-licensed-content-or-server.md) | Ship no default server, SNOMED CT edition or Snowstorm branch, and leave third-party code systems out of the bundle and of default discovery | Default configuration, bundled HL7 preset, package discovery |
+
+[ADR-0005](../adr/0005-finding-contract-and-diagnostics-aggregator.md), a
+diagnostics module inside this package, is superseded by ADR-0006.
 
 ## Decision log
 

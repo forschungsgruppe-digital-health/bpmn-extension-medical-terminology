@@ -25,8 +25,7 @@ Generate or refresh the one-file-per-section arc42 documentation under
 
    `> ⚠️ HUMAN INPUT REQUIRED — not derivable from current repository evidence.`
 
-6. Keep chapter 9 linked to all accepted ADRs in `docs/adr/`
-   (`0001`–`0004` and any newer accepted ADRs).
+6. Keep chapter 9 linked to all accepted ADRs in `docs/adr/`.
 7. Verify every chapter link and run the smallest applicable documentation
    checks. Do not modify source code, package manifests, fixtures, or tools.
 

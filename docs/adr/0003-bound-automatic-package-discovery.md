@@ -17,7 +17,9 @@ only needs the bundled HL7, IHE XDS, and KDL presets.
 
 Automatic package discovery is limited to:
 
-- `hl7.terminology.r4`;
+- `hl7.terminology.r4`, without the code systems of third parties (note of
+  2026-12-31: the exclusion and its reason are recorded in
+  [ADR-0007](0007-defaults-without-licensed-content-or-server.md));
 - `de.ihe-d.terminology`, restricted to the IHE XDS class and type
   CodeSystems;
 - `dvmd.kdl.r4`, restricted to the KDL CodeSystem.

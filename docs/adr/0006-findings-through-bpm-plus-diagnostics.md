@@ -1,8 +1,8 @@
 # ADR-0006: Report problems as findings of bpm-plus-diagnostics
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-23
-- **Deciders:** maintainers (pending)
+- **Deciders:** maintainers
 - **Supersedes:** [ADR-0005](0005-finding-contract-and-diagnostics-aggregator.md)
 
 ## Context

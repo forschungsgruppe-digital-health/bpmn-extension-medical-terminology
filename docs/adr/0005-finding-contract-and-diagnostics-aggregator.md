@@ -2,7 +2,7 @@
 
 - **Status:** superseded by [ADR-0006](0006-findings-through-bpm-plus-diagnostics.md)
 - **Date:** 2026-11-26
-- **Deciders:** maintainers (pending)
+- **Deciders:** maintainers
 
 ## Context
 
@@ -36,8 +36,9 @@ The README already states that the extension does not prescribe a toast
 implementation and leaves application-wide notifications to the host. D3 keeps
 one published package.
 
-Background: [`docs/concepts/validation-ui/README.md`](../concepts/validation-ui/README.md)
-and [`docs/concepts/validation-ui/presentation-and-extension.md`](../concepts/validation-ui/presentation-and-extension.md).
+Background, as of the tag `terminology-v1.0.0-rc.5` (the concept has since been
+removed from the repository): [validation UI concept](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/terminology-v1.0.0-rc.5/docs/concepts/validation-ui/README.md)
+and [presentation and extension](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/terminology-v1.0.0-rc.5/docs/concepts/validation-ui/presentation-and-extension.md).
 
 ## Decision
 

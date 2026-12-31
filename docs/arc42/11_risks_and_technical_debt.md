@@ -39,13 +39,10 @@ prioritization require maintainer review._
 - BPMN fixtures are synthetic by rule; contributors must not replace them with
   real or realistic patient data.
 - The public demo's optional live search sends visitors' search terms from
-  their browsers to tx.fhir.de after consent. Whether it is offered depends on
-  the repository variable `DEMO_OPT_IN_FHIR_BASE_URL`; the SNOMED CT unlock
-  depends on `VITE_OPT_IN_SNOMED_EDITION`, which the Pages and preview workflows
-  pass as `11000274103` only when the repository variable
-  `ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'` (falling back to disabled otherwise).
-  `CONTRIBUTING.md` (section "Demo release gates") lists the sign-offs before
-  either is set.
+  their browsers to tx.fhir.de after consent. Whether a build offers it, and
+  the SNOMED CT unlock on top, depends on two repository variables;
+  [Demo release gates](../../CONTRIBUTING.md#demo-release-gates) lists the
+  sign-offs before either is set.
 
 ## 11.5 Lifecycle
 

@@ -32,8 +32,8 @@ classDiagram
         +capabilities: TerminologyCapabilities
         +search(term, options?) SearchResult
         +lookup(code) Concept
-        +validate(code) ValidationResult
-        +getHierarchy(code) HierarchyResult
+        +validate(code) valid, message?
+        +getHierarchy(code) parents, children
     }
     class TerminologyRegistry {
         -providers: Map
@@ -42,10 +42,14 @@ classDiagram
         +unregister(id)
         +getProvider(id)
         +findProviderBySystem(uri)
+        +getCodeSystemVersions(uri)
+        +isCodeSystemVersionOutdated(uri, version)
         +listProviders()
-        +search(term, providerId)
+        +search(term, providerId, options?)
         +lookup(code, providerId)
         +validate(code, providerId)
+        +on(event, listener)
+        +off(event, listener)
     }
     class SnomedCtProvider {
         -adapter: SnowstormAdapter
@@ -101,6 +105,7 @@ extension/
 │   ├── TerminologyRegistry.js            provider facade
 │   ├── TerminologyRequestError.js        classified request/data errors
 │   ├── types.js                          JSDoc types and constants
+│   ├── request-signal.js                 request timeout and cancellation
 │   └── fhir-version.js                   active FHIR version metadata
 ├── src/adapters/
 │   ├── SnowstormAdapter.js               SNOMED CT REST transport
@@ -110,11 +115,14 @@ extension/
 │   ├── FhirProvider.js
 │   ├── StaticProvider.js
 │   ├── FallbackProvider.js
-│   └── presets/index.js                  bundled package presets
+│   ├── presets/index.js                  bundled package presets
+│   └── presets/hl7-exclusions.js         third-party code systems left out of HL7 Terminology
 ├── src/services/
-│   ├── AnnotationHelper.js               mt: read helpers
+│   ├── AnnotationHelper.js               mt: reading, IDs, direct writes without undo
 │   ├── AnnotationModeling.js             command-stack mutations
 │   ├── XmlText.js                        text without characters XML forbids
+│   ├── SystemLabel.js                    names of code systems without a provider
+│   ├── Translate.js                      texts through the host's translate service
 │   ├── TerminologyServices.js             service/module factories
 │   ├── FhirCodeSystemLoader.js            FHIR CodeSystem loading
 │   ├── CodeSystemProviderFactory.js       CodeSystem → provider
@@ -124,12 +132,13 @@ extension/
 │   └── PackageMetadata.js                 provider labels and metadata
 ├── src/config/
 │   ├── terminology-config.js              defaults and overrides
+│   ├── terminology-language-config.js     default language of server requests
 │   └── annotation-config.json             default annotatable BPMN types
 ├── src/build-time/package-discovery.js    shared Vite/CLI package discovery
 ├── src/cli/generate-terminology-packages.js  `fdh-terminology-discover` CLI
 ├── src/moddle/medical-terminology.json    mt: descriptor
 ├── src/properties-panel/                  bpmn-js editing provider and entries
-├── src/diagram/                            annotation badges and generated comments
+├── src/diagram/                            annotation badges, generated comments, foreign extension data
 └── src/vite/                              Vite package discovery plugin and types
 ```
 
@@ -165,7 +174,7 @@ links before bpmn-js commits the change through `modeling.updateModdleProperties
 and failing terminology servers as findings to the service `bpmPlusDiagnostics` of
 `@forschungsgruppe-digital-health/bpm-plus-diagnostics`. The module depends on the
 panel adapter of that library, which is the only sender of panel errors. See
-[ADR-0006](../adr/0006-findings-through-bpm-plus-diagnostics.md) (proposed).
+[ADR-0006](../adr/0006-findings-through-bpm-plus-diagnostics.md).
 
 ### Diagram indicators and comments
 
@@ -179,6 +188,29 @@ a whole or not at all (`comment-changes`), and puts it on the command stack as
 one command. The terminology services module depends on this diagram module, so
 hosts do not register it separately. Generated comments carry the `mt:GeneratedComment` marker and are
 refreshed from the `mt:` source data.
+
+### Services and events
+
+The package registers these services in the modeler. The terminology services
+module (`createTerminologyModule`, `createDefaultTerminologyModule`) depends on
+the diagram module; the properties-panel module
+(`createTerminologyPropertiesPanelModule`) is registered by the host.
+
+| Service | Module | Events and commands |
+|---|---|---|
+| `terminologyRegistry` | terminology services | own events `provider:registered` and `provider:unregistered` (`on`, `off`), not on the event bus |
+| `terminologyProviderLoader` (absent with `loaderConfig: false`) | terminology services | – |
+| `terminologyBadgeRenderer` | diagram | fires `terminology.badges.changed` |
+| `terminologyCommentVisibility` | diagram | fires `terminology.comments.changed`; command `terminologyComments.update` |
+| `terminologyForeignNamespaceGuard` | diagram | listens to `import.parse.complete`; adds an import warning when `mt` is bound to a foreign namespace |
+| `terminologyForeignExtensionCopy` | diagram | answers `moddleCopy.canCopyProperty` on a change of the element type; idle during copy and paste |
+| `terminologyPropertiesProvider` | properties panel | – |
+| `terminologyPropertiesConfig` | properties panel | – |
+| `terminologyDiagnostics` | properties panel | writes findings to `bpmPlusDiagnostics` |
+
+`medicalTerminology.error` (`TERMINOLOGY_ERROR_EVENT`) is fired on the event bus
+by the search in the panel, by the comment switch of the panel and by
+`terminologyCommentVisibility`.
 
 ### Providers and defaults
 
