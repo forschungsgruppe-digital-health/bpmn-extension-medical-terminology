@@ -29,6 +29,9 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@
 Keep the `@rc` tag. No stable version is published on npm, and without a tag npm installs
 `0.0.0-stage`, an empty placeholder without any code.
 
+npm then reports five critical findings ("Malicious code"). They are a name collision, not an
+attack: see [Audit message after the installation](#audit-message-after-the-installation).
+
 :::caution[Check which version you installed]
 This site describes the current state of the `main` branch. The `rc` tag moves only after a
 maintainer has approved a candidate on npm, so `@rc` can install an older one. Compare the output
@@ -38,37 +41,8 @@ of this command with the [version matrix](/version-matrix/):
 npm ls @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 ```
 
-The version numbers do not follow the release order, which was `1.0.0-rc.1`, `0.10.0`,
-`1.0.0-rc.2`, `0.11.0`, `0.12.0`, `1.0.0-rc.3`, `1.0.0-rc.4`. **`1.0.0-rc.1` and `1.0.0-rc.2` are
-therefore older than `0.12.0`** and differ from this documentation:
-
-- They preconfigure the public FHIR server `https://r4.ontoserver.csiro.au/fhir`, so searches are
-  sent there unless you configure another server or turn the server providers off.
-- Their HL7 bundle still contains SNODENT and the ADA tooth codes, which later versions leave out (see
-  [Licensing and terminology rights](/licensing/)). Their KDL is release 2025.0.1, not 2026.0.0.
-- Snowstorm defaults to the branch `MAIN`, and `atc` is the WHO ATC (`http://www.whocc.no/atc`).
-- `showBadges`, `serverSearchDebounceMs`, `serverSearchMinLength` and `codePattern` do not exist.
-
-They do not contain the changes that this documentation marks with "0.12.0 and 1.0.0-rc.3".
-
-Added after `1.0.0-rc.4`, so not part of it or of any older version:
-
-- [Translating the whole interface](/properties-panel/#translating-the-interface); up to
-  `1.0.0-rc.4`, form labels, buttons and hints are always English.
-- The `MT` [badge on sequence flows](/properties-panel/#diagram-badges-and-generated-comments) and
-  other connections.
-- [Custom element types](/properties-panel/#custom-element-types) matched by the type of the diagram
-  element, and type names with a dot, an underscore or a hyphen after the prefix.
-- [Findings](/properties-panel/#findings) about form problems and terminology servers, with the
-  dependency `bpm-plus-diagnostics` and the minimum versions in the table above. Up to `1.0.0-rc.4`,
-  `bpmn-js` 15, `bpmn-js-properties-panel` 5 and `@bpmn-io/properties-panel` 3 are enough.
-- Removing [characters that XML forbids](/schema/#mtannotation) from free text and display texts.
-- Removing the empty [`mt:annotations`](/schema/#mtannotations) element with the last annotation.
-- The `language` option of a [single search](/configuration/#result-language); up to `1.0.0-rc.4` it
-  is ignored.
-
-[`CHANGELOG.md`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/extension/CHANGELOG.md)
-lists all changes.
+The version numbers do not follow the release order: `1.0.0-rc.1` and `1.0.0-rc.2` are older than
+`0.12.0`. [Upgrading](/upgrading/) lists what each version lacks or does differently.
 :::
 
 With npm 7+, the peer dependencies (`bpmn-js`, `bpmn-js-properties-panel`, and
@@ -81,6 +55,34 @@ application in
 [`demo/src/app.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/app.js)
 and
 [`demo/src/terminology-config.js`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/demo/src/terminology-config.js).
+
+### Audit message after the installation
+
+After the installation npm reports five critical findings, all caused by `hl7.fhir.r4.core` ("Malicious code",
+[GHSA-qg8x-2hq5-hwf3](https://github.com/advisories/GHSA-qg8x-2hq5-hwf3)). This is a name
+collision: the advisory is about another package with this name on npmjs.com, and this package
+loads its FHIR data from `packages.simplifier.net`. Do not run `npm audit fix --force`. To check
+your project, run:
+
+```bash
+grep '"resolved".*hl7.fhir.r4.core' package-lock.json
+```
+
+The address must be `https://packages.simplifier.net/hl7.fhir.r4.core/4.0.1`.
+
+For a project with an audit step, copy
+[`tools/check-audit.mjs`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/tools/check-audit.mjs)
+from the repository. It needs only Node.js, reads the report and the `package-lock.json` of the
+current directory, and leaves out this one finding only while the lockfile shows the address above.
+Any other finding rated high or critical still fails:
+
+```bash
+npm audit --omit=dev --audit-level=high --json > audit.json || true
+node check-audit.mjs audit.json
+```
+
+[Known audit finding](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/SECURITY.md#known-audit-finding-hl7fhirr4core-ghsa-qg8x-2hq5-hwf3)
+in `SECURITY.md` explains the background.
 
 ### Older versions of bpmn-js
 
@@ -129,7 +131,7 @@ npm install @forschungsgruppe-digital-health/bpmn-extension-medical-terminology
 The first line sends every install of this scope to GitHub Packages, `@rc` included. Remove it to
 install from npm again.
 
-Versions after `1.0.0-rc.4` depend on `@forschungsgruppe-digital-health/bpm-plus-diagnostics`, which
+From `1.0.0-rc.5` on, the package depends on `@forschungsgruppe-digital-health/bpm-plus-diagnostics`, which
 npm then loads from GitHub Packages too. It is private there as well, so you need read access to both
 packages. Without it, remove the first line and install both from npm.
 
@@ -216,7 +218,8 @@ process.
 The host owns `bpmn-js` and the properties-panel packages through peer dependencies. Keep
 their installed versions inside the declared ranges shown above. The exact versions tested
 by this repository are listed in the [version matrix](/version-matrix/); this is one tested
-combination, not proof for every version in the peer ranges. Import the normal host styles in
+combination, not proof for every version in the peer ranges. Continuous integration also runs the
+tests with the lowest version of each range. Import the normal host styles in
 addition to `properties-panel.css` from this package.
 
 Always register the XML descriptor:
@@ -296,5 +299,11 @@ responsible for loading the base bpmn-js and properties-panel styles.
 - The repository's bpmnlint plugin is used internally and is not a separately published
   consumer package.
 - Foreign BPMN editors may discard extension content they do not understand.
+- bpmn-js itself drops elements of another extension from `bpmn:extensionElements` when an element
+  is copied and pasted, unless the package of that extension is loaded. On a change of the element
+  type (wrench menu) this package keeps them. Opening and saving loses nothing.
+- A minimal application with the default configuration has about 9.2 MB of JavaScript (1.6 MB
+  with gzip), mostly the bundled HL7 code systems
+  ([Known limitations](/properties-panel/#known-limitations)).
 
 See [Support](/support/) for reporting compatibility problems.

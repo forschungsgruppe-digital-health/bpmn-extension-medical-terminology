@@ -16,6 +16,8 @@ These are the values in effect when you call
 [`createDefaultTerminologyConfig`](/api/functions/createdefaultterminologyconfig/) with no
 arguments. Every one of them can be overridden — see [Configuration](/configuration/).
 For a worked example with a real server, see [Connecting a terminology server](/configuration/terminology-server/).
+Versions before 0.12.0, including 1.0.0-rc.1 and 1.0.0-rc.2, have other defaults; see
+[Upgrading](/upgrading/#0120-and-100-rc3).
 
 ## Terminology server
 
@@ -53,13 +55,8 @@ marked "Version unavailable".
 Every `$expand` request of the SNOMED CT provider over FHIR sends `activeOnly=true`, so
 searches return active concepts only; `snomedConfig.expandParameters` is merged over it.
 The Snowstorm transport has no default branch: without `snomedConfig.branch` it stays
-disabled, because `MAIN` holds the International Edition.
-
-:::caution[Breaking change in 0.12.0 and 1.0.0-rc.3: Snowstorm needs a branch]
-Older versions, including 1.0.0-rc.1 and 1.0.0-rc.2, defaulted to `branch: 'MAIN'`. Since then a
-`transport: 'snowstorm'` configuration without `snomedConfig.branch` leaves SNOMED CT disabled; add
-the branch of the edition your licence covers, for example `'MAIN/SNOMEDCT-DE'`.
-:::
+disabled, because `MAIN` holds the International Edition. Add the branch of the edition your
+licence covers, for example `'MAIN/SNOMEDCT-DE'`.
 
 ## FHIR-backed code systems
 
@@ -81,14 +78,8 @@ because a hard-coded year stops working once a server drops that release. To pin
 `loinc` shows only codes that match the `codePattern` `^\d{1,7}-\d$`; set
 `fhirProviderOverrides: [{ id: 'loinc', codePattern: null }]` to show every code the value set
 expands.
-This filter is new in 0.12.0 and 1.0.0-rc.3; older versions, including 1.0.0-rc.1 and 1.0.0-rc.2,
-also offered LOINC Parts and Answers.
 
-:::caution[Breaking change in 0.12.0 and 1.0.0-rc.3: ATC is ATC-GM]
-The `atc` provider uses the BfArM ATC-GM, `http://fhir.de/CodeSystem/bfarm/atc` with the value set
-`http://fhir.de/ValueSet/bfarm/atc`, instead of the WHO ATC (`http://www.whocc.no/atc`). New codings
-carry the ATC-GM system URI; existing codings with the WHO ATC system URI remain valid data.
-:::
+`atc` is the German ATC-GM published by BfArM, not the WHO ATC (`http://www.whocc.no/atc`).
 
 ## Code systems bundled with the package
 
@@ -137,9 +128,8 @@ with no arguments. Override them via `createTerminologyPropertiesPanelModule(opt
 `serverSearchDebounceMs` and `serverSearchMinLength` apply only to providers that query a
 terminology server (`sourceType: 'api'` or `remoteSearch: true`); see
 [Search throttling](/configuration/terminology-server/#search-throttling).
-Both options are new in 0.12.0 and 1.0.0-rc.3; older versions, including 1.0.0-rc.1 and 1.0.0-rc.2,
-searched from the first character on every keystroke.
-`serverSearchMinLength: 1` and `serverSearchDebounceMs: 0` restore that behaviour.
+`serverSearchMinLength: 1` and `serverSearchDebounceMs: 0` search from the first character on
+every keystroke.
 
 Default `targetTypes`:
 
