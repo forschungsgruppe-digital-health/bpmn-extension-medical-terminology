@@ -391,10 +391,11 @@ itself. Use the type that matches the change — `feat`, `fix`, `docs`, `refacto
 request from `dev` to `main`. Do not push directly to `main`.
 
 Continuous integration (`.github/workflows/validate.yml`) runs on pushes and pull requests against
-both branches, in two jobs: one installs, lints the BPMN fixtures, asserts that the *invalid*
-fixtures still fail, runs the tests and builds the workspaces, on Node.js 22 and on 24; the other
+both branches, in three jobs: one installs, lints the BPMN fixtures, asserts that the *invalid*
+fixtures still fail, runs the tests and builds the workspaces, on Node.js 22 and on 24; the second
 runs the full conformance and package-convention gates plus an audit of production dependencies that
-fails on any high or critical advisory. A last job, `validate`, passes only if both of them did.
+fails on any high or critical advisory; the third runs the tests once more with the lowest supported
+bpmn.io versions. A last job, `validate`, passes only if all of them did.
 
 A pull request that is easy to merge tends to look like this:
 

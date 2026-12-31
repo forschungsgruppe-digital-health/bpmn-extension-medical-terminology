@@ -134,6 +134,15 @@ describe('validate.yml', () => {
     expect(validate.text).toMatch(/^ {4}if: \$\{\{ always\(\) \}\}$/m);
   });
 
+  it('runs the tests on the lowest peer versions, after proving that they are installed', () => {
+    // tools/peer-matrix.mjs reads the versions from `peerDependencies`; its own cases: tools/test/peer-matrix.test.mjs.
+    expect(gate['lowest-peers'].name).toBe('tests (lowest bpmn.io versions)');
+    expect(gate['lowest-peers'].text).toMatch(
+      /^ {8}run: npm ci --legacy-peer-deps\n(?:\s*#.*\n|\n)* {6}- name: .*\n {8}run: node tools\/peer-matrix\.mjs install\n\n {6}- name: .*\n {8}run: npm test --workspace=extension$/m
+    );
+    expect(gate['lowest-peers'].text).not.toMatch(/continue-on-error/);
+  });
+
   it('uploads the coverage report of each Node.js version under a name of its own', () => {
     // A second artifact of the same name fails the job.
     expect(gate['build-and-test'].text).toMatch(/^ {10}name: coverage-report-node-\$\{\{ matrix\.node-version \}\}$/m);

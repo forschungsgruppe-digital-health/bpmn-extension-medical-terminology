@@ -6,7 +6,7 @@ its details.
 
 | Workflow | Runs on | Does |
 |----------|---------|------|
-| `validate.yml` | every pull request, every push to `main` or `dev` | The checks of `npm run validate` in two jobs, `build-and-test` on Node 22 and 24 and `BPMN conformance & conventions` on Node 24, the audit of the shipped dependencies, and the [publish check](publishing.md#2-run-the-publish-check) once publishing is on. Its job `validate` passes only if all of it passed, and is the only check the ruleset on `main` requires. |
+| `validate.yml` | every pull request, every push to `main` or `dev` | The checks of `npm run validate` in two jobs, `build-and-test` on Node 22 and 24 and `BPMN conformance & conventions` on Node 24, the tests once more on the [lowest bpmn.io versions](#lowest-peer-versions) (`tests (lowest bpmn.io versions)`), the audit of the shipped dependencies, and the [publish check](publishing.md#2-run-the-publish-check) once publishing is on. Its job `validate` passes only if all of it passed, and is the only check the ruleset on `main` requires. |
 | `browser-test.yml` | every pull request, every push to `dev` | Tests the built demo [in a real browser](../CONTRIBUTING.md#browser-test). Not required: `validate` does not depend on it. |
 | `pr-title.yml` | every pull request | Checks the [form of the title](../CONTRIBUTING.md#pull-requests). |
 | `release-please.yml` | every push to `main` | Runs the same checks, then updates the release pull request or, after its merge, makes the [release](releasing.md). |
@@ -103,6 +103,23 @@ npm installs two copies. The peer ranges are a promise to the users: change them
 hand.
 
 If `pr-title` rejects a title, write `chore(deps): …`.
+
+### Lowest peer versions
+
+The job `tests (lowest bpmn.io versions)` installs the lowest version of every
+range in `peerDependencies` of `extension/package.json`, and the lowest
+diagram-js that this bpmn-js allows, and runs `npm test --workspace=extension`
+with them. It fails if `extension/` would load any other version. A changed
+range is tested without a change to the job. If it fails, fix the code or raise
+the range; a higher range is a breaking change for users on the old version.
+
+Locally, with a clean working tree:
+
+```sh
+node tools/peer-matrix.mjs install   # changes node_modules only
+npm test --workspace=extension
+npm ci --legacy-peer-deps            # back to the locked versions
+```
 
 ### npm audit
 
