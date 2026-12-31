@@ -42,7 +42,7 @@ Inventory across these dimensions (per package where applicable):
 6. **Demo surface** — host integration under `demo/src/*`.
 7. **Conformance tooling** — the deterministic CLI gate under `tools/` wired to
    npm scripts (`npm run check:conformance` = `lint:bpmn` + `check:roundtrip` +
-   `check:xsd`; `check:packages`; `verify`). Note which tool each feature is
+   `check:xsd`; `check:packages`; `validate`). Note which tool each feature is
    covered by, not whether it "passes" (running the gate is the
    `bpmn-conformance` skill's job).
 

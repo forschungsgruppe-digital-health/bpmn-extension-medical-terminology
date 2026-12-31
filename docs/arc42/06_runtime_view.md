@@ -98,7 +98,7 @@ that comment:
 7. Report parse warnings; `--strict` promotes warnings to failures.
 
 The command is `npm run check:roundtrip`, and it is part of
-`npm run check:conformance` and `npm run verify`.
+`npm run check:conformance` and `npm run validate`.
 
 ## Scenario 5 — Search terminology
 

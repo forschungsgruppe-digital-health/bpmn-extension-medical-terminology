@@ -88,7 +88,7 @@ read the directory instead of relying on a fixed list.
   `demo/`.
 - The conformance commands are `lint:bpmn`, `check:roundtrip`, `xsd:gen:check`,
   `xsd:ext`, `check:xsd`, and `check:packages`, aggregated by
-  `check:conformance` and `verify`.
+  `check:conformance` and `validate`.
 - The published package is raw ESM and targets Node.js `>=22.13` for repository
   tooling. There is no library build step; the demo is built with Vite and the
   documentation site (`docs-site/`) with Astro Starlight.

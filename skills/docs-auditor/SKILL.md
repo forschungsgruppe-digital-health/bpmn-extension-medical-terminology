@@ -56,7 +56,7 @@ Evaluate each role against each concern. Every finding is tagged with its
 - **Library consumer (downstream developer)** — *development:* can I install, import
   the ESM entry points, wire the moddle descriptor and properties-panel provider, and
   run the example without guessing? Are commands copy-pasteable and current
-  (`npm ci --legacy-peer-deps`, the `check:*`/`verify` scripts)? Are the
+  (`npm ci --legacy-peer-deps`, the `check:*`/`validate` scripts)? Are the
   `mt:` prefix and namespace URI documented to match the moddle
   descriptors? *release/publishing:* is the registry/scope install story
   (`@forschungsgruppe-digital-health/*` on npmjs.com and GitHub Packages) clear?

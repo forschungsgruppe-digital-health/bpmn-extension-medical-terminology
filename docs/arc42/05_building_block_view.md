@@ -118,7 +118,7 @@ extension/
 │   ├── presets/index.js                  bundled package presets
 │   └── presets/hl7-exclusions.js         third-party code systems left out of HL7 Terminology
 ├── src/services/
-│   ├── AnnotationHelper.js               mt: read helpers
+│   ├── AnnotationHelper.js               mt: reading, IDs, direct writes without undo
 │   ├── AnnotationModeling.js             command-stack mutations
 │   ├── XmlText.js                        text without characters XML forbids
 │   ├── SystemLabel.js                    names of code systems without a provider
@@ -138,7 +138,7 @@ extension/
 ├── src/cli/generate-terminology-packages.js  `fdh-terminology-discover` CLI
 ├── src/moddle/medical-terminology.json    mt: descriptor
 ├── src/properties-panel/                  bpmn-js editing provider and entries
-├── src/diagram/                            annotation badges and generated comments
+├── src/diagram/                            annotation badges, generated comments, foreign extension data
 └── src/vite/                              Vite package discovery plugin and types
 ```
 
@@ -202,6 +202,8 @@ the diagram module; the properties-panel module
 | `terminologyProviderLoader` (absent with `loaderConfig: false`) | terminology services | – |
 | `terminologyBadgeRenderer` | diagram | fires `terminology.badges.changed` |
 | `terminologyCommentVisibility` | diagram | fires `terminology.comments.changed`; command `terminologyComments.update` |
+| `terminologyForeignNamespaceGuard` | diagram | listens to `import.parse.complete`; adds an import warning when `mt` is bound to a foreign namespace |
+| `terminologyForeignExtensionCopy` | diagram | answers `moddleCopy.canCopyProperty` on a change of the element type; idle during copy and paste |
 | `terminologyPropertiesProvider` | properties panel | – |
 | `terminologyPropertiesConfig` | properties panel | – |
 | `terminologyDiagnostics` | properties panel | writes findings to `bpmPlusDiagnostics` |
