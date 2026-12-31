@@ -528,6 +528,10 @@ export interface TerminologyBadgeModuleDefinition {
   __init__: string[];
   terminologyBadgeRenderer: [string, unknown];
   terminologyCommentVisibility: [string, new (...args: any[]) => TerminologyCommentVisibility];
+  /** Keeps a diagram storable that binds `mt` to a foreign namespace. */
+  terminologyForeignNamespaceGuard: [string, unknown];
+  /** Keeps extension data of packages that are not loaded on a type change. */
+  terminologyForeignExtensionCopy: [string, unknown];
 }
 
 export interface TerminologyModuleDefinition {

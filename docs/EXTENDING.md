@@ -471,8 +471,8 @@ Its rules are:
   - data of the releases 0.1.0 to 0.1.9, which used the prefix `term` and the
     namespace `https://clinical-bpmn.org/terminology/v1`;
   - data in another version of the format, such as `.../ns/terminology/v2`;
-  - the prefix `mt` bound to any other namespace, because the extension cannot
-    save such a diagram;
+  - the prefix `mt` bound to any other namespace, because the extension keeps
+    such data on save but neither shows nor edits it;
   - `mt:` data while the descriptor is not registered.
 
   Data of other tools is not reported.
