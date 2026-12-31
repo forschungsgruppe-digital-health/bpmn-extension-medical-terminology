@@ -61,13 +61,9 @@ regulatory classifications, or rationale that is not written down.
 12. Glossary
 
 Use the existing filenames and `# N. Title` headings. Refresh in place; do not
-overwrite documented material merely to restyle it. Chapter 9 links to the
-formal accepted ADRs in `docs/adr/`:
-
-- `docs/adr/0001-versioning-and-release-please.md`
-- `docs/adr/0002-bundled-terminology-defaults.md`
-- `docs/adr/0003-bound-automatic-package-discovery.md`
-- `docs/adr/0004-namespace-authority-and-versioning.md`
+overwrite documented material merely to restyle it. Chapter 9 links to every
+accepted ADR in `docs/adr/` and names each superseded one with its successor;
+read the directory instead of relying on a fixed list.
 
 ## Current architecture facts
 
