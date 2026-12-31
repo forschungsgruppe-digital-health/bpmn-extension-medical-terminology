@@ -52,7 +52,13 @@ if (unreviewedCodeSystems.length > 0) {
     'tools/hl7-review.mjs (and in THIRD_PARTY_NOTICES.md if a notice is needed).'
   );
 }
-const source = `${JSON.stringify(codeSystems)}\n`;
+
+// The narrative (CodeSystem.text) is HTML that the FHIR publisher generates
+// from the other elements. Nothing in the extension reads it, and it is about
+// half of the data, so the bundled preset leaves it out. The checks above run
+// on the complete resources.
+const bundledCodeSystems = codeSystems.map(({ text: _narrative, ...codeSystem }) => codeSystem);
+const source = `${JSON.stringify(bundledCodeSystems)}\n`;
 const exclusionSummary = excludedCodeSystems.length
   ? ` Excluded ${excludedCodeSystems.length} third-party code systems: ` +
     excludedCodeSystems.map(entry => `${entry.url} (${entry.reason})`).join('; ') + '.'
