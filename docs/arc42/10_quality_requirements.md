@@ -16,12 +16,8 @@ the current repository._
 | Q7 | Regression correctness | `npm run test:coverage` / Vitest | Fails on test failures and below the coverage floors |
 | Q8 | Reproducible installation and release checks | lockfile, `npm ci --legacy-peer-deps`, workflows, hooks | CI and local gates use the same scripts |
 
-The aggregate commands are:
-
-```text
-npm run check:conformance
-npm run verify
-```
+`npm run validate` runs all of them;
+[Testing and checks](../testing.md#the-full-gate) lists every step.
 
 The standard BPMN XSD accepts arbitrary content in `extensionElements`, so a
 successful core-XSD result does not validate `mt:` semantics. Moddle

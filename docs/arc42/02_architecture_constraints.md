@@ -56,21 +56,12 @@ these minimum versions.
 
 The deterministic gate is the authority, not an agent's interpretation:
 
-| Gate | Command | Role |
-|---|---|---|
-| BPMN and terminology lint | `npm run lint:bpmn` | Blocking structural and terminology rules |
-| Moddle roundtrip | `npm run check:roundtrip` | Blocking stability and known-extension loss checks |
-| Generated XSD drift | `npm run xsd:gen:check` | Blocking generated-schema consistency |
-| Namespace contract drift | `npm run check:namespace` and `npm run docs:namespace:check` | Descriptor, XSD, fixtures, demo and current documentation use one URI |
-| Extension XSD checks | `npm run xsd:ext` | Validates the custom schema |
-| BPMN core XSD | `npm run check:xsd` | Informational by default because the standard XSD permits foreign extension content |
-| Generated defaults drift | `npm run docs:defaults:check` | Blocking check that generated defaults documentation matches code |
-| Demo build gates | `npm run check:demo-gates` | Blocking check that workflows, actions, scripts, and committed env files set no gated demo variable |
-| Version consistency | `npm run versions` | Blocking check across coupled release artifacts and lockfile |
-| Release tools and workflows | `npm run test:tools` | Blocking tests of the release workflow, the gate contract and the release tools |
-| Bundled HL7 data drift | `npm run generate:hl7:check` | Blocking check that generated HL7 CodeSystems match `hl7.terminology.r4` |
-| Package conventions | `npm run check:packages` | Blocking publishability checks for `extension/` |
-| Aggregate verification | `npm run validate` (`npm run verify`) | Package, version, release tools, HL7 data, conformance checks, and Vitest |
+`npm run validate` runs every check: package conventions, release versions, the
+tests of the release tools, the generated HL7 data, the conformance checks
+(`npm run check:conformance`) and the Vitest suite with its coverage floors.
+All of them fail the gate except the BPMN core XSD check, which only reports,
+because the standard XSD permits foreign extension content.
+[Testing and checks](../testing.md#the-full-gate) lists each step.
 
 The same scripts are used from the terminal, git hooks, VS Code tasks, and
 GitHub Actions where applicable.

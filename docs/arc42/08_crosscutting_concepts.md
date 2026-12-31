@@ -7,18 +7,18 @@ blocks._
 
 ```mermaid
 classDiagram
-    class "BPMN element" as BPMN
-    class "bpmn:TextAnnotation" as TextAnn
-    class "mt:Annotations" as Annotations {
+    class BPMN["BPMN element"]
+    class TextAnn["bpmn:TextAnnotation"]
+    class Annotations["mt:Annotations"] {
         +values: Annotation[0..*]
     }
-    class "mt:GeneratedComment" as GenComment
-    class "mt:Annotation" as Annotation {
+    class GenComment["mt:GeneratedComment"]
+    class Annotation["mt:Annotation"] {
         +id: string
         +text?: string
         +codings: Coding[0..*]
     }
-    class "mt:Coding" as Coding {
+    class Coding["mt:Coding"] {
         +system: string
         +version?: string
         +code: string
@@ -89,7 +89,7 @@ reserved for additional packages.
 
 | Principle | Implementation |
 |---|---|
-| Single responsibility | Providers query concepts, adapters transport requests, the registry manages providers, helpers edit moddle objects, and the properties panel renders entries |
+| Single responsibility | Providers query concepts, adapters transport requests, the registry manages providers, `AnnotationModeling` changes annotations through the command stack, and the properties panel renders entries |
 | Open/closed | New providers and package resources are registered/configured without modifying the registry |
 | Liskov substitution | SNOMED, FHIR, static, fallback, and package providers share the provider contract |
 | Dependency inversion | UI code depends on the registry and bpmn-js services, not on one remote server |
@@ -108,22 +108,10 @@ This is the central interoperability rule.
 
 ## Conformance and maintenance
 
-The quality gate is one toolchain with multiple entry points:
-
-```text
-terminal / VS Code / git hooks / CI
-        │
-        ├── npm run check:packages
-        ├── npm run versions
-        ├── npm run test:tools
-        ├── npm run generate:hl7:check
-        ├── npm run check:conformance
-        │   ├── lint:bpmn, check:roundtrip
-        │   ├── xsd:gen:check, xsd:ext, check:xsd
-        │   ├── docs:defaults:check, docs:namespace:check, check:namespace
-        │   └── check:demo-gates
-        └── npm run test:coverage
-```
+The quality gate is one toolchain with several entry points: the terminal,
+VS Code tasks, the git hooks and CI all run the npm scripts behind
+`npm run validate`. [Testing and checks](../testing.md#the-full-gate) lists
+them.
 
 Vitest tests cover the extension package. `npm run test:browser`
 tests the built demo in a real browser with Playwright; it is not part of the

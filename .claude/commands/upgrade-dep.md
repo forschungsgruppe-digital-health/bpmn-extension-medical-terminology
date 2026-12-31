@@ -43,13 +43,13 @@ library ships raw ESM (no build step). The central upgrade risk is
      a properties-panel provider, follow `skills/moddle-extension-review/SKILL.md`.
 
 4. **Testing**
-   - `npm run verify` (runs `check:packages` + `check:conformance` + `npm test`).
+   - `npm run validate` (the full gate; `docs/testing.md` lists its steps).
    - Or, narrower: `npm test` (Vitest), `npm run check:conformance`
      (bpmnlint + moddle roundtrip + XSD core), `npm run check:packages`.
    - If `.bpmn` files or moddle descriptors are affected, the
      `skills/bpmn-conformance/SKILL.md` gate is `npm run check:conformance`.
-   - The `verify` script is the same gate the git hooks (`.githooks/pre-push`) and
-     CI run — a green local `verify` means a green CI run.
+   - The `validate` script is the same gate the git hooks (`.githooks/pre-push`) and
+     CI run — a green local `validate` means a green CI run.
 
 5. **Commit**
    - One logical commit per step.

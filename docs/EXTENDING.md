@@ -464,7 +464,8 @@ Plugins are named `bpmnlint-plugin-<name>` and referenced as
 Its rules are:
 
 - `annotation-requires-id` checks that every `mt:Annotation` has a non-empty ID
-  containing only letters, numbers, dots, underscores, and hyphens.
+  containing only letters, numbers, dots, underscores, and hyphens, and that no
+  ID occurs twice in the diagram.
 - `no-unrecognized-extension-elements` reports terminology data that the
   extension cannot read. bpmn-moddle loads such data without a warning, but
   neither the properties panel nor the rule above sees it. The rule finds:
@@ -482,6 +483,18 @@ Its rules are:
 fails if that file and the descriptor differ. Another test requires, for each
 rule, a diagram in [`examples/invalid/`](../examples/invalid/) that only this
 rule reports.
+
+To add a rule to this repository:
+
+1. Write the rule in
+   `extension/lint/bpmnlint-plugin-terminology/rules/<name>.js`.
+2. Turn it on under `configs.recommended.rules` in the `index.js` of the plugin.
+   Without this entry bpmnlint does not run the rule and reports nothing.
+3. Add a diagram to `examples/invalid/` that only this rule rejects, and list it
+   in `REJECTED_BY` in `extension/test/examples/lint-examples.test.js`.
+4. Add a unit test in `extension/test/lint/<name>.test.js`.
+5. Run `npx bpmnlint examples/invalid/<file>.bpmn` in the root folder, then
+   `npx vitest run test/lint test/examples` in `extension/`.
 
 The configuration turns on the plugin and registers the descriptor:
 
@@ -559,10 +572,14 @@ codes must be governed by the application or terminology owner.
 
 The public module is exported from
 [`extension/src/properties-panel/index.js`](../extension/src/properties-panel/index.js).
-`AnnotationListEntry` provides annotation and coding CRUD. The helper in
-[`extension/src/services/AnnotationHelper.js`](../extension/src/services/AnnotationHelper.js)
-creates `bpmn:ExtensionElements` and the `mt:Annotations` container lazily,
-maintains parent links, generates IDs, and reads or removes annotations.
+`AnnotationListEntry` provides annotation and coding CRUD. It writes only
+through
+[`AnnotationModeling.js`](../extension/src/services/AnnotationModeling.js), so
+every change is one step on the command stack and can be undone.
+[`AnnotationHelper.js`](../extension/src/services/AnnotationHelper.js) reads
+annotations and generates IDs. Its functions `addAnnotation` and
+`removeAnnotation` change the business object directly. They are for models
+without a running modeler; do not use them in the panel.
 
 ### Terminology providers
 
@@ -572,8 +589,8 @@ The package separates the provider contract from protocol-specific adapters:
 - `FhirProvider` and `FhirTerminologyAdapter` use FHIR terminology operations;
 - `SnomedCtProvider` and `SnowstormAdapter` support SNOMED CT transport;
 - `FallbackProvider` combines a package snapshot with a live provider;
-- `TerminologyRegistry` presents a unified search, lookup, validation, and
-  hierarchy facade.
+- `TerminologyRegistry` is the common entry point for search, lookup and
+  validation.
 
 Without configuration, the default configuration registers only the bundled
 package-backed providers (HL7 Terminology, the IHE XDS class and type codes,
@@ -589,85 +606,27 @@ for consumer configuration.
 ## 8. Validating an extension
 
 The quality gate is deterministic and is wired to npm scripts, CI, and local
-hooks. It separates BPMN structure, terminology serialization, generated
-schema checks, and package conventions:
+hooks:
 
 ```bash
-npm run lint:bpmn             # bpmnlint structure and terminology rules
-npm run check:roundtrip       # moddle parse -> serialize stability
-npm run xsd:gen:check         # generated terminology XSD is current
-npm run xsd:ext               # extension XSD checks
-npm run check:xsd             # BPMN-core XSD check (informational)
-npm run docs:defaults:check   # generated default-configuration docs match code
-npm run docs:namespace:check  # generated namespace docs match descriptor/XSD
-npm run check:namespace       # consistent mt: namespace URI across repo
-npm run check:demo-gates      # no gated demo terminology variables in CI/env
-npm run check:conformance     # all conformance checks above
-npm run check:packages        # npm/bpmn.io publishing conventions
-npm run versions              # coupled release metadata & lockfile versions
-npm run test:tools            # release workflow, gate contract and release tools
-npm run generate:hl7:check    # generated HL7 CodeSystems match dependency
-npm test                      # Vitest workspaces
-npm run test:coverage         # Vitest with coverage floors
-npm run validate              # all of the above (npm run verify is the same)
+npm run validate
 ```
 
-### bpmnlint — BPMN structure and terminology rules
+[Testing and checks](testing.md#the-full-gate) lists every step of it and what
+it proves. For an extension, three points matter most:
 
-`npm run lint:bpmn` runs [`tools/lint-bpmn.mjs`](../tools/lint-bpmn.mjs), which
-discovers BPMN files under `examples/valid/` and `docs/` and invokes bpmnlint
-with the repository `.bpmnlintrc`. The standard rules check BPMN correctness
-such as connectedness, start/end events, implicit splits, and references. The
-terminology plugin additionally checks annotation IDs and reports terminology
-data that the extension cannot read. The negative fixtures can be checked
-separately with `npm run lint:invalid`. A custom list of files or directories
-can be passed to the script, as to the roundtrip and XSD scripts below; a path
-that does not exist or holds no diagram fails the check.
+- **bpmnlint** (`npm run lint:bpmn`) checks the BPMN structure and the rules of
+  the terminology plugin.
+- **The moddle roundtrip** (`npm run check:roundtrip`) is the authoritative
+  check for the descriptor: it fails when the XML is not stable or extension
+  elements are lost.
+- **The BPMN-core XSD** (`npm run check:xsd`) only reports. The standard schema
+  accepts foreign content under `<extensionElements>` with
+  `processContents="lax"`, so a green result does not validate the terminology
+  model.
 
-### Moddle roundtrip — extension data
-
-`npm run check:roundtrip` runs
-[`tools/moddle-roundtrip.mjs`](../tools/moddle-roundtrip.mjs). For each fixture
-it:
-
-1. parses XML with the shipped `mt:` descriptor;
-2. serializes it to XML;
-3. parses and serializes the result again;
-4. requires the second serialization to equal the first; and
-5. compares the number of `mt:` elements before and after parsing.
-
-Serialization instability or dropped extension elements fails the check. So
-does a diagram that cannot be written back, for example because it binds the
-prefix `mt` to another namespace. Unknown extension warnings are non-fatal by
-default and can be promoted with `node tools/moddle-roundtrip.mjs --strict`.
-This is the authoritative check for the terminology descriptor; the BPMN XSD
-cannot prove the shape of foreign extension content.
-
-### Generated extension schema
-
-`npm run xsd:gen:check` verifies the generated terminology schema is current,
-and `npm run xsd:ext` validates extension-specific schema expectations. These
-checks complement, rather than replace, the moddle roundtrip.
-
-### BPMN-core XSD — informational
-
-`npm run check:xsd` runs `tools/validate-xsd.sh` against the OMG
-`BPMN20.xsd`. The standard schema accepts foreign content under
-`<extensionElements>` with `processContents="lax"`, so a green XSD result
-confirms the BPMN core but does not validate the terminology model. Use
-`bash tools/validate-xsd.sh --strict` when a strict core-schema result is
-needed.
-
-### Package conventions and the full gate
-
-`npm run check:packages` runs
-[`tools/check-package-conventions.mjs`](../tools/check-package-conventions.mjs)
-against the published package. It checks the package name, ESM setup, license,
-entry points, peer dependencies, and registry configuration.
-
-Before opening a pull request, run `npm run verify`. If a change renames or
-removes a descriptor type or property, stop for maintainer sign-off because it
-is a breaking change.
+If a change renames or removes a descriptor type or property, stop for
+maintainer sign-off because it is a breaking change.
 
 ## 9. Further reading
 

@@ -3,6 +3,7 @@
 Set up, change something, open a pull request into `dev`. The checks tell you
 what is wrong.
 
+- The tests and every step of the gate: [Testing and checks](docs/testing.md)
 - Making a release: [Releasing](docs/releasing.md)
 - The registries and their setup: [Publishing](docs/publishing.md)
 - The workflows and their rules: [Continuous integration](docs/continuous-integration.md)
@@ -46,61 +47,25 @@ npm run validate
 npm run dev
 ```
 
-`npm run validate` is the required local quality gate, the checks CI runs;
-`npm run verify` is the same. BPMN-core XSD validation
-is informational because the standard schema does not validate foreign
-extension content; moddle roundtrip stability and BPMN linting are blocking.
-`npm run check:conformance` also runs `npm run check:demo-gates`, which fails
-when a GitHub workflow or a committed env file sets a demo terminology variable
-that shared demo builds may not set (see [Demo release gates](#demo-release-gates)).
-When the `hl7.terminology.r4` dependency changes, regenerate the checked-in
-HL7 CodeSystem resource with `npm run generate:hl7`.
+`npm run validate` is the required local quality gate, the checks CI runs.
+[Testing and checks](docs/testing.md) lists its steps and says how to run and
+read the tests. When the `hl7.terminology.r4` dependency changes, regenerate the
+checked-in HL7 CodeSystem resource with `npm run generate:hl7`.
 
 ### Test coverage and regression tests
 
-`npm run test:coverage` runs the tests, writes `extension/coverage/index.html`
-and fails below the floors in `extension/vitest.config.js`. `npm run validate` and
-CI use it. The number covers the shipped code in `extension/src/`; never lower a
-floor to merge a change, add the missing test instead.
-
-`extension/test/regression/` compares the public API and exported BPMN XML with
-committed files. A difference there is a change for users: review it, and update
-the files with `npx vitest run test/regression -u` in `extension/` only when it
-is intended. See the
-[contributing guide](docs-site/src/content/docs/contributing.md#test-coverage).
-
-Before each larger release, run the mutation test by hand: it changes the source in
-small ways and shows which changes no test notices. It takes about 12 minutes and is
-neither a dependency nor a check in CI. The
-[contributing guide](docs-site/src/content/docs/contributing.md#mutation-test)
-says which modules it covers, how to run it and how to read the result.
+`npm run test:coverage` fails below the floors in `extension/vitest.config.js`;
+never lower a floor to merge a change, add the missing test instead. A
+difference in `extension/test/regression/` is a change for users. See
+[Test coverage](docs/testing.md#test-coverage),
+[Regression tests](docs/testing.md#regression-tests) and, before each larger
+release, the [Mutation test](docs/testing.md#mutation-test).
 
 ### Browser test
 
-`npm run test:browser` builds the demo and tests it in a real browser with
-[Playwright](https://playwright.dev/): open a diagram, search a code and accept it
-with the keyboard, show the comments, export the XML. Install the browser once, and
-again after an update of Playwright:
-
-```bash
-npx playwright install chromium
-```
-
-The test uses the bundled terminologies. A request to any other host is blocked and
-fails the test.
-
-It is not part of `npm run validate`, and its workflow `browser-test` is not
-required for a merge. Look at a failure all the same: the workflow attaches the trace
-as `browser-test-results`; open it with `npx playwright show-trace <trace.zip>`.
-
-The plan is to make the test part of the gate once it has run for two weeks without
-a false failure: a run that fails although the change is not to blame, for example
-because of a time limit, and passes when it is repeated. Retries are off, so that
-such a run is visible. The workflow has run since 25 December 2026;
-`gh run list --workflow browser-test.yml` lists the runs. A maintainer decides. Then
-move the job from `browser-test.yml` to `validate.yml` and add it to the `needs` of
-the job `validate`. The ruleset on `main` stays as it is, because it requires only
-the check `validate`.
+`npm run test:browser` tests the built demo in a real browser. It is not part
+of `npm run validate`, and its workflow `browser-test` is not required for a
+merge: see [Browser test](docs/testing.md#browser-test).
 
 ### Demo release gates
 
@@ -188,7 +153,8 @@ changes have been looked at.
 The template describes both commands in its `docs/using-the-template.md`
 (*Getting later template changes*). These are unchanged copies from the
 template, so fix problems there first: `release-please.yml`, `pr-title.yml`,
-`template-status.yml`, `tools/lib/`, `tools/test/` and in `tools/` the scripts
+`template-status.yml`, `tools/lib/`, `tools/test/` (except `peer-matrix.test.mjs`,
+which belongs to this repository) and in `tools/` the scripts
 `template-*.mjs`, `release-*.mjs`, `check-publish.mjs`, `check-versions.mjs` and
 `check-package-conventions.mjs`. `npm run test:tools` runs the template's tests
 of the release tools and workflows. `npm test` covers the main cases of the other
