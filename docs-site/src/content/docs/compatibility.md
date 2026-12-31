@@ -218,7 +218,8 @@ process.
 The host owns `bpmn-js` and the properties-panel packages through peer dependencies. Keep
 their installed versions inside the declared ranges shown above. The exact versions tested
 by this repository are listed in the [version matrix](/version-matrix/); this is one tested
-combination, not proof for every version in the peer ranges. Import the normal host styles in
+combination, not proof for every version in the peer ranges. Continuous integration also runs the
+tests with the lowest version of each range. Import the normal host styles in
 addition to `properties-panel.css` from this package.
 
 Always register the XML descriptor:
@@ -301,7 +302,7 @@ responsible for loading the base bpmn-js and properties-panel styles.
 - bpmn-js itself drops elements of another extension from `bpmn:extensionElements` when an element
   is copied and pasted, unless the package of that extension is loaded. On a change of the element
   type (wrench menu) this package keeps them. Opening and saving loses nothing.
-- A minimal application with the default configuration has about 16.6 MB of JavaScript (2.5 MB
+- A minimal application with the default configuration has about 9.2 MB of JavaScript (1.6 MB
   with gzip), mostly the bundled HL7 code systems
   ([Known limitations](/properties-panel/#known-limitations)).
 

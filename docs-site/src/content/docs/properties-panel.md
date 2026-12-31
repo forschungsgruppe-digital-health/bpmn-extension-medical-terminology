@@ -539,7 +539,7 @@ example above. The demo shows the terminology group in German with this table
 - By default there is no editor for boundary events, call activities, pools, lanes, groups and
   message flows. Add them with [`includeTypes`](#options), for example
   `['bpmn:BoundaryEvent', 'bpmn:CallActivity']`.
-- A minimal application with the default configuration has about 16.6 MB of JavaScript (2.5 MB
+- A minimal application with the default configuration has about 9.2 MB of JavaScript (1.6 MB
   with gzip), mostly the bundled HL7 code systems. Measured with the code of
   [Integration](#integration) and Vite 8.
 - Generated comments can be switched only in a modeler, not in a viewer.
