@@ -77,6 +77,26 @@ with every push to `main`. If no change
 5. **Bring the release back:** `npm run release:sync`, then
    `npm run validate && git push origin dev`. If a version conflicts, keep the
    one from `main`.
+6. **[Refresh the version matrix](#refresh-the-version-matrix)** once the
+   version is on npmjs.com.
+
+### Refresh the version matrix
+
+The page *Version matrix* of the documentation lists the published versions. It
+is built from `docs-site/published-versions.json`, which only this step updates.
+A staged version counts only after its approval on npmjs.com. The refresh needs
+`curl`, and `gh` signed in with `read:packages`:
+
+```bash
+git fetch --tags
+node tools/generate-version-matrix.mjs --refresh
+npm run docs:versions:check
+```
+
+Commit `docs-site/published-versions.json` and
+`docs-site/src/content/docs/version-matrix.md` with a pull request into `dev`.
+The refresh lists only public packages, and of them the stable versions and the
+release candidates.
 
 ## Release candidates
 

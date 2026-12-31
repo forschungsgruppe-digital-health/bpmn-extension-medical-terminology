@@ -12,8 +12,7 @@ For consumer guides and the generated API reference, see the
 workflow, see [CONTRIBUTING.md](../CONTRIBUTING.md). Formal decisions are
 maintained in [`docs/adr/`](adr/).
 For a from-scratch developer primer on BPMN, bpmn.io, and extending this
-package, see [EXTENDING.md](EXTENDING.md). The dated terminology scope is
-captured in the [terminology user story](user-stories/terminology-extension-mvp.md).
+package, see [EXTENDING.md](EXTENDING.md).
 
 Terminology annotations use the `mt:` namespace
 `https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1` and store clinical
@@ -43,6 +42,5 @@ adjust BPMN-DI bounds to avoid overlaps.
 | 11 | Risks and Technical Debt | [arc42/11_risks_and_technical_debt.md](arc42/11_risks_and_technical_debt.md) |
 | 12 | Glossary | [arc42/12_glossary.md](arc42/12_glossary.md) |
 
-The deterministic quality gate is `npm run verify`. It combines package
-convention and release-version checks, BPMN and terminology conformance,
-generated XSD and namespace-documentation drift checks, and the Vitest suite.
+The deterministic quality gate is `npm run validate`; its steps are listed in
+[Testing and checks](testing.md#the-full-gate).

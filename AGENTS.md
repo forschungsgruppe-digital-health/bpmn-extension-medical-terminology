@@ -6,8 +6,8 @@ This repository publishes one raw-ESM bpmn-js extension:
 
 ## Quality gate
 
-Run `npm run validate` before you propose a commit or a pull request
-(`npm run verify` is the same). It combines:
+Run `npm run validate` before you propose a commit or a pull request.
+[Testing and checks](docs/testing.md) explains every step. It combines:
 
 - `npm run check:packages` — publish conventions for `extension/package.json`
 - `npm run versions` — coupled release metadata and lockfile versions

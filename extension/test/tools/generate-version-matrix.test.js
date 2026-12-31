@@ -76,6 +76,8 @@ describe('published version matrix', () => {
 
     expect(rendered).toContain('editUrl: false');
     expect(rendered).not.toContain('--refresh');
-    expect(rendered).toContain('[Contributing](/contributing/#how-a-release-is-cut)');
+    expect(rendered).toContain('blob/main/docs/releasing.md#refresh-the-version-matrix)');
+    expect(rendered).toContain('A newer version can already be on npm.');
+    expect(rendered).toContain('bpmn-extension-medical-terminology dist-tags`');
   });
 });

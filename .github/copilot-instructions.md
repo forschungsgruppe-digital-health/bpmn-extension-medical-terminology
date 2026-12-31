@@ -20,7 +20,7 @@ the report, explain failures — never hand-wave a pass.
 |---|---|
 | `npm run check:conformance` | bpmnlint + moddle roundtrip + XSD core (BPMN / extension conformance) + demo build gates (`check:demo-gates`) |
 | `npm run check:packages` | npm / bpmn.io publishing conventions for `extension/` |
-| `npm run verify` | full gate: package/version checks, generated HL7 data check, conformance and tests (pre-push runs this) |
+| `npm run validate` | the full gate; its steps are listed in [`docs/testing.md`](../docs/testing.md#the-full-gate) |
 
 ## Skills and when they apply
 

@@ -194,6 +194,8 @@ export function renderMatrix(customReleasesPath = releasesPath, rowResolver = ge
     'public packages; private packages and other prereleases are excluded. A release tag without a row',
     'here was not publicly available when the snapshot was taken: either a maintainer had not approved',
     'it on npm yet, or it exists only in a private registry.',
+    'A newer version can already be on npm.',
+    '`npm view @forschungsgruppe-digital-health/bpmn-extension-medical-terminology dist-tags` shows it.',
     'The registry snapshot is refreshed explicitly after publishing. The table separates',
     'declared compatibility ranges from the exact demo dependencies resolved in each committed',
     'lockfile. The lockfile versions are the repository\'s exercised integration stack, not an',
@@ -213,7 +215,7 @@ export function renderMatrix(customReleasesPath = releasesPath, rowResolver = ge
   lines.push(
     '',
     'For how releases are published and how maintainers refresh this snapshot, see',
-    '[Contributing](/contributing/#how-a-release-is-cut).',
+    '[Releasing](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/releasing.md#refresh-the-version-matrix).',
     ''
   );
   return lines.join('\n');
