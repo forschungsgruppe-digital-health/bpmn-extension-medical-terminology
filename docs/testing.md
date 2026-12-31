@@ -67,6 +67,13 @@ configuration, the services, the entries of the properties panel, the Vite
 plugin, the CLI, the lint rules and the tools. Run one file with
 `npx vitest run extension/test/core/TerminologyRegistry.test.js`.
 
+`extension/vitest.config.js` has two projects. `default` holds almost every
+test; its tests of the panel replace the packages of the properties panel with
+stand-ins. `panel` (`extension/test/panel/`) opens the annotation form in the
+real properties panel of a real modeler, so a fault that breaks the form only
+there fails the gate. Run it alone with `npx vitest run --project panel` in
+`extension/`.
+
 - **Every new function gets a unit test.** Behaviour that crosses a layer gets a
   test that crosses it too, without a mock in between.
 - **Before you refactor, pin the behaviour.** Write tests for what the code does
@@ -79,8 +86,8 @@ plugin, the CLI, the lint rules and the tools. Run one file with
 npm run test:coverage   # then open extension/coverage/index.html
 ```
 
-The same suite with Istanbul coverage. It fails below a floor in
-`extension/vitest.config.js`. A pull request shows the table in the summary of
+The same suite with Istanbul coverage, over both projects together. It fails
+below a floor in `extension/vitest.config.js`. A pull request shows the table in the summary of
 the `validate` run, with the HTML reports as the artifacts
 `coverage-report-node-22` and `coverage-report-node-24`.
 
@@ -142,15 +149,19 @@ the demo, because one of them fails in the copy that
 packages, the examples and the whole panel, to save time:
 
 ```js
-import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import base from './extension/vitest.config.js';
 
-export default mergeConfig(base, defineConfig({
+// One run without the two projects of the package.
+const { projects, ...test } = base.test;
+
+export default defineConfig({
   test: {
+    ...test,
     include: ['extension/test/**/*.test.js'],
-    exclude: [...configDefaults.exclude, 'extension/test/{cli,demo,examples,integration,tools,vite}/**']
+    exclude: [...configDefaults.exclude, 'extension/test/{cli,demo,examples,integration,panel,tools,vite}/**']
   }
-}));
+});
 ```
 
 `stryker.config.json` names the modules. The ignored folders hold symbolic links
