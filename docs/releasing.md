@@ -139,8 +139,9 @@ version. So check it first:
       in `extension/package.json` with the documentation by hand.
 - [ ] **The lowest version of every peer range works.** The job
       [`tests (lowest bpmn.io versions)`](continuous-integration.md#lowest-peer-versions)
-      runs the tests with them, but the panel packages are mocked there. So
-      install the lowest versions of the
+      runs the tests with them. Only the test in `extension/test/panel/` uses
+      the real properties panel; the others replace its packages with
+      stand-ins. So install the lowest versions of the
       [supported range](../docs-site/src/content/docs/compatibility.md) there
       too, and raise a range that does not hold.
 - [ ] **Every export, option, event and service name is documented or removed.**
