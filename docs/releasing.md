@@ -137,10 +137,12 @@ version. So check it first:
       packed candidate in an empty project, as the
       [developer integration test](DEVELOPER-TEST.md) says, and compare `exports`
       in `extension/package.json` with the documentation by hand.
-- [ ] **The lowest version of every peer range works.** No check does this.
-      Install the lowest versions of the
-      [supported range](../docs-site/src/content/docs/compatibility.md) there,
-      and raise a range that does not hold.
+- [ ] **The lowest version of every peer range works.** The job
+      [`tests (lowest bpmn.io versions)`](continuous-integration.md#lowest-peer-versions)
+      runs the tests with them, but the panel packages are mocked there. So
+      install the lowest versions of the
+      [supported range](../docs-site/src/content/docs/compatibility.md) there
+      too, and raise a range that does not hold.
 - [ ] **Every export, option, event and service name is documented or removed.**
       `extension/test/regression/` holds the public API: what is in it is public
       once somebody uses it.
