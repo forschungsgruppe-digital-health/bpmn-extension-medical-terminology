@@ -476,7 +476,7 @@ describe('terminology properties panel UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit annotation synthetic-1' }));
     fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'synthetic-2' } });
     fireEvent.click(screen.getByText('Save changes'));
-    expect(screen.getByText('ID must be unique across the diagram.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('ID must be unique across the diagram.');
     expect(await serializeXml(context.moddle, context.definitions)).toBe(before);
     fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'synthetic-1' } });
     fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: '' } });
@@ -635,11 +635,16 @@ describe('terminology properties panel UI', () => {
     fireEvent.click(screen.getByText('+ Add annotation'));
     fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'synthetic-1' } });
     fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: 'Synthetic second' } });
+    // The field shows its error while typing; it is announced when saving is refused.
+    expect(screen.getAllByText('ID must be unique across the diagram.')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByText('Save annotation'));
 
-    expect(screen.getByText('ID must be unique across the diagram.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('ID must be unique across the diagram.');
     expect(view.container.querySelector('.annotation-form')).not.toBeNull();
     expect(await serializeXml(context.moddle, context.definitions)).toBe(before);
+    fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'synthetic-2' } });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('neither suggests nor accepts the annotation ID of an element without a shape', async () => {
@@ -678,7 +683,7 @@ describe('terminology properties panel UI', () => {
     fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'mt-ann-2' } });
     fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: 'Synthetic reference' } });
     fireEvent.click(screen.getByText('Save annotation'));
-    expect(screen.getByText('ID must be unique across the diagram.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('ID must be unique across the diagram.');
     expect(reference.extensionElements).toBeUndefined();
 
     fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: '' } });
@@ -2199,7 +2204,8 @@ describe('terminology properties panel UI', () => {
     });
     fireEvent.click(screen.getByText('Save annotation'));
 
-    expect(screen.getByText('ID may only contain letters, numbers, dots, underscores, and hyphens.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent)
+      .toBe('ID may only contain letters, numbers, dots, underscores, and hyphens.');
     expect(getControlByLabel(view.container, 'ID').closest('.bio-properties-panel-entry').className).toContain('has-error');
     await waitFor(() => expect(getFindings()).toEqual([
       [

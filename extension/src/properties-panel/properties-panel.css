@@ -358,6 +358,16 @@
   margin-bottom: 6px;
 }
 
+/* Read by screen readers only: the ID field shows the same text. */
+.medical-terminology .annotation-form-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .medical-terminology .search-suggestions {
   position: absolute;
   top: calc(100% + 4px);

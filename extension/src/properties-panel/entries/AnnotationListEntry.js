@@ -115,6 +115,9 @@ export function AnnotationListEntry(props) {
   const [activeSearchResultIndex, setActiveSearchResultIndex] = useState(-1);
   const [selectedProviderId, setSelectedProviderId] = useState('');
   const [formError, setFormError] = useState('');
+  // The ID a save attempt was refused for. Its error is announced while the
+  // field still holds that ID.
+  const [refusedId, setRefusedId] = useState(null);
   const searchRequestSequence = useRef(0);
   const searchAbortController = useRef(null);
   const searchDebounceTimeout = useRef(null);
@@ -525,6 +528,7 @@ export function AnnotationListEntry(props) {
     const idError = validateId(id);
 
     if (idError) {
+      setRefusedId(id);
       return false;
     }
 
@@ -875,6 +879,9 @@ export function AnnotationListEntry(props) {
   // The panel keeps this component when the selection changes. Until the form
   // is reset, its errors belong to the element before.
   const isFormOfElement = formBusinessObject.current === bo;
+  // The ID field shows its error without a role, so a refused save would be
+  // silent for a screen reader.
+  const announcedIdError = showForm && refusedId === resolvedId ? idError : undefined;
   const formErrors = {
     [ANNOTATION_SEARCH_ENTRY_ID]: isFormOfElement ? searchError : '',
     [ANNOTATION_FORM_ENTRY_ID]: isFormOfElement ? formError : '',
@@ -884,6 +891,12 @@ export function AnnotationListEntry(props) {
   useEffect(() => {
     formBusinessObject.current = bo;
   }, [bo]);
+
+  useEffect(() => {
+    if (!showForm) {
+      setRefusedId(null);
+    }
+  }, [showForm]);
 
   useEffect(() => {
     terminologyDiagnostics.setFormErrors(element.id, formErrors);
@@ -1188,6 +1201,9 @@ export function AnnotationListEntry(props) {
             id=${id}
             suppressErrors=${Object.values(formErrors)}
           />
+          ${announcedIdError && html`
+            <div class="annotation-form-announcement" role="alert">${announcedIdError}</div>
+          `}
 
           <div class="form-row">
             <button
