@@ -176,19 +176,15 @@ of them fails in the copy that [Stryker](https://stryker-mutator.io/) tests in, 
 tools, the packages, the examples and the whole panel, to save time:
 
 ```js
-import { configDefaults, defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
 import base from './extension/vitest.config.js';
 
-// One run without the two projects of the package.
-const { projects, ...test } = base.test;
-
-export default defineConfig({
+export default mergeConfig(base, defineConfig({
   test: {
-    ...test,
     include: ['extension/test/**/*.test.js'],
-    exclude: [...configDefaults.exclude, 'extension/test/{cli,demo,examples,integration,panel,tools,vite}/**']
+    exclude: [...configDefaults.exclude, 'extension/test/{cli,demo,examples,integration,tools,vite}/**']
   }
-});
+}));
 ```
 
 `stryker.config.json` names the modules. The ignored folders hold symbolic links that Stryker cannot
