@@ -991,6 +991,15 @@ describe('TerminologyBadgeRenderer', () => {
       expect(flow.label).toBeDefined();
       expect(gfx(flow.id).querySelectorAll('.mt-badge')).toHaveLength(1);
       expect(gfx(flow.label.id).querySelector('.mt-badge')).toBeNull();
+
+      // On import the label is drawn when the annotation is already there.
+      const { xml } = await modeler.saveXML();
+      await modeler.importXML(xml);
+      const imported = modeler.get('elementRegistry').get(flow.id);
+
+      expect(imported.label).toBeDefined();
+      expect(gfx(imported.id).querySelectorAll('.mt-badge')).toHaveLength(1);
+      expect(gfx(imported.label.id).querySelector('.mt-badge')).toBeNull();
     });
 
     it('draws no badge on the association of a generated comment', async () => {

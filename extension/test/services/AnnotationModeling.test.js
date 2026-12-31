@@ -30,9 +30,12 @@ describe('annotation modeling with the bpmn-js command handler', () => {
     }
     const before = (await moddle.toXML(bo)).xml;
     const previousExtensions = bo.extensionElements;
+    const foreign = (previousExtensions?.values ?? []).filter(value => value.$type !== 'mt:Annotations');
     const annotation = saveAnnotation(element, moddle, modeling, first);
     const after = (await moddle.toXML(bo)).xml;
     expect(getAnnotations(bo)).toEqual([annotation]);
+    // Data of other tools stays in front of the new container.
+    expect(bo.extensionElements.values).toEqual([...foreign, getAnnotationsContainer(bo)]);
     expect(annotation.$parent).toBe(getAnnotationsContainer(bo));
     expect(annotation.codings[0].$parent).toBe(annotation);
     expect(annotation.$parent.$parent).toBe(bo.extensionElements);

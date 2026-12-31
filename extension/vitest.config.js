@@ -4,14 +4,35 @@ import { defineConfig } from 'vitest/config';
  * Test and coverage configuration of the published package.
  *
  * `npm test` runs without coverage; `npm run test:coverage` measures it and
- * enforces the floors below. The policy is documented in the "Test coverage"
- * section of docs-site/src/content/docs/contributing.md.
+ * enforces the floors below, over both projects together. The policy is
+ * documented in docs/testing.md.
  */
 export default defineConfig({
   test: {
     // The UI tests need a few seconds with coverage on a busy machine; the
     // default of 5 seconds made them time out there.
     testTimeout: 15_000,
+
+    // Two projects, because one resolution does not serve both: the tests in
+    // `default` replace the properties panel with stand-ins and stop loading
+    // with the settings of `panel`.
+    projects: [
+      {
+        extends: true,
+        test: { name: 'default', include: ['test/**/*.test.js'], exclude: ['test/panel/**'] }
+      },
+      {
+        // The real properties panel in a real modeler, without stand-ins.
+        extends: true,
+        // The ES modules of the panel need the resolution of a bundler.
+        resolve: { mainFields: ['module', 'main'] },
+        test: {
+          name: 'panel',
+          include: ['test/panel/**/*.test.js'],
+          server: { deps: { inline: [/properties-panel/] } }
+        }
+      }
+    ],
 
     coverage: {
       // Istanbul instead of V8: V8 reports no counters for unused default
