@@ -189,6 +189,12 @@ test('follows the WAI-ARIA pattern combobox and keeps the cursor keys usable', a
     await expect(options).toHaveCount(3);
     await expect(search).toHaveAttribute('aria-expanded', 'true');
 
+    // The list lies over the form: it reaches below the field's own area
+    // instead of pushing the rest of the form down.
+    const isOverlay = await panel.getByRole('listbox', { name: 'Search' }).evaluate(list =>
+      list.getBoundingClientRect().bottom > list.closest('.search-field').getBoundingClientRect().bottom);
+    expect(isOverlay).toBe(true);
+
     await search.press('ArrowDown');
     await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
     await expect(search).toHaveAttribute('aria-activedescendant', await options.nth(1).getAttribute('id'));
@@ -312,6 +318,45 @@ test('moves the focus back with Shift+Tab while the list is open', async ({ page
     await search.press('Tab');
     await expect(codings).toHaveText(['ADM']);
     await expect(search).toBeFocused();
+  });
+});
+
+test('reaches the buttons of the form with Tab and keeps a draft when the element changes', async ({ page }) => {
+  const panel = page.locator('#properties');
+  const save = panel.getByRole('button', { name: 'Save annotation' });
+  const text = panel.getByRole('textbox', { name: 'Free text' });
+
+  await getShape(page, TASK).click();
+  await panel.getByText('Medical terminology', { exact: true }).click();
+  await panel.getByRole('button', { name: '+ Add annotation' }).click();
+
+  await test.step('from the untouched terminology list, with and without content', async () => {
+    await panel.locator('select').press('Tab');
+    await expect(save).toBeFocused();
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+
+    await text.fill('Synthetic draft');
+    await panel.locator('select').press('Tab');
+    await expect(save).toBeFocused();
+    await save.press('Tab');
+    await expect(panel.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await expect(text).toHaveValue('Synthetic draft');
+  });
+
+  await test.step('keep the draft when the name of the element changes', async () => {
+    await panel.getByText('General', { exact: true }).click();
+    await panel.getByRole('textbox', { name: 'Name' }).fill('Synthetic name');
+    await expect(getShape(page, TASK)).toContainText('Synthetic name');
+    await expect(text).toHaveValue('Synthetic draft');
+  });
+
+  await test.step('from the empty search field of an empty form', async () => {
+    await text.fill('');
+    await panel.locator('select').selectOption('ihe-xds-class');
+    await expect(panel.getByRole('status')).toHaveText('');
+    await panel.getByPlaceholder('Enter term').press('Tab');
+    await expect(save).toBeFocused();
+    await expect(panel.getByRole('alert')).toHaveCount(0);
   });
 });
 
