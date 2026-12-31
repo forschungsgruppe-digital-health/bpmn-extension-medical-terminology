@@ -14,7 +14,8 @@ const BUILT_IN_PREFIXES = {
  * keep the namespace URI, so `saveXML()` fails. On `import.parse.complete` this
  * service declares the generated prefix on `bpmn:Definitions` and adds an
  * import warning. It cannot help when `xmlns:mt` is declared on an inner
- * element.
+ * element. When the file declares the generated prefix itself for another
+ * namespace, it only warns that the data cannot be kept unchanged.
  *
  * @param {import('diagram-js/lib/core/EventBus.js').default} eventBus
  * @param {import('bpmn-js/lib/model/Types.js').Moddle} moddle
@@ -31,14 +32,22 @@ export default function ForeignNamespaceGuard(eventBus, moddle) {
 
     const alias = getGeneratedPrefix(attrs, moddle.getPackages(), TERMINOLOGY_PREFIX);
 
-    if (!alias || attrs[`xmlns:${alias}`]) {
-      return;
+    const declared = alias && attrs[`xmlns:${alias}`];
+    const kept = Boolean(alias) && (!declared || declared === foreignUri);
+
+    if (alias && !declared) {
+      attrs[`xmlns:${alias}`] = foreignUri;
     }
 
-    attrs[`xmlns:${alias}`] = foreignUri;
+    // The file declares the generated prefix itself, after `mt` and for another
+    // namespace: the data would be written in that namespace.
     warnings?.push({
       message: `The prefix "${TERMINOLOGY_PREFIX}" is bound to the namespace "${foreignUri}", `
-        + `not to "${terminology.uri}". Its data is kept on save, but it is not shown and cannot be edited.`
+        + `not to "${terminology.uri}". `
+        + (kept
+          ? 'Its data is kept on save, but it is not shown and cannot be edited.'
+          : `Its data cannot be kept unchanged on save, because the file declares the prefix "${alias}" `
+            + 'for another namespace. Do not save this diagram here.')
     });
   });
 }

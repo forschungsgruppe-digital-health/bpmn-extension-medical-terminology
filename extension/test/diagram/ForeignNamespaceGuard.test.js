@@ -108,6 +108,29 @@ describe('ForeignNamespaceGuard', () => {
     expect(open.modeler.getDefinitions().$attrs['xmlns:ns1']).toBe(V2);
     expect(countAnnotations(await open.exportXml())).toBe(10);
   });
+
+  it('warns that the data cannot be kept when the file declares the generated prefix after mt', async () => {
+    open = await openModeler(FOREIGN.replace(
+      `xmlns:mt="${V2}"`,
+      `xmlns:mt="${V2}" xmlns:ns0="http://example.org/other"`
+    ));
+
+    expect(open.warnings.filter(message => WARNING.test(message))).toHaveLength(0);
+    expect(open.warnings.filter(message => /prefix "mt" is bound to the namespace ".*\/v2".*cannot be kept unchanged on save.*"ns0"/.test(message)))
+      .toHaveLength(1);
+    expect(open.modeler.getDefinitions().$attrs['xmlns:ns0']).toBe('http://example.org/other');
+  });
+
+  it('warns when the foreign namespace has a second prefix before mt', async () => {
+    open = await openModeler(FOREIGN.replace('xmlns:mt=', `xmlns:other="${V2}" xmlns:mt=`));
+
+    expect(open.warnings.filter(message => WARNING.test(message))).toHaveLength(1);
+
+    const xml = await open.exportXml();
+
+    expect((xml.match(/<other:annotation /g) || [])).toHaveLength(10);
+    expect(xml).toContain(`xmlns:other="${V2}"`);
+  });
 });
 
 describe('getGeneratedPrefix', () => {

@@ -196,7 +196,9 @@ neither shows nor edits this data, and writes it back unchanged on save. An
 annotation added in the meantime is stored next to it under a prefix such as
 `mt_1`. This holds only if `xmlns:mt` is declared on `bpmn:definitions`:
 declared on an inner element, the foreign binding still makes saving fail with
-`no namespace uri given for prefix <ns0>`.
+`no namespace uri given for prefix <ns0>`. If the file also declares `ns0`
+itself after `xmlns:mt`, the warning says that the data cannot be kept; do not
+save such a file in the modeler.
 
 ## Validation
 
