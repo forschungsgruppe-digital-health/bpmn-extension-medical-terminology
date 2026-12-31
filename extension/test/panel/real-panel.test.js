@@ -43,19 +43,25 @@ const DIAGRAM = buildDiagram({
 let modeler;
 let panel;
 
-// The panel runs its effects with a delay.
-const settle = () => new Promise(resolve => setTimeout(resolve, 100));
+// The panel renders and runs its effects with a delay, and a busy machine
+// stretches that delay. So nothing here reads the panel after a fixed wait:
+// every state that the panel reaches later is polled for with waitFor.
+const WAIT_LIMIT = 5000;
+const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
 /** Wait until `read` returns something, and return it. */
 async function waitFor(read, description) {
-  for (let attempt = 0; attempt < 50; attempt++) {
+  const end = Date.now() + WAIT_LIMIT;
+  for (;;) {
     const result = read();
     if (result) {
       return result;
     }
-    await new Promise(resolve => setTimeout(resolve, 20));
+    if (Date.now() > end) {
+      throw new Error(`Not in the panel: ${description}`);
+    }
+    await pause(20);
   }
-  throw new Error(`Not in the panel: ${description}`);
 }
 
 /** The modules of the Quick Start in the README. */
@@ -80,20 +86,29 @@ async function openModeler() {
 
 async function select(id) {
   const element = modeler.get('elementRegistry').get(id);
-  await settle();
+  // Let the panel finish its first rendering before the selection changes.
+  await pause(100);
   modeler.get('selection').select(element);
-  await settle();
+  await waitFor(
+    // The field "ID" of the group "General" tells which element the panel shows.
+    () => group() && panel.querySelector('#bio-properties-panel-id')?.value === id,
+    `the group of "${id}"`
+  );
+  // The form closes itself in an effect that Preact runs up to 100 ms after
+  // the rendering, and a click before that is lost. No element shows that the
+  // effect ran. A timer that is due later runs later, on a busy machine too.
+  await pause(250);
   return element;
 }
 
 const group = () => panel.querySelector('[data-group-id="group-medical-terminology"]');
-const dot = () => group().querySelector('.bio-properties-panel-group-header .bio-properties-panel-dot');
+const dot = () => group()?.querySelector('.bio-properties-panel-group-header .bio-properties-panel-dot');
 const byLabel = (text) => {
   const label = [ ...group().querySelectorAll('label') ].find(label => label.textContent === text);
   return label && group().querySelector(`#${CSS.escape(label.getAttribute('for'))}`);
 };
 const button = text => [ ...group().querySelectorAll('button') ].find(button => button.textContent.trim() === text);
-const savedAnnotations = () => [ ...group().querySelectorAll('.annotation-item--saved') ];
+const savedAnnotations = () => [ ...(group()?.querySelectorAll('.annotation-item--saved') ?? []) ];
 
 function type(field, value) {
   field.value = value;
@@ -111,11 +126,15 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('annotation form in the real properties panel', () => {
+// Several waits of up to WAIT_LIMIT each can add up on a busy machine.
+describe('annotation form in the real properties panel', { timeout: 60_000 }, () => {
   it('shows the annotation, both switches and the dot of an annotated task', async () => {
     await openModeler();
 
     await select('Annotated');
+    await waitFor(() => savedAnnotations().length === 1, 'the saved annotation');
+    // The panel sets the dot of the group in a delayed effect.
+    await waitFor(dot, 'the dot of the group');
 
     expect(group().querySelector('.bio-properties-panel-group-header-title').textContent)
       .toBe('Medical terminology');
@@ -124,13 +143,13 @@ describe('annotation form in the real properties panel', () => {
     expect(group().querySelector('.annotation-item__coding .coding-code').textContent).toBe('Annotated');
     expect(byLabel('Show MT badges')).toMatchObject({ type: 'checkbox', checked: true });
     expect(byLabel('Show terminology as BPMN comments')).toMatchObject({ type: 'checkbox', checked: false });
-    expect(dot()).not.toBeNull();
   });
 
   it('adds an annotation with free text and a code, and takes it back on undo', async () => {
     await openModeler();
 
     const task = await select('Plain');
+    await waitFor(() => button('+ Add annotation'), 'the button "+ Add annotation"');
     expect(savedAnnotations()).toHaveLength(0);
     expect(dot()).toBeNull();
 
@@ -155,20 +174,17 @@ describe('annotation form in the real properties panel', () => {
 
     button('Save annotation').click();
     await waitFor(() => savedAnnotations().length === 1, 'the saved annotation');
-    await settle();
+    await waitFor(dot, 'the dot of the group');
 
     expect(group().querySelector('.annotation-item__text').textContent).toBe('Synthetic free text');
     expect(group().querySelector('.annotation-item__coding .coding-code').textContent).toBe('ADM');
-    expect(dot()).not.toBeNull();
     const [ annotation ] = getAnnotations(task.businessObject);
     expect(annotation.text).toBe('Synthetic free text');
     expect(annotation.codings.map(({ code }) => code)).toEqual([ 'ADM' ]);
 
     modeler.get('commandStack').undo();
-    await settle();
 
     expect(getAnnotations(task.businessObject)).toEqual([]);
-    expect(savedAnnotations()).toHaveLength(0);
-    expect(dot()).toBeNull();
+    await waitFor(() => savedAnnotations().length === 0 && !dot(), 'the empty group');
   });
 });
