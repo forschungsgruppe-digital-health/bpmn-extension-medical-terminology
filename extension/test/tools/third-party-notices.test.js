@@ -12,8 +12,9 @@ import {
   hashCopyrightStatement
 } from '../../../tools/hl7-review.mjs';
 
-// Keeps THIRD_PARTY_NOTICES.md, and the figures the READMEs and the licensing
-// page repeat from it, in step with what the package actually ships.
+// Keeps THIRD_PARTY_NOTICES.md, and the figures the licensing page repeats
+// from it, in step with what the package actually ships. The READMEs carry
+// only a short version that points to both.
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const read = file => readFileSync(join(repoRoot, file), 'utf8');
 
@@ -21,12 +22,21 @@ const notices = read('extension/THIRD_PARTY_NOTICES.md');
 const packageJson = JSON.parse(read('extension/package.json'));
 const hl7CodeSystems = JSON.parse(read('extension/src/providers/presets/hl7-code-systems.json'));
 
-/** Documents that repeat figures or duties from THIRD_PARTY_NOTICES.md. */
+/** Documents that repeat figures and duties from THIRD_PARTY_NOTICES.md. */
 const DOCUMENTS = [
-  'README.md',
-  'extension/README.md',
   'docs-site/src/content/docs/licensing.md'
 ];
+
+/**
+ * READMEs with the short version: the duty for a bundle that contains the KDL
+ * and links to the full notices, but no figures and no publisher notices.
+ */
+const READMES = {
+  'README.md': '(extension/THIRD_PARTY_NOTICES.md)',
+  'extension/README.md': '(THIRD_PARTY_NOTICES.md)'
+};
+const LICENSING_PAGE =
+  'https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/licensing/';
 
 const HL7_CODE_SYSTEM_PREFIX = 'http://terminology.hl7.org/CodeSystem/';
 const SNOMED_SYNONYM = '900000000000013009';
@@ -373,5 +383,30 @@ describe.each(DOCUMENTS)('%s', file => {
 
   it('states what to ship with a bundle that contains the KDL', () => {
     expect(text).toContain(KDL_BUNDLE_DUTY);
+  });
+});
+
+describe.each(Object.entries(READMES))('%s', (file, noticesLink) => {
+  const text = normalize(read(file));
+
+  it('states what to ship with a bundle that contains the KDL', () => {
+    expect(text).toContain(KDL_BUNDLE_DUTY);
+  });
+
+  it('links to the full notices and the licensing page', () => {
+    expect(text).toContain(noticesLink);
+    expect(text).toContain(LICENSING_PAGE);
+  });
+
+  it('leaves the figures and the publisher notices to those documents', () => {
+    expect(text).not.toContain(SNOMED_SYNONYM);
+    expect(text.match(SNOMED_FIGURES), 'SNOMED CT figures').toBeNull();
+    expect(loincFigures(text)).toEqual([]);
+    expect(text).not.toMatch(/used by permission of the International Health Terminology/);
+    expect(text).not.toMatch(/LOINC is copyright/);
+  });
+
+  it('does not claim that every BPMN tool keeps the annotations', () => {
+    expect(text).not.toMatch(/preserve the model unchanged/);
   });
 });

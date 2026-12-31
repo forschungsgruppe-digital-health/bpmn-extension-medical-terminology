@@ -11,6 +11,27 @@
  *
  * No changes to existing code required (Open/Closed Principle).
  *
+ * A provider may also expose these optional members. The registry copies the
+ * first five into `listProviders()`:
+ *
+ * - `version` (`string`): version of the code system.
+ * - `sourceType` (`'api' | 'package' | string`): `'api'` for a provider that
+ *   sends searches to a terminology server, `'package'` for bundled package
+ *   data. The properties panel throttles the searches of an `'api'` provider
+ *   (`serverSearchMinLength`, `serverSearchDebounceMs`), so a custom provider
+ *   that queries a server should report `'api'`.
+ * - `remoteSearch` (`boolean`): `true` when searches may reach a terminology
+ *   server although `sourceType` is not `'api'`, such as an offline package
+ *   with FHIR fallback. The panel throttles these searches too.
+ * - `sourceLabel` (`string`): where the data comes from, usually
+ *   `packageName@packageVersion` or the host of the server. With
+ *   `sourceType: 'api'` it must be the `host` that the errors of the provider
+ *   name: a search that works then ends the warning about this server.
+ * - `sourceName` (`string`): name of the resource or package shown as source.
+ * - `getCodeSystemVersions(systemUri)` (returns `string[]`): locally known
+ *   versions of a CodeSystem URI, for a provider that holds several code
+ *   systems. Without it the registry uses `version`.
+ *
  * @interface
  * @property {string} id - Unique provider identifier (e.g. 'snomed-ct')
  * @property {string} displayName - Human-readable name

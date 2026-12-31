@@ -45,13 +45,20 @@ export function isProviderInstance(value) {
  * Create a static terminology provider from an installed/package-backed FHIR
  * CodeSystem JSON resource.
  *
- * @param {{
- *   id: string,
- *   displayName?: string,
- *   systemUri?: string,
- *   codeSystem: fhir4.CodeSystem
- * }} config
+ * @param {Object} config
+ * @param {string} config.id - Provider id.
+ * @param {fhir4.CodeSystem} config.codeSystem - CodeSystem resource with a canonical `url`.
+ * @param {string} [config.displayName] - Name shown in the provider list. Default: a name
+ *   generated from `packageName`, `packageMetadata` and `componentLabel`, or the CodeSystem name.
+ * @param {string} [config.systemUri] - CodeSystem URI of the concepts. Default: `codeSystem.url`.
+ * @param {string} [config.packageName] - npm package the CodeSystem comes from; starts the
+ *   generated display name.
+ * @param {import('../core/types.js').PackageMetadata} [config.packageMetadata] - Metadata of
+ *   that package; the generated display name uses its title and version.
+ * @param {string} [config.componentLabel] - Replaces the CodeSystem name in the generated
+ *   display name.
  * @returns {import('../providers/StaticProvider.js').StaticProvider}
+ * @throws {Error} When `config.codeSystem` has no canonical `url`.
  */
 export function createPackageTerminologyProvider(config) {
   return createStaticProviderFromCodeSystem(config.codeSystem, {

@@ -103,6 +103,11 @@ export class FhirTerminologyAdapter {
    * @param {Record<string, string>} [config.expandParameters]
    * @param {Record<string, string>} [config.lookupParameters]
    * @param {number} [config.requestTimeoutMs=15000]
+   * @param {string} [config.language='de'] - Language of the display texts to request; a
+   *   `language` passed to a single search wins over it
+   * @param {'param' | 'header'} [config.languageStrategy='param'] - How the language is sent:
+   *   `'param'` as the `displayLanguage` query parameter, `'header'` as the
+   *   `Accept-Language` header
    */
   constructor(config) {
     /** @internal */

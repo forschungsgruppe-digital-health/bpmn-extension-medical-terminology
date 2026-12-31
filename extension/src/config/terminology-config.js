@@ -188,6 +188,9 @@ function filterDisabled(providers, disabledProviderIds) {
  * @param {string} edition - Module id of the edition.
  * @param {string} [editionVersion] - Release date as `YYYYMMDD`.
  * @returns {string}
+ * @throws {Error} When `edition` is not a string of 6 to 18 digits (a number
+ *   is rejected, because it loses digits above 2^53), or when `editionVersion`
+ *   is not a date in the form `YYYYMMDD`.
  */
 export function createSnomedEditionUri(edition, editionVersion) {
   // Module ids have up to 18 digits. As a number, an id above 2^53 such as
