@@ -102,6 +102,8 @@ that is only a peer. Raise a major there and in `demo/package.json` together; ot
 npm installs two copies. The peer ranges are a promise to the users: change them by
 hand.
 
+If `pr-title` rejects a title, write `chore(deps): …`.
+
 ### Lowest peer versions
 
 The job `tests (lowest bpmn.io versions)` installs the lowest version of every
@@ -118,8 +120,6 @@ node tools/peer-matrix.mjs install   # changes node_modules only
 npm test --workspace=extension
 npm ci --legacy-peer-deps            # back to the locked versions
 ```
-
-If `pr-title` rejects a title, write `chore(deps): …`.
 
 ### npm audit
 
