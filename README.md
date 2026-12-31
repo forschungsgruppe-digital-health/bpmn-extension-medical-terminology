@@ -260,6 +260,10 @@ On Node.js 22 install with `npm ci --prefix docs-site` instead, because npm 10 r
 | [Extending](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/extending/) | Contributors | Writing a provider or a transport adapter |
 | [API reference](https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/api/) | Developers | Every export, generated from the source |
 
+[Several extensions in one editor](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/blob/dev/docs/several-extensions.md)
+shows a modeler with this extension, FHIR mapping, the Synthea module and `bpm-plus-diagnostics`, and
+the versions they need together.
+
 The repository documents below remain the source for what they cover. Two
 checklists help to try an integration: the
 [process-designer UI test](docs/DESIGNER-TEST.md) (German) and the
