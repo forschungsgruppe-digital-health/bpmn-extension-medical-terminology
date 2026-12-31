@@ -26,8 +26,9 @@ export class TerminologyRegistry {
   }
 
   /**
-   * Register a terminology provider.
+   * Register a terminology provider and emit `provider:registered`.
    * @param {import('./TerminologyProvider.js').TerminologyProvider} provider
+   * @throws {Error} When a provider with the same `id` is already registered.
    */
   register(provider) {
     if (this._providers.has(provider.id)) {
@@ -50,6 +51,8 @@ export class TerminologyRegistry {
    * Get a specific provider.
    * @param {string} id
    * @returns {import('./TerminologyProvider.js').TerminologyProvider}
+   * @throws {Error} When no provider is registered under `id`. `search`,
+   *   `lookup` and `validate` reject with the same error.
    */
   getProvider(id) {
     const provider = this._providers.get(id);
@@ -187,8 +190,12 @@ export class TerminologyRegistry {
 
   /**
    * Subscribe to registry events.
+   *
+   * - `provider:registered` passes `{ id, displayName }` of the new provider.
+   * - `provider:unregistered` passes `{ id }`.
+   *
    * @param {string} event - 'provider:registered' | 'provider:unregistered'
-   * @param {Function} listener
+   * @param {Function} listener - Called with the data of the event.
    */
   on(event, listener) {
     if (!this._listeners.has(event)) {

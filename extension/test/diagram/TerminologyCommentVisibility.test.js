@@ -343,6 +343,35 @@ describe('generated comment placement', () => {
     switchComments(false);
     expect(await exportXml()).toBe(xml);
   });
+
+  it('moves the label of a connection with the part of the line next to it', async () => {
+    // The space for the comment is inserted between the ends of the flow. The
+    // label lies near the right end, so it moves as far as the right task.
+    const xml = buildDiagram({
+      process: {
+        nodes: [
+          {
+            id: 'Sub', type: 'subProcess', bounds: [ 100, 100, 260, 200 ],
+            content: { nodes: [ { id: 'Inner', bounds: [ 130, 150, 100, 80 ], note: 'Synthetic note beside the task' } ] }
+          },
+          { id: 'Left', bounds: [ 100, 400, 100, 80 ] },
+          { id: 'Right', bounds: [ 700, 400, 100, 80 ] }
+        ],
+        flows: [ { id: 'Flow', from: 'Left', to: 'Right', waypoints: [ [ 200, 440 ], [ 700, 440 ] ] } ]
+      }
+    })
+      .replace('id="Flow"', 'id="Flow" name="Synthetic"')
+      .replace('</bpmndi:BPMNEdge>', `<bpmndi:BPMNLabel>
+        <dc:Bounds x="620" y="450" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>`);
+    modeler = await createDiagramModeler(xml);
+    const before = { label: get('Flow_label').x, right: get('Right').x };
+
+    switchComments(true);
+
+    const moved = get('Right').x - before.right;
+    expect(moved).toBeGreaterThan(0);
+    expect(get('Flow_label').x - before.label).toBe(moved);
+  });
 });
 
 describe('failures while changing generated comments', () => {
@@ -531,6 +560,22 @@ describe('undo and redo of the comment switch', () => {
     commandStack.redo();
     expect(isVisible()).toBe(true);
     expect(commentsOf('Task_A')).toHaveLength(1);
+  });
+
+  it('is off after the import of a diagram without comments', async () => {
+    modeler = await createDiagramModeler(buildDiagram(LANES));
+    switchComments(true);
+    expect(isVisible()).toBe(true);
+    const announced = [];
+    modeler.get('eventBus').on('terminology.comments.changed', event => announced.push(event.visible));
+
+    const diagram = structuredClone(LANES);
+    diagram.pools[0].nodes.forEach(node => delete node.note);
+    await modeler.importXML(buildDiagram(diagram));
+
+    expect(comments()).toHaveLength(0);
+    expect(isVisible()).toBe(false);
+    expect(announced.at(-1)).toBe(false);
   });
 });
 

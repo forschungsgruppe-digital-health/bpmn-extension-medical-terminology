@@ -26,8 +26,7 @@ Discover the doc surface; do not assume a fixed list. Enumerate with
   crosscutting, decisions, quality, risks, glossary).
 - **`docs/`:** contributor/maintainer docs (`docs/ARCHITECTURE.md`, `docs/EXTENDING.md`,
   `docs/releasing.md`, `docs/publishing.md`, `docs/continuous-integration.md`,
-  `docs/DESIGNER-TEST.md`, `docs/DEVELOPER-TEST.md`, `docs/adr/`,
-  `docs/user-stories/*-mvp.md`).
+  `docs/DESIGNER-TEST.md`, `docs/DEVELOPER-TEST.md`, `docs/adr/`).
 - **`docs-site/`:** consumer-facing Astro Starlight documentation site
   (`docs-site/src/content/docs/**`). Exclude generated output (`docs-site/.typedoc-out/`,
   `docs-site/dist/`, `docs-site/.astro/`).
@@ -57,16 +56,16 @@ Evaluate each role against each concern. Every finding is tagged with its
 - **Library consumer (downstream developer)** — *development:* can I install, import
   the ESM entry points, wire the moddle descriptor and properties-panel provider, and
   run the example without guessing? Are commands copy-pasteable and current
-  (`npm install --legacy-peer-deps`, the `check:*`/`verify` scripts)? Are the
+  (`npm ci --legacy-peer-deps`, the `check:*`/`validate` scripts)? Are the
   `mt:` prefix and namespace URI documented to match the moddle
   descriptors? *release/publishing:* is the registry/scope install story
   (`@forschungsgruppe-digital-health/*` on npmjs.com and GitHub Packages) clear?
   *usage:* is there one obvious entry point and an accurate doc map?
 - **Technical project management (TPM)** — *development:* is "planned vs. where we
-  stand" visible (MVP user stories vs. shipped extensions)? *release/publishing:*
+  stand" visible (open issues vs. shipped extensions)? *release/publishing:*
   package status, blockers, owners, what is published vs. WIP. *usage:* can a
   non-engineer reviewer understand scope and status quickly and is it consistent
-  across README ↔ ARCHITECTURE ↔ user stories?
+  across README ↔ ARCHITECTURE?
 - **Release / ops (publisher)** — *development:* are the publish/registry/auth and
   git-hook setup docs sufficient to release (`prepare` → `core.hooksPath`,
   `npm run validate`, release-please, `docs/publishing.md`)? *release/publishing:*
@@ -84,7 +83,7 @@ Evaluate each role against each concern. Every finding is tagged with its
 ## 3. What to detect
 
 - **Inconsistencies** — two docs that contradict; status/version/date drift (e.g. a
-  README that disagrees with `docs/ARCHITECTURE.md` or the user stories); stale claims (a
+  README that disagrees with `docs/ARCHITECTURE.md`); stale claims (a
   doc names a package, script, file, moddle prefix/namespace URI, or convention that no
   longer matches the repo — e.g. a script renamed in `package.json`, a prefix that
   differs from the moddle descriptor `prefix`, a peer range that diverged); broken or
@@ -102,7 +101,7 @@ Evaluate each role against each concern. Every finding is tagged with its
   (this is a required mechanical pass — see §4, step 2). Also flag **orphan docs** (no
   inbound link from any other doc and not reachable from the README's navigation) and
   **missing cross-references** between docs that clearly relate but don't link each
-  other (e.g. a user story not linked from the package it specifies; an arc42 section
+  other (e.g. an ADR not linked from arc42 chapter 9; an arc42 section
   not linked from `docs/ARCHITECTURE.md`; a deep doc with no "back to index" link; a skill
   not surfaced in `skills/README.md`). Goal: the docs form ONE navigable, connected
   web, not islands.
@@ -168,7 +167,7 @@ Always cite evidence as `file:line`.
   and the correct target); (2) **orphan docs** (no inbound link / unreachable from the
   README); (3) **proposed links to add** — a concrete `from-doc → to-doc` list (with the
   one-line reason) that would connect related docs into one navigable web (e.g. link
-  each user story from the package README it specifies; link each arc42 section from
+  each accepted ADR from arc42 chapter 9; link each arc42 section from
   `docs/ARCHITECTURE.md`; add a "back to index" link to deep docs; surface every skill in
   `skills/README.md`; cross-link `AGENTS.md` ↔ `CONTRIBUTING.md` ↔ the conformance
   skills). Read-only: **propose** the links; do not write them. If there are no broken

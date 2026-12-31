@@ -66,7 +66,7 @@
     "@playwright/test": "^1.66.0",
     "@testing-library/preact": "^3.2.4",
     "@types/fhir": "^0.0.44",
-    "@types/node": "^24.13.5",
+    "@types/node": "^22.20.8",
     "@vitest/coverage-istanbul": "5.1.2",
     "bpmn-moddle": "^10.4.0",
     "bpmnlint": "^12.2.0",
@@ -81,12 +81,12 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=24"
+    "node": ">=22.13"
   },
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "^24.0.0",
+      "version": "^22.13.0 || ^24.0.0",
       "onFail": "error"
     }
   }

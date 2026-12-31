@@ -77,6 +77,26 @@ with every push to `main`. If no change
 5. **Bring the release back:** `npm run release:sync`, then
    `npm run validate && git push origin dev`. If a version conflicts, keep the
    one from `main`.
+6. **[Refresh the version matrix](#refresh-the-version-matrix)** once the
+   version is on npmjs.com.
+
+### Refresh the version matrix
+
+The page *Version matrix* of the documentation lists the published versions. It
+is built from `docs-site/published-versions.json`, which only this step updates.
+A staged version counts only after its approval on npmjs.com. The refresh needs
+`curl`, and `gh` signed in with `read:packages`:
+
+```bash
+git fetch --tags
+node tools/generate-version-matrix.mjs --refresh
+npm run docs:versions:check
+```
+
+Commit `docs-site/published-versions.json` and
+`docs-site/src/content/docs/version-matrix.md` with a pull request into `dev`.
+The refresh lists only public packages, and of them the stable versions and the
+release candidates.
 
 ## Release candidates
 
@@ -101,6 +121,13 @@ leave it.
   [the next section](#a-release-without-a-change-in-the-package).
 - **On the registries** a candidate gets a tag of its own, never `latest`: see
   [Good to know](publishing.md#good-to-know).
+- **With the first stable version, take `@rc` out of the install commands,** and
+  with it the sentences about release candidates and the empty placeholder version:
+  in `extension/README.md` (the npm page), `README.md`, `schema/README.md`,
+  `docs/DEVELOPER-TEST.md`, and
+  `compatibility.md`, `index.mdx` and `configuration/index.md` in
+  `docs-site/src/content/docs/`. Do it on `dev` before that release. `@rc` would go
+  on installing the last candidate.
 - **On GitHub** a candidate is marked as a pre-release, because
   `release-please-config.json` has `"prerelease": true`.
 
@@ -130,10 +157,13 @@ version. So check it first:
       packed candidate in an empty project, as the
       [developer integration test](DEVELOPER-TEST.md) says, and compare `exports`
       in `extension/package.json` with the documentation by hand.
-- [ ] **The lowest version of every peer range works.** No check does this.
-      Install the lowest versions of the
-      [supported range](../docs-site/src/content/docs/compatibility.md) there,
-      and raise a range that does not hold.
+- [ ] **The lowest version of every peer range works.** The job
+      [`tests (lowest bpmn.io versions)`](continuous-integration.md#lowest-peer-versions)
+      runs the tests with them. Only the test in `extension/test/panel/` uses
+      the real properties panel; the others replace its packages with
+      stand-ins. So install the lowest versions of the
+      [supported range](../docs-site/src/content/docs/compatibility.md) there
+      too, and raise a range that does not hold.
 - [ ] **Every export, option, event and service name is documented or removed.**
       `extension/test/regression/` holds the public API: what is in it is public
       once somebody uses it.
@@ -163,7 +193,7 @@ Three rules come first:
 |------------|---------|
 | `verify`, by chance (network) | Re-run the failed jobs. |
 | `verify`, a real problem | Fix it in a pull request into `main`, from a branch of `main`: through `dev`, unreleased changes would come along. If the commit was a merged release pull request, the next green run tags that commit but packs the fixed one, with a warning. |
-| `verify`, versions differ | Correct the `extra-files` entry in `release-please-config.json`. Then set the file it missed to the version in `.release-please-manifest.json`: the only time you edit a version. For the XSD run `npm run xsd:gen`, for the lockfile `npm install`. |
+| `verify`, versions differ | Correct the `extra-files` entry in `release-please-config.json`. Then set the file it missed to the version in `.release-please-manifest.json`: the only time you edit a version. For the XSD run `npm run xsd:gen`, for the lockfile `npm install` with npm 11 (see [Lockfile](../CONTRIBUTING.md#lockfile)). |
 | `release-pr` | Nothing is lost. Fix the cause and re-run the failed job, or let the next push to `main` repeat it. |
 | `pack`, with *the release has the tag …, but … has the version …* | A re-run of this older run tagged a newer release. Nothing was packed or published. Do not re-run this run; [hand the release on again](#a-release-that-was-not-published) in the run of the commit that the tag points at. |
 | `pack`, `attest`, a publish job, anything else | Fix the cause. With `stage`, first approve what was staged. Then re-run the failed jobs, within 30 days: they publish only what is missing. |

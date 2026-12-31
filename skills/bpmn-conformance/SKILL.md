@@ -42,8 +42,16 @@ A path that does not exist or holds no diagram fails the check.
 ## Interpreting results
 
 - **bpmnlint error** → a real structural defect. Fix the diagram.
+- **bpmnlint error `… cannot be read`** → terminology data in a namespace that the
+  extension does not read, such as data of the releases 0.1.0 to 0.1.9. The properties
+  panel does not show it. The roundtrip and the XSD checks can still pass, because they
+  know only the current namespace. Report the element and its namespace. No migration is
+  documented; do not invent one.
 - **roundtrip not stable (`stable=false`)** → serialization is not idempotent — a
   real bug; investigate the moddle model or the file. Always blocking.
+- **roundtrip `cannot be written back`** → the extension can load the diagram but not
+  save it, usually because the file binds a prefix such as `mt` to another namespace. The
+  message names the declaration. Always blocking.
 - **roundtrip warning `unparsable content <mt:…>`** → the file uses an extension
   element the moddle model does **not** define (e.g. `mt:target`). That content
   is silently dropped on save (data loss). Decide: extend the moddle descriptor, or

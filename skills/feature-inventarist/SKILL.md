@@ -42,7 +42,7 @@ Inventory across these dimensions (per package where applicable):
 6. **Demo surface** — host integration under `demo/src/*`.
 7. **Conformance tooling** — the deterministic CLI gate under `tools/` wired to
    npm scripts (`npm run check:conformance` = `lint:bpmn` + `check:roundtrip` +
-   `check:xsd`; `check:packages`; `verify`). Note which tool each feature is
+   `check:xsd`; `check:packages`; `validate`). Note which tool each feature is
    covered by, not whether it "passes" (running the gate is the
    `bpmn-conformance` skill's job).
 
@@ -54,8 +54,7 @@ For every feature you can identify:
    `TERM` or `TOOL` (e.g. `F-TERM-SNOMED-PROVIDER`, `F-TOOL-ROUNDTRIP`).
 2. Locate ALL artifacts for it: source file(s), the matching `exports` entry,
    the moddle type(s) it reads/writes (by `prefix:name`), the properties-panel
-   entry that surfaces it, and any example/doc usage (`examples/**`, `docs/**`,
-   `docs/user-stories/*.md`).
+   entry that surfaces it, and any example/doc usage (`examples/**`, `docs/**`).
 3. Identify cross-package references — e.g. the `demo` consuming an `extension`
    export, or a properties-panel entry bound to a specific moddle type.
 4. Record test coverage: which `extension/test/**/*.test.js` exercise it

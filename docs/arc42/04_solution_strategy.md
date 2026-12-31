@@ -31,9 +31,11 @@ that contract and delegate transport details to `SnowstormAdapter` and
 and package-backed data. New terminology systems can be added without changing
 the registry.
 
-**Registry as a facade.** `TerminologyRegistry` manages provider identity,
-registration events, search, lookup, validation, and hierarchy delegation per
-provider. The properties panel and integrator code depend on this abstraction
+**Registry as a facade.** `TerminologyRegistry` manages provider identity and
+registration events, and delegates search, lookup and validation to a provider.
+A hierarchy is read from the provider itself,
+`registry.getProvider(id).getHierarchy(code)`, if its `capabilities.hierarchy`
+is `true`. The properties panel and integrator code depend on this abstraction
 rather than on one server implementation.
 
 **FHIR CodeSystem resources as terminology data.** Bundled or discovered FHIR

@@ -109,14 +109,25 @@ export function getUsedIds(bo) {
     .filter(Boolean);
 }
 
-function collectDiagramUsedIds(bo) {
+/**
+ * Read the annotations of the whole model that a BPMN element belongs to.
+ *
+ * The walk starts at the root that the `$parent` links of `bo` lead to, so it
+ * also reaches elements without a shape in the diagram, such as a
+ * `bpmn:DataObject`. A detached element yields its own annotations only.
+ *
+ * @param {ModdleElement} bo - Business object of a BPMN element.
+ * @returns {ModdleElement[]} The `mt:Annotation` elements, in document order.
+ * @internal
+ */
+export function getDiagramAnnotations(bo) {
   let root = bo;
   while (root?.$parent) {
     root = root.$parent;
   }
 
   const visited = new Set();
-  const ids = [];
+  const annotations = [];
 
   function walk(node) {
     if (!node || typeof node !== 'object' || visited.has(node)) {
@@ -124,9 +135,7 @@ function collectDiagramUsedIds(bo) {
     }
     visited.add(node);
 
-    for (const id of getUsedIds(node)) {
-      ids.push(id);
-    }
+    annotations.push(...getAnnotations(node));
 
     for (const [key, value] of Object.entries(node)) {
       if (key === '$parent' || key === 'extensionElements') {
@@ -143,7 +152,13 @@ function collectDiagramUsedIds(bo) {
   }
 
   walk(root);
-  return ids;
+  return annotations;
+}
+
+function collectDiagramUsedIds(bo) {
+  return getDiagramAnnotations(bo)
+    .map(annotation => annotation.id)
+    .filter(Boolean);
 }
 
 /**

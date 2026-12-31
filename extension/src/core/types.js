@@ -33,7 +33,7 @@
 /**
  * @typedef {Object} Concept - A terminology concept returned by a provider.
  * @property {string} code - Code value (maps to fhir4.Coding.code)
- * @property {string} display - Display text (maps to fhir4.Coding.display)
+ * @property {string} [display] - Display text (maps to fhir4.Coding.display)
  * @property {string} system - CodeSystem URI (maps to fhir4.Coding.system)
  * @property {string} [version] - Code system version (maps to fhir4.Coding.version)
  * @property {boolean} [active] - Whether the concept is active; `undefined`

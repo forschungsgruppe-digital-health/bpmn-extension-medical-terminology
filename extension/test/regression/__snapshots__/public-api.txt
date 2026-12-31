@@ -82,7 +82,7 @@ interface SearchResult { answeredByServer?, concepts, filteredOut?, total? }
 interface ServerConfig { fhirBaseUrl?, snomedBaseUrl?, snowstormBaseUrl? }
 interface SnomedProviderConfig { auth?, baseUrl?, branch?, defaultEcl?, displayName?, edition?, editionVersion?, expandParameters?, fetchFn?, headers?, language?, languageStrategy?, lookupParameters?, maxResults?, requestTimeoutMs?, transport?, valueSetUri?, version? }
 interface SnowstormAuthConfig { apiKey?, credentials?, headerName?, token?, type }
-interface TerminologyBadgeModuleDefinition { __init__, terminologyBadgeRenderer, terminologyCommentVisibility }
+interface TerminologyBadgeModuleDefinition { __init__, terminologyBadgeRenderer, terminologyCommentVisibility, terminologyForeignExtensionCopy, terminologyForeignNamespaceGuard }
 interface TerminologyCapabilities { hierarchy, lookup, search, validate }
 interface TerminologyCoding { code, display?, system, version? }
 interface TerminologyCommentVisibility { isVisible(), setVisible() }

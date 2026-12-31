@@ -190,6 +190,16 @@ If none of this fits, break the format on purpose: a new namespace such as `/v2`
 [ADR-0004](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/adr/0004-namespace-authority-and-versioning.md)
 has the rules for that.
 
+A file may bind the prefix `mt` to another namespace, such as a later `/v2` or
+the format of another tool. The modeler opens it with an import warning. It
+neither shows nor edits this data, and writes it back unchanged on save. An
+annotation added in the meantime is stored next to it under a prefix such as
+`mt_1`. This holds only if `xmlns:mt` is declared on `bpmn:definitions`:
+declared on an inner element, the foreign binding still makes saving fail with
+`no namespace uri given for prefix <ns0>`. If the file also declares `ns0`
+itself after `xmlns:mt`, the warning says that the data cannot be kept; do not
+save such a file in the modeler.
+
 ## Validation
 
 The generated XSD is available from the

@@ -98,7 +98,7 @@ that comment:
 7. Report parse warnings; `--strict` promotes warnings to failures.
 
 The command is `npm run check:roundtrip`, and it is part of
-`npm run check:conformance` and `npm run verify`.
+`npm run check:conformance` and `npm run validate`.
 
 ## Scenario 5 — Search terminology
 
@@ -113,11 +113,18 @@ The registry delegates to the selected provider. The default SNOMED provider
 is a `FhirProvider` for the server in `serverConfig.fhirBaseUrl` and the edition
 in `snomedConfig.edition` (or an explicit `snomedConfig.valueSetUri`), and uses
 FHIR `$expand`/`$lookup`; without a server and one of the two, no SNOMED
-provider is registered. When an integrator explicitly selects Snowstorm transport,
+provider is registered. Neither is preset, because the content needs a licence
+([ADR-0007](../adr/0007-defaults-without-licensed-content-or-server.md)). When an integrator explicitly selects Snowstorm transport,
 the default factory instead registers a `SnomedCtProvider`. `StaticProvider`
 searches in-memory concepts. Package providers are built from FHIR
 `CodeSystem` resources and preserve each resource's canonical URL in returned
 concepts.
+
+For a provider that queries a server (`sourceType: 'api'` or
+`remoteSearch: true`), the properties panel sends a search only from
+`serverSearchMinLength` characters on (default 3) and `serverSearchDebounceMs`
+after the last keystroke (default 300 ms), and aborts the running request on
+each keystroke. Local providers search at once.
 
 ## Scenario 6 — Discover package-backed CodeSystems
 
@@ -133,19 +140,11 @@ exist.
 
 ## Scenario 7 — Public demo: optional live search and SNOMED CT unlock
 
-The public demo build names an opt-in server in `VITE_OPT_IN_FHIR_BASE_URL`;
-the Pages workflow takes it from the repository variable
-`DEMO_OPT_IN_FHIR_BASE_URL`. `describeDemoOptInServer`
-(`demo/src/terminology-config.js`) returns `null` when that value is empty or a
-local server is configured (`VITE_FHIR_BASE_URL`, or `VITE_SNOWSTORM_BASE_URL`
-with `VITE_SNOWSTORM_BRANCH`), and then nothing is offered. After bootstrap, `demo/src/app.js` calls
-`setupOptIn` (`demo/src/opt-in.js`), which creates one throttled fetch for the
-FHIR providers and a separate one for SNOMED CT and then calls
-`setupLiveSearch` (`demo/src/live-search.js`). It offers the live search only
-if `demo/index.html` names the server's operator in a
-`[data-live-search-operator]` block, which exists for tx.fhir.de alone. Nothing
-is sent to the opt-in server until the visitor confirms the separate consent
-dialog; accepting the licence notice does not switch it on.
+By default the public demo contacts no terminology server. A build can name
+tx.fhir.de as opt-in server and offer SNOMED CT on top;
+[Demo release gates](../../CONTRIBUTING.md#demo-release-gates) names the
+switches and the sign-offs they need. A local server from `demo/.env.local`
+takes precedence, and then nothing is offered.
 
 ```mermaid
 sequenceDiagram
@@ -177,62 +176,19 @@ sequenceDiagram
     Snomed->>Snomed: clear declaration in sessionStorage
 ```
 
-1. `enable()` builds FHIR providers for LOINC, ICD-10-GM, OPS and ATC with
-   `createDemoOptInProviders` and registers each one whose ID is not yet in
-   the `TerminologyRegistry`. The annotation entry re-renders on
-   `provider:registered` and `provider:unregistered`.
-2. Consent is stored in `sessionStorage` (`fdh-demo-live-search-consent-v1`,
-   bound to the host), and the server notice switches to its opt-in variant.
-   Stored consent for the same host re-enables the search on reload without
-   storing it again; consent stored for another host is ignored.
-3. The annotation entry sends nothing for a term shorter than
-   `serverSearchMinLength` (three characters) with a provider that reports
-   `sourceType: 'api'` or `remoteSearch: true`. The package panel would also
-   wait `serverSearchDebounceMs` (300 ms) after the last keystroke; the demo
-   sets it to `0` because its fetch wrapper delays instead. Searches go
-   through `createThrottledFetch`. A `ValueSet/$expand` filter
-   shorter than three characters is answered locally with an empty
-   expansion, and a cached URL is answered from the cache. Every other request
-   waits about 300 ms; the properties panel aborts the previous search on each
-   keystroke, so only the last one is sent. After the delay, the wrapper checks
-   again that the live search (or, for SNOMED CT, the unlock) is still on and
-   otherwise sends nothing. Successful, non-redirected responses are cached by
-   URL.
-4. `disable()` (*Turn off live search*, German *Live-Suche ausschalten*) unregisters the providers it added,
-   clears the stored consent, restores the default notice and notifies the
-   subscribers. While the live search is on, *Live search details* (*Details
-   zur Live-Suche*) reopens the consent information. The dialogs and the banner
-   are German or English after `navigator.languages`, with a DE | EN switch
-   (`demo/src/i18n.js`); the labels here are the English ones. The switch also
-   translates the terminology group of the properties panel
-   (`demo/src/panel-i18n.js`), the findings list and the markers
-   (`demo/src/diagnostics.js`).
-5. If the build also sets `VITE_OPT_IN_SNOMED_EDITION` (optionally
-   `VITE_OPT_IN_SNOMED_EDITION_VERSION`), `describeDemoOptInSnomed` returns
-   the edition, but only for `11000274103` (German National Edition), the
-   one edition the self-declaration describes; any other module id is
-   refused with a console warning. `setupSnomedUnlock`
-   (`demo/src/snomed-unlock.js`) subscribes to the live search. *SNOMED CT…* appears only while the live
-   search is on and opens a dialog with three unticked self-declaration
-   statements; *Unlock SNOMED CT* stays disabled until all are ticked. The
-   unlock registers a SNOMED CT `FhirProvider` from
-   `createDemoOptInSnomedProvider` and stores the declaration in
-   `sessionStorage` (`fdh-demo-snomed-self-declaration-v1`, bound to host and
-   edition). The declaration is not verified. *Lock SNOMED CT*, or the live
-   search being switched off, unregisters the provider and clears the
-   declaration. The Pages and preview workflows pass `VITE_OPT_IN_SNOMED_EDITION=11000274103` only when the repository variable `ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'` (falling back to disabled otherwise).
-
-A local preview uses the same `createThrottledFetch` for a server from
-`demo/.env.local`, with the delay and the cache but without a minimum term
-length of its own; the panel's three-character minimum still applies.
-
-Outside the demo, the properties panel of the package throttles server
-searches itself: for a provider with `sourceType: 'api'` or
-`remoteSearch: true` it sends a search only from `serverSearchMinLength`
-characters on (default 3) and `serverSearchDebounceMs` after the last
-keystroke (default 300 ms), aborts the running request on each keystroke and
-drops results of an older term. Bundled and other local providers search at
-once.
+- Nothing is sent before the visitor confirms the consent dialog
+  (`demo/src/live-search.js`); accepting the licence notice does not switch the
+  search on. Consent and self-declaration are kept in `sessionStorage`, bound
+  to the host, and end with the browser tab.
+- Requests go through `createThrottledFetch` (`demo/src/live-search.js`): it
+  answers from its cache, waits about 300 ms and checks the consent again. The
+  panel aborts the previous search on each keystroke, so only the last term is
+  sent.
+- SNOMED CT (`demo/src/snomed-unlock.js`) is offered only while the live search
+  is on, only for the German National Edition, and only after three ticked
+  statements. The declaration is not verified.
+- Turning the live search off unregisters all providers it added, SNOMED CT
+  included, and clears what was stored.
 
 ## Error and edge behavior
 

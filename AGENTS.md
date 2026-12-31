@@ -6,8 +6,8 @@ This repository publishes one raw-ESM bpmn-js extension:
 
 ## Quality gate
 
-Run `npm run validate` before you propose a commit or a pull request
-(`npm run verify` is the same). It combines:
+Run `npm run validate` before you propose a commit or a pull request.
+[Testing and checks](docs/testing.md) explains every step. It combines:
 
 - `npm run check:packages` — publish conventions for `extension/package.json`
 - `npm run versions` — coupled release metadata and lockfile versions
@@ -20,7 +20,9 @@ Run `npm run validate` before you propose a commit or a pull request
 - `npm run test:coverage` — Vitest suite with the coverage floors of
   `extension/vitest.config.js` (`npm test` runs it without coverage)
 
-Install dependencies with `npm install --legacy-peer-deps`.
+Install dependencies with `npm ci --legacy-peer-deps`. Change them with npm 11, which
+comes with Node.js 24 (on Node.js 22: `npx npm@11 install <package>@<range>`): npm 10
+rewrites `package-lock.json`.
 
 ## Hard rules
 

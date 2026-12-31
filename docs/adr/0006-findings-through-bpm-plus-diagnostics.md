@@ -1,8 +1,8 @@
 # ADR-0006: Report problems as findings of bpm-plus-diagnostics
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-23
-- **Deciders:** maintainers (pending)
+- **Deciders:** maintainers
 - **Supersedes:** [ADR-0005](0005-finding-contract-and-diagnostics-aggregator.md)
 
 ## Context
@@ -21,7 +21,7 @@ proposed a diagnostics module inside this package. That idea became the separate
 `@forschungsgruppe-digital-health/bpm-plus-diagnostics`. It collects findings per
 source, is the only sender of the panel map, and offers markers, a findings list
 and other displays. It ships no rules. Its README calls it experimental and not
-for production use. The version used here is the release candidate `0.1.0-rc.3`.
+for production use. The version used here is the release candidate `0.1.0-rc.4`.
 
 ## Decision
 

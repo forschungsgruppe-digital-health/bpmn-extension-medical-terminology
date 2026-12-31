@@ -4,6 +4,7 @@ import { TextAreaEntry, TextFieldEntry, useShowEntryEvent } from '@bpmn-io/prope
 import { useService } from 'bpmn-js-properties-panel';
 import {
   getAnnotations,
+  getDiagramAnnotations,
   createId,
   getCodingKey,
   isValidId
@@ -52,6 +53,34 @@ function isServerSearchProvider(provider) {
   return provider?.sourceType === 'api' || provider?.remoteSearch === true;
 }
 
+/**
+ * The stored content of an annotation as one comparable value: what the form
+ * shows of it when editing starts.
+ *
+ * @param {object} annotation - An `mt:Annotation`.
+ * @returns {string}
+ */
+function getAnnotationContent(annotation) {
+  return JSON.stringify([
+    annotation.id || '',
+    annotation.text || '',
+    (annotation.codings || []).map(({ system, code, display, version }) => [
+      system || '', code || '', display || '', version || ''
+    ])
+  ]);
+}
+
+/**
+ * Whether the form holds something to save: free text or at least one coding.
+ * Saving removes characters that XML forbids; text of nothing else is no text.
+ *
+ * @param {{ text?: string, codings?: object[] }} formData
+ * @returns {boolean}
+ */
+function hasAnnotationContent(formData) {
+  return Boolean(toXmlText(formData.text)?.trim()) || (formData.codings || []).length > 0;
+}
+
 export function AnnotationListEntry(props) {
   const {
     element,
@@ -86,6 +115,9 @@ export function AnnotationListEntry(props) {
   const [activeSearchResultIndex, setActiveSearchResultIndex] = useState(-1);
   const [selectedProviderId, setSelectedProviderId] = useState('');
   const [formError, setFormError] = useState('');
+  // The ID a save attempt was refused for. Its error is announced while the
+  // field still holds that ID.
+  const [refusedId, setRefusedId] = useState(null);
   const searchRequestSequence = useRef(0);
   const searchAbortController = useRef(null);
   const searchDebounceTimeout = useRef(null);
@@ -95,6 +127,9 @@ export function AnnotationListEntry(props) {
   const entryContainerRef = useRef(null);
   const addButtonRef = useRef(null);
   const formBusinessObject = useRef(null);
+  // The annotation being edited and its content when editing started. The
+  // listener of `elements.changed` reads it; it would see an old state value.
+  const editedAnnotation = useRef(null);
   const pendingFocusRestore = useRef(false);
 
   const bo = element.businessObject;
@@ -177,18 +212,18 @@ export function AnnotationListEntry(props) {
   }
 
   function getOtherAnnotations() {
-    if (!elementRegistry?.forEach) {
-      return getAnnotations(bo).filter(annotation => annotation !== editingAnnotation);
-    }
+    // The whole model, not only what the diagram shows: a `bpmn:DataObject`,
+    // for example, has no shape and is missing from the element registry.
+    const annotations = new Set(getDiagramAnnotations(bo));
 
-    const annotations = new Set();
-    elementRegistry.forEach(({ businessObject }) => {
+    // Elements of the registry that the model of this element does not reach.
+    elementRegistry?.forEach?.(({ businessObject }) => {
       if (businessObject) {
-        getAnnotations(businessObject).forEach(annotation => {
-          if (annotation !== editingAnnotation) annotations.add(annotation);
-        });
+        getAnnotations(businessObject).forEach(annotation => annotations.add(annotation));
       }
     });
+    annotations.delete(editingAnnotation);
+
     return [...annotations];
   }
 
@@ -397,6 +432,7 @@ export function AnnotationListEntry(props) {
 
   function resetFormState() {
     searchRequestSequence.current += 1;
+    editedAnnotation.current = null;
     setEditingAnnotation(null);
     setFormData(createEmptyForm());
     setSelectedProviderId('');
@@ -466,24 +502,25 @@ export function AnnotationListEntry(props) {
     addCodingToForm(createCodingFromConcept(c), options);
   }
 
+  /**
+   * Save the form, if it can be saved.
+   *
+   * @returns {boolean} Whether the annotation was saved and the form closed.
+   */
   function handleSave(nextFormData = formData) {
     // Require free text or at least one coding when creating or editing.
-    // Saving removes characters that XML forbids; text of nothing else is no text.
-    const hasText = toXmlText(nextFormData.text)?.trim();
-    const hasCodings = nextFormData.codings && nextFormData.codings.length > 0;
-
-    if (!hasText && !hasCodings) {
+    if (!hasAnnotationContent(nextFormData)) {
       if (searchError) {
-        return;
+        return false;
       }
 
       if (searchTerm.trim()) {
         setFormError(translate('Please select a coding from the search results or provide free text before saving.'));
-        return;
+        return false;
       }
 
       setFormError(translate('Please provide free text or at least one coding before saving.'));
-      return;
+      return false;
     }
 
     const id = getResolvedId(nextFormData);
@@ -491,7 +528,8 @@ export function AnnotationListEntry(props) {
     const idError = validateId(id);
 
     if (idError) {
-      return;
+      setRefusedId(id);
+      return false;
     }
 
     const existingCodingKeys = getExistingCodingKeys();
@@ -501,14 +539,14 @@ export function AnnotationListEntry(props) {
 
     if (duplicateCodingKey) {
       setFormError(translate('A terminology code with the same system and code is already used on this element.'));
-      return;
+      return false;
     }
 
     setFormError('');
 
     if (editingAnnotation && !getAnnotations(bo).includes(editingAnnotation)) {
       setFormError(translate('This annotation no longer exists. Cancel and reopen the form.'));
-      return;
+      return false;
     }
 
     saveAnnotation(element, moddle, modeling, {
@@ -518,10 +556,12 @@ export function AnnotationListEntry(props) {
     }, editingAnnotation);
     closeForm({ restoreFocus: true });
     setRefresh(n => n + 1);
+    return true;
   }
 
   function handleEdit(annotation) {
     resetFormState();
+    editedAnnotation.current = { annotation, content: getAnnotationContent(annotation) };
     setEditingAnnotation(annotation);
     setFormData({
       id: annotation.id || '',
@@ -613,10 +653,15 @@ export function AnnotationListEntry(props) {
     }
 
     if (!searchResults.length) {
-      if (e.key === 'Tab' && !e.shiftKey && !searchTerm.trim()) {
+      // Tab in the empty field submits a form that has something to save. In
+      // every other case, and when saving fails, it moves the focus on, so
+      // the buttons stay in reach of the keyboard.
+      const submits = e.key === 'Tab' && !e.shiftKey && !searchTerm.trim() &&
+        hasAnnotationContent(formData);
+
+      if (submits && handleSave()) {
         e.preventDefault();
         e.stopPropagation();
-        handleSave();
       }
       return;
     }
@@ -693,16 +738,6 @@ export function AnnotationListEntry(props) {
     }
   }
 
-  function handleSubmitOnTab(e) {
-    if (e.key !== 'Tab' || e.shiftKey) {
-      return;
-    }
-
-    e.preventDefault();
-    e.stopPropagation();
-    handleSave();
-  }
-
   function handleRemoveCoding(index) {
     setFormData(current => ({
       ...current,
@@ -737,10 +772,23 @@ export function AnnotationListEntry(props) {
   useEffect(() => {
     if (!eventBus) return;
     const handleChanged = ({ elements }) => {
-      if (elements.includes(element)) {
-        closeForm();
-        setRefresh(current => current + 1);
+      if (!elements.includes(element)) {
+        return;
       }
+
+      // A draft survives changes of the element that leave the annotation it
+      // edits alone, such as a new name. It is discarded when that annotation
+      // was removed or changed elsewhere, for example by undo.
+      const edited = editedAnnotation.current;
+      const editedIsStale = edited && (
+        !getAnnotations(element.businessObject).includes(edited.annotation) ||
+        getAnnotationContent(edited.annotation) !== edited.content
+      );
+
+      if (editedIsStale) {
+        closeForm();
+      }
+      setRefresh(current => current + 1);
     };
     eventBus.on('elements.changed', handleChanged);
     return () => eventBus.off('elements.changed', handleChanged);
@@ -825,11 +873,15 @@ export function AnnotationListEntry(props) {
       : translate('Press Tab or Enter to add an annotation (multiple entries allowed).'),
     translate('To submit, press Tab in the empty search field.')
   ].join(' ');
-  const resolvedId = getResolvedId(formData);
+  // Both read the annotations of the whole model, so only for an open form.
+  const resolvedId = showForm ? getResolvedId(formData) : '';
   const idError = showForm ? validateId(resolvedId) : undefined;
   // The panel keeps this component when the selection changes. Until the form
   // is reset, its errors belong to the element before.
   const isFormOfElement = formBusinessObject.current === bo;
+  // The ID field shows its error without a role, so a refused save would be
+  // silent for a screen reader.
+  const announcedIdError = showForm && refusedId === resolvedId ? idError : undefined;
   const formErrors = {
     [ANNOTATION_SEARCH_ENTRY_ID]: isFormOfElement ? searchError : '',
     [ANNOTATION_FORM_ENTRY_ID]: isFormOfElement ? formError : '',
@@ -839,6 +891,12 @@ export function AnnotationListEntry(props) {
   useEffect(() => {
     formBusinessObject.current = bo;
   }, [bo]);
+
+  useEffect(() => {
+    if (!showForm) {
+      setRefusedId(null);
+    }
+  }, [showForm]);
 
   useEffect(() => {
     terminologyDiagnostics.setFormErrors(element.id, formErrors);
@@ -979,7 +1037,6 @@ export function AnnotationListEntry(props) {
                  class="bio-properties-panel-input"
                  value=${selectedProviderValue}
                  onChange=${handlePreset}
-                 onKeyDownCapture=${!selectedProviderId ? handleSubmitOnTab : undefined}
                >
                  <option value="">${translate('– select –')}</option>
                  ${providerGroups.api.length > 0 && html`
@@ -1099,32 +1156,38 @@ export function AnnotationListEntry(props) {
                   `}
                 </div>
               <//>
-              ${searchResultSummary && html`
-                <div class="form-hint">${searchResultSummary}</div>
-              `}
-              ${searchTermTooShort && html`
-                <div class="form-hint">${translate(
-                  'Enter at least {minLength} characters to search {providerName}.',
-                  {
-                    minLength: serverSearchMinLength,
-                    providerName: selectedProvider.displayName || selectedProvider.id
-                  }
-                )}</div>
-              `}
-              ${showAllSearchResultsHidden && html`
-                <div class="form-hint">${translate(
-                  'The server found matches, but {providerName} hides every code on the first page of results. Add more words to narrow the search.',
-                  {
-                    providerName: selectedProvider?.displayName || selectedProvider?.id || selectedProviderId
-                  }
-                )}</div>
-              `}
-              ${showNoSearchResults && !showAllSearchResultsHidden && html`
-                <div class="form-hint">${translate('No matching terminology concepts found.')}</div>
-              `}
-              <div class="form-row">
-                <div class="form-hint">
-                  ${searchUsageHint}
+              <div class="search-messages">
+                <!-- A live region has to exist before its first message. -->
+                <div class="search-status" role="status">
+                  ${searchResultSummary && html`
+                    <div class="form-hint">${searchResultSummary}</div>
+                  `}
+                  ${searchTermTooShort && html`
+                    <div class="form-hint">${translate(
+                      'Enter at least {minLength} characters to search {providerName}.',
+                      {
+                        minLength: serverSearchMinLength,
+                        providerName: selectedProvider.displayName || selectedProvider.id
+                      }
+                    )}</div>
+                  `}
+                  ${showAllSearchResultsHidden && html`
+                    <div class="form-hint">${translate(
+                      'The server found matches, but {providerName} hides every code on the first page of results. Add more words to narrow the search.',
+                      {
+                        providerName: selectedProvider?.displayName || selectedProvider?.id || selectedProviderId
+                      }
+                    )}</div>
+                  `}
+                  ${showNoSearchResults && !showAllSearchResultsHidden && html`
+                    <div class="form-hint">${translate('No matching terminology concepts found.')}</div>
+                  `}
+                </div>
+                <!-- Outside the live region: it never changes while the search is shown. -->
+                <div class="form-row">
+                  <div class="form-hint">
+                    ${searchUsageHint}
+                  </div>
                 </div>
               </div>
             `}
@@ -1138,6 +1201,9 @@ export function AnnotationListEntry(props) {
             id=${id}
             suppressErrors=${Object.values(formErrors)}
           />
+          ${announcedIdError && html`
+            <div class="annotation-form-announcement" role="alert">${announcedIdError}</div>
+          `}
 
           <div class="form-row">
             <button

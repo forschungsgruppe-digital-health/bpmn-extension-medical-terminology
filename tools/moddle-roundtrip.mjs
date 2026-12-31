@@ -18,6 +18,7 @@
  * Severity:
  *   FAIL (exit 1) always : serialization is not stable (A !== B)
  *   FAIL (exit 1) always : a registered extension element was dropped on parse
+ *   FAIL (exit 1) always : the diagram cannot be written back
  *   FAIL (exit 1) always : a given path does not exist, or there is no diagram to check
  *   WARN (exit 0) default : bpmn-moddle parse warnings  ->  with `--strict`, these FAIL
  *
@@ -28,6 +29,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BpmnModdle } from 'bpmn-moddle';
 import { bpmnFilesOrExit } from './bpmn-files.mjs';
+import { bindingProblems } from './lib/config.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -41,6 +43,17 @@ const files = bpmnFilesOrExit('roundtrip', args.filter((a) => !a.startsWith('--'
 
 /** Count `<mt:*>` element openings in a serialized document. */
 const extCount = (xml) => (xml.match(/<mt:[A-Za-z]/g) || []).length;
+
+/**
+ * The declarations that bind a registered prefix such as `mt` to another
+ * namespace. moddle cannot write such data back, but its error names a prefix
+ * ("ns0") that is not in the file.
+ */
+function reboundPrefixes(xml, moddle) {
+  const declarations = [...xml.matchAll(/\sxmlns:([^\s=]+)=(["'])(.*?)\2/gs)]
+    .map(([, prefix, , uri]) => ({ prefix, uri }));
+  return new Set(bindingProblems(declarations, moddle.getPackages()));
+}
 
 let failures = 0;
 let warningsTotal = 0;
@@ -61,9 +74,18 @@ for (const file of files) {
     continue;
   }
 
-  const { xml: a } = await moddle.toXML(rootElement, { format: true });
-  const reparsed = await moddle.fromXML(a);
-  const { xml: b } = await moddle.toXML(reparsed.rootElement, { format: true });
+  let a;
+  let b;
+  try {
+    ({ xml: a } = await moddle.toXML(rootElement, { format: true }));
+    const reparsed = await moddle.fromXML(a);
+    ({ xml: b } = await moddle.toXML(reparsed.rootElement, { format: true }));
+  } catch (err) {
+    console.log(`✖ ${file}\n    cannot be written back: ${err.message}`);
+    for (const problem of reboundPrefixes(xml, moddle)) console.log(`    ${problem}`);
+    failures++;
+    continue;
+  }
 
   const stable = a === b;
   const inCount = extCount(xml);

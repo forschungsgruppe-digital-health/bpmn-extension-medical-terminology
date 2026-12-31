@@ -6,7 +6,7 @@ its details.
 
 | Workflow | Runs on | Does |
 |----------|---------|------|
-| `validate.yml` | every pull request, every push to `main` or `dev` | The checks of `npm run validate` in two jobs, `build-and-test (24)` and `BPMN conformance & conventions`, the audit of the shipped dependencies, and the [publish check](publishing.md#2-run-the-publish-check) once publishing is on. Its job `validate` passes only if all of it passed, and is the only check the ruleset on `main` requires. |
+| `validate.yml` | every pull request, every push to `main` or `dev` | The checks of `npm run validate` in two jobs, `build-and-test` on Node 22 and 24 and `BPMN conformance & conventions` on Node 24, the tests once more on the [lowest bpmn.io versions](#lowest-peer-versions) (`tests (lowest bpmn.io versions)`), the audit of the shipped dependencies, and the [publish check](publishing.md#2-run-the-publish-check) once publishing is on. Its job `validate` passes only if all of it passed, and is the only check the ruleset on `main` requires. |
 | `browser-test.yml` | every pull request, every push to `dev` | Tests the built demo [in a real browser](../CONTRIBUTING.md#browser-test). Not required: `validate` does not depend on it. |
 | `pr-title.yml` | every pull request | Checks the [form of the title](../CONTRIBUTING.md#pull-requests). |
 | `release-please.yml` | every push to `main` | Runs the same checks, then updates the release pull request or, after its merge, makes the [release](releasing.md). |
@@ -54,7 +54,7 @@ It shares the release process of the template, not every file.
 
 **Its own:**
 
-- **The gate jobs** in `validate.yml`, and Node 24 as the only version.
+- **The gate jobs** in `validate.yml`.
 - **The package path:** the one package in `release-please-config.json` is the
   workspace `extension`, below a private root. The paths in its `extra-files`
   start there, and one with a leading `/` at the root. Only a pull request into
@@ -96,7 +96,30 @@ more:
   data. Raise them by hand, then run `npm run generate:hl7`.
 - **A security update** opens against `main`. Change its base branch to `dev`.
 
+`extension/package.json` names its peers under `devDependencies` too: npm ignores
+peers here (`legacy-peer-deps` in `.npmrc`), so Dependabot could not update a package
+that is only a peer. Raise a major there and in `demo/package.json` together; otherwise
+npm installs two copies. The peer ranges are a promise to the users: change them by
+hand.
+
 If `pr-title` rejects a title, write `chore(deps): …`.
+
+### Lowest peer versions
+
+The job `tests (lowest bpmn.io versions)` installs the lowest version of every
+range in `peerDependencies` of `extension/package.json`, and the lowest
+diagram-js that this bpmn-js allows, and runs `npm test --workspace=extension`
+with them. It fails if `extension/` would load any other version. A changed
+range is tested without a change to the job. If it fails, fix the code or raise
+the range; a higher range is a breaking change for users on the old version.
+
+Locally, with a clean working tree:
+
+```sh
+node tools/peer-matrix.mjs install   # changes node_modules only
+npm test --workspace=extension
+npm ci --legacy-peer-deps            # back to the locked versions
+```
 
 ### npm audit
 
@@ -112,7 +135,8 @@ Run `npm audit --omit=dev` to see what it is, then take the first of these that
 works:
 
 1. Merge the open Dependabot pull request.
-2. Run `npm update <package>`, or raise the range in `package.json`.
+2. Run `npm update <package>`, or raise the range in `package.json`; use npm 11
+   (see [Lockfile](../CONTRIBUTING.md#lockfile)).
 3. Add an `overrides` entry to the root `package.json`, if another package holds
    the old version.
 
@@ -144,11 +168,15 @@ gh api repos/actions/checkout/git/tags/<sha from above> --jq '.object.sha'
 
 The root `package.json` has two limits:
 
-- **`devEngines`** lists the versions to work on this repository with, `^24.0.0`.
-  npm stops on any other. CI tests exactly these, and `npm run test:tools` fails
-  if the two lists differ.
-- **`engines.node`** is the oldest version, `>=24`. `.npmrc` makes it binding
+- **`devEngines`** lists the versions to work on this repository with,
+  `^22.13.0 || ^24.0.0`. npm stops on any other. CI tests exactly these, and
+  `npm run test:tools` fails if the two lists differ.
+- **`engines.node`** is the oldest version, `>=22.13`. `.npmrc` makes it binding
   here. The published package names no Node.js version.
+
+Both start at 22.13 because jsdom 29, which the tests use, supports no older
+Node.js 22. The documentation site needs 22.23.4 or later: Astro stops on an older
+version.
 
 A run of `pages.yml` by hand takes Node.js from the `.nvmrc` of the commit named
 in `build_ref`. A commit from before the file existed (up to
@@ -159,3 +187,7 @@ commit from a branch that adds the file.
 add it to `devEngines` and to the versions in `validate.yml`. To run the
 repository on it, also change `.nvmrc` and the image in
 `.devcontainer/devcontainer.json`.
+
+Support for Node 22 ends on 2027-04-30. Then remove it from `validate.yml` and
+`devEngines`, set `engines.node` to `>=24`, raise `@types/node` and correct the
+documentation, in one pull request.

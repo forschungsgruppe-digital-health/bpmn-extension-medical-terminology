@@ -69,7 +69,7 @@ its report (`skills/bpmn-conformance/SKILL.md`):
 
 ```bash
 npm run check:conformance      # bpmnlint + moddle roundtrip + XSD core
-npm run verify                 # check:packages + check:conformance + all tests
+npm run validate               # the full gate, see docs/testing.md
 ```
 
 For descriptor-shape questions see `skills/moddle-extension-review/SKILL.md`; for a

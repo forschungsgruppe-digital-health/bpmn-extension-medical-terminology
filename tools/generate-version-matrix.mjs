@@ -59,8 +59,14 @@ function getNodeVersion(source) {
       encoding: 'utf8',
       stdio: [ 'ignore', 'pipe', 'ignore' ]
     });
-  const match = workflow.match(/node-version:\s*(?:\[\s*)?["']?(\d+)/);
-  return match ? `Node ${match[1]}` : 'Not declared';
+  return nodeVersions(workflow);
+}
+
+// The majors that CI tests: the matrix of validate.yml, such as `[22, 24]`, or its one version.
+export function nodeVersions(workflow) {
+  const match = workflow.match(/node-version:\s*(\[[^\]]*\]|["']?\d+)/);
+  const majors = match?.[1].match(/(?<![\d.])\d+/g);
+  return majors ? `Node ${majors.join(', ')}` : 'Not declared';
 }
 
 function getLockedVersion(lock, name) {
@@ -188,12 +194,14 @@ export function renderMatrix(customReleasesPath = releasesPath, rowResolver = ge
     'public packages; private packages and other prereleases are excluded. A release tag without a row',
     'here was not publicly available when the snapshot was taken: either a maintainer had not approved',
     'it on npm yet, or it exists only in a private registry.',
+    'A newer version can already be on npm.',
+    '`npm view @forschungsgruppe-digital-health/bpmn-extension-medical-terminology dist-tags` shows it.',
     'The registry snapshot is refreshed explicitly after publishing. The table separates',
     'declared compatibility ranges from the exact demo dependencies resolved in each committed',
     'lockfile. The lockfile versions are the repository\'s exercised integration stack, not an',
     'exhaustive compatibility matrix for every version in the peer ranges.',
     '',
-    'The CI column reports the Node.js major configured in `validate.yml`; it does not pin the',
+    'The CI column reports the Node.js majors configured in `validate.yml`; it does not pin the',
     'runner\'s exact Node.js or npm patch version.',
     '',
     '| Extension version | Source | Namespace URI | Declared peer ranges | Locked demo versions | CI Node |',
@@ -207,7 +215,7 @@ export function renderMatrix(customReleasesPath = releasesPath, rowResolver = ge
   lines.push(
     '',
     'For how releases are published and how maintainers refresh this snapshot, see',
-    '[Contributing](/contributing/#how-a-release-is-cut).',
+    '[Releasing](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/docs/releasing.md#refresh-the-version-matrix).',
     ''
   );
   return lines.join('\n');

@@ -84,6 +84,8 @@ lines.push('[`createDefaultTerminologyModule`](/api/functions/createdefaulttermi
 lines.push('[`createDefaultTerminologyConfig`](/api/functions/createdefaultterminologyconfig/) with no');
 lines.push('arguments. Every one of them can be overridden — see [Configuration](/configuration/).');
 lines.push('For a worked example with a real server, see [Connecting a terminology server](/configuration/terminology-server/).');
+lines.push('Versions before 0.12.0, including 1.0.0-rc.1 and 1.0.0-rc.2, have other defaults; see');
+lines.push('[Upgrading](/upgrading/#0120-and-100-rc3).');
 lines.push('');
 lines.push('## Terminology server');
 lines.push('');
@@ -142,15 +144,10 @@ if (snomedExpandList) {
   lines.push(`Every \`$expand\` request of the SNOMED CT provider over FHIR sends ${snomedExpandList}, so`);
   lines.push('searches return active concepts only; `snomedConfig.expandParameters` is merged over it.');
   lines.push('The Snowstorm transport has no default branch: without `snomedConfig.branch` it stays');
-  lines.push('disabled, because `MAIN` holds the International Edition.');
+  lines.push('disabled, because `MAIN` holds the International Edition. Add the branch of the edition your');
+  lines.push('licence covers, for example `\'MAIN/SNOMEDCT-DE\'`.');
   lines.push('');
 }
-lines.push(':::caution[Breaking change in 0.12.0 and 1.0.0-rc.3: Snowstorm needs a branch]');
-lines.push('Older versions, including 1.0.0-rc.1 and 1.0.0-rc.2, defaulted to `branch: \'MAIN\'`. Since then a');
-lines.push('`transport: \'snowstorm\'` configuration without `snomedConfig.branch` leaves SNOMED CT disabled; add');
-lines.push('the branch of the edition your licence covers, for example `\'MAIN/SNOMEDCT-DE\'`.');
-lines.push(':::');
-lines.push('');
 lines.push('## FHIR-backed code systems');
 lines.push('');
 lines.push('These are registered only once `serverConfig.fhirBaseUrl` is set. Each is then served');
@@ -184,19 +181,11 @@ for (const entry of filteredEntries) {
   lines.push(`\`${entry.id}\` shows only codes that match the \`codePattern\` ${code(entry.codePattern)}; set`);
   lines.push(`\`fhirProviderOverrides: [{ id: '${entry.id}', codePattern: null }]\` to show every code the value set`);
   lines.push('expands.');
-  if (entry.id === 'loinc') {
-    lines.push('This filter is new in 0.12.0 and 1.0.0-rc.3; older versions, including 1.0.0-rc.1 and 1.0.0-rc.2,');
-    lines.push('also offered LOINC Parts and Answers.');
-  }
   lines.push('');
 }
 const atcEntry = (configuredConfig.fhirProviders || []).find(entry => entry.id === 'atc');
 if (atcEntry) {
-  lines.push(':::caution[Breaking change in 0.12.0 and 1.0.0-rc.3: ATC is ATC-GM]');
-  lines.push(`The \`atc\` provider uses the BfArM ATC-GM, \`${atcEntry.systemUri}\` with the value set`);
-  lines.push(`\`${atcEntry.valueSetUri}\`, instead of the WHO ATC (\`http://www.whocc.no/atc\`). New codings`);
-  lines.push('carry the ATC-GM system URI; existing codings with the WHO ATC system URI remain valid data.');
-  lines.push(':::');
+  lines.push('`atc` is the German ATC-GM published by BfArM, not the WHO ATC (`http://www.whocc.no/atc`).');
   lines.push('');
 }
 lines.push('## Code systems bundled with the package');
@@ -257,9 +246,8 @@ lines.push('');
 lines.push('`serverSearchDebounceMs` and `serverSearchMinLength` apply only to providers that query a');
 lines.push('terminology server (`sourceType: \'api\'` or `remoteSearch: true`); see');
 lines.push('[Search throttling](/configuration/terminology-server/#search-throttling).');
-lines.push('Both options are new in 0.12.0 and 1.0.0-rc.3; older versions, including 1.0.0-rc.1 and 1.0.0-rc.2,');
-lines.push('searched from the first character on every keystroke.');
-lines.push('`serverSearchMinLength: 1` and `serverSearchDebounceMs: 0` restore that behaviour.');
+lines.push('`serverSearchMinLength: 1` and `serverSearchDebounceMs: 0` search from the first character on');
+lines.push('every keystroke.');
 lines.push('');
 lines.push('Default `targetTypes`:');
 lines.push('');

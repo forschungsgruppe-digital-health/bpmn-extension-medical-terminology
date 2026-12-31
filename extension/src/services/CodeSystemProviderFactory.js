@@ -54,9 +54,23 @@ export function hasCodeSystemConcepts(codeSystem) {
  * This is useful for local package-backed terminology sources such as
  * `hl7.terminology.r4`, but it also works with any other FHIR CodeSystem JSON.
  *
- * @param {fhir4.CodeSystem} codeSystem
- * @param {{ id?: string, displayName?: string, systemUri?: string }} [options]
+ * Without `displayName` the provider is named after the package and the
+ * CodeSystem: `<package title> — <componentLabel or CodeSystem name>`, or the
+ * CodeSystem name alone when no `packageName` is given.
+ *
+ * @param {fhir4.CodeSystem} codeSystem - CodeSystem resource with a canonical `url`.
+ * @param {Object} [options]
+ * @param {string} [options.id] - Provider id. Default: a slug of the CodeSystem `id` or `url`.
+ * @param {string} [options.displayName] - Name shown in the provider list.
+ * @param {string} [options.systemUri] - CodeSystem URI of the concepts. Default: `codeSystem.url`.
+ * @param {string} [options.packageName] - npm package the CodeSystem comes from; starts the
+ *   generated display name.
+ * @param {import('../core/types.js').PackageMetadata} [options.packageMetadata] - Metadata of
+ *   that package; the generated display name uses its title and version.
+ * @param {string} [options.componentLabel] - Replaces the CodeSystem name in the generated
+ *   display name.
  * @returns {StaticProvider}
+ * @throws {Error} When `codeSystem` has no canonical `url`.
  */
 export function createStaticProviderFromCodeSystem(codeSystem, options = {}) {
   if (!codeSystem?.url) {

@@ -19,6 +19,7 @@ graph TB
         MODEL["bpmn-js modeler"]
         PANEL["bpmn-js properties panel"]
         APP["Integrator application code"]
+        DIAG["bpm-plus-diagnostics<br/>(npm library)"]
     end
 
     subgraph External["External or installed terminology sources"]
@@ -31,6 +32,8 @@ graph TB
     EXT -->|additionalModules and APIs| MODEL
     EXT -->|properties-panel provider| PANEL
     EXT -->|moddleExtensions: mt| MODEL
+    EXT -->|findings| DIAG
+    DIAG -->|error messages| PANEL
     APP --> EXT
     DEMO --> MODEL
     MODDLE --> EXT
@@ -65,12 +68,13 @@ graph TB
 |---|---|---|---|
 | Host bpmn-js modeler | In-process | `additionalModules`, `moddleExtensions`, `importXML`, `saveXML` | `extension/src/index.js`; `demo/src/app.js` |
 | Host properties panel | In-process | Provider registration and modeling commands | `extension/src/properties-panel/TerminologyPropertiesProvider.js` |
+| `@forschungsgruppe-digital-health/bpm-plus-diagnostics` | In-process, runtime dependency | Findings to its service `bpmPlusDiagnostics`; its panel adapter is the only sender of the panel's error messages | `extension/src/properties-panel/index.js`; `extension/src/properties-panel/TerminologyDiagnostics.js` |
 | Snowstorm | Outbound, optional | REST search, lookup, hierarchy | `extension/src/adapters/SnowstormAdapter.js` |
 | FHIR terminology server | Outbound, optional | FHIR `$expand` and `$lookup` | `extension/src/adapters/FhirTerminologyAdapter.js` |
 | FHIR terminology package | Installed build-time resource | JSON `CodeSystem` resources selected by URL | `extension/src/vite/plugin.js`; `extension/src/services/PackageProviderDiscovery.js` |
 | npmjs.com, GitHub Packages | Distribution | npm publish/install | `extension/package.json`; `.github/workflows/release-please.yml` |
 | GitHub Pages | Documentation and demo distribution | Static HTTPS site (`docs-site/`, `/api/`, `/ns/terminology/v1/`, and `/demo/`) | `.github/workflows/pages.yml`; `docs-site/`; `demo/` |
-| tx.fhir.de (HL7 Deutschland) | Outbound from the public demo, only if the build names it and after the visitor's consent | FHIR `ValueSet/$expand` (searches) for LOINC, ICD-10-GM, OPS and ATC; SNOMED CT only if a build sets `VITE_OPT_IN_SNOMED_EDITION` (in the Pages workflows gated by `ALLOW_GH_PAGES_SCT_PREVIEW == 'true'`, disabled otherwise) and the visitor unlocks it by licence self-declaration | `demo/src/live-search.js`; `demo/src/snomed-unlock.js`; `demo/src/terminology-config.js` |
+| tx.fhir.de (HL7 Deutschland) | Outbound from the public demo, only if the build names it and after the visitor's consent | FHIR `ValueSet/$expand` (searches) for LOINC, ICD-10-GM, OPS and ATC; SNOMED CT only in a build that offers it and after the visitor's licence self-declaration. [Demo release gates](../../CONTRIBUTING.md#demo-release-gates) names the switches | `demo/src/live-search.js`; `demo/src/snomed-unlock.js`; `demo/src/terminology-config.js` |
 
 Business actors, institutional terminology governance, and service-level
 agreements are not defined by this repository.

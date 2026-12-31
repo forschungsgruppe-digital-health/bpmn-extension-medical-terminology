@@ -23,6 +23,12 @@ updates:
       day: monday
     cooldown:
       default-days: 14
+    # Change a range only when the new version is outside it; otherwise the pull
+    # request updates the lockfile alone. A package that only the workspaces name,
+    # such as bpmn-js, is an exception: npm raises its range in demo/package.json
+    # and in the devDependencies of the extension every time. The peer ranges of the
+    # extension are a promise to its users: change them by hand.
+    versioning-strategy: increase-if-necessary
     commit-message:
       prefix: chore
       include: scope
@@ -47,9 +53,9 @@ updates:
       # together with `engines.node`.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # jsdom 30 and later need Node.js 24.15, and this repository supports
-      # every 24 (`engines` and `devEngines` in package.json). Remove this when
-      # that floor is raised.
+      # jsdom 30 and later need Node.js 22.22.2 or 24.15, and this repository
+      # supports 22 from 22.13 and every 24 (`devEngines` in package.json).
+      # Remove this when both floors are raised.
       - dependency-name: jsdom
         versions: [">=30"]
     groups:
@@ -83,6 +89,7 @@ updates:
       day: monday
     cooldown:
       default-days: 14
+    versioning-strategy: increase-if-necessary
     commit-message:
       prefix: chore
       include: scope

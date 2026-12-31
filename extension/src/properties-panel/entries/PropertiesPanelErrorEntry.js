@@ -31,7 +31,7 @@ export function PropertiesPanelErrorEntry({
     >
       ${children}
       ${error && (children
-        ? html`<div class="bio-properties-panel-error">${error}</div>`
+        ? html`<div class="bio-properties-panel-error" role="alert">${error}</div>`
         : html`<${FocusableError} id=${id} error=${error} />`)}
     </div>
   `;
@@ -41,5 +41,5 @@ export function PropertiesPanelErrorEntry({
 function FocusableError({ id, error }) {
   const ref = useShowEntryEvent(id);
 
-  return html`<div ref=${ref} class="bio-properties-panel-error" tabIndex="-1">${error}</div>`;
+  return html`<div ref=${ref} class="bio-properties-panel-error" role="alert" tabIndex="-1">${error}</div>`;
 }

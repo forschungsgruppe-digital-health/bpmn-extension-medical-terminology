@@ -1103,14 +1103,11 @@ body {
   color: #98a2b3;
 }
 
+/* The package style sheet positions the field and removes its border and
+   background; the demo only sets its own colour and font. */
 .search-input-field {
-  position: relative;
-  z-index: 1;
-  background: transparent !important;
-  border: none !important;
   box-shadow: none !important;
   color: #101828 !important;
-  padding: 5px 8px !important;
   font-size: 12px !important;
   font-family: var(--font-sans) !important;
   font-weight: 400 !important;

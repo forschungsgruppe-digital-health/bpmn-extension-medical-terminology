@@ -61,13 +61,9 @@ regulatory classifications, or rationale that is not written down.
 12. Glossary
 
 Use the existing filenames and `# N. Title` headings. Refresh in place; do not
-overwrite documented material merely to restyle it. Chapter 9 links to the
-formal accepted ADRs in `docs/adr/`:
-
-- `docs/adr/0001-versioning-and-release-please.md`
-- `docs/adr/0002-bundled-terminology-defaults.md`
-- `docs/adr/0003-bound-automatic-package-discovery.md`
-- `docs/adr/0004-namespace-authority-and-versioning.md`
+overwrite documented material merely to restyle it. Chapter 9 links to every
+accepted ADR in `docs/adr/` and names each superseded one with its successor;
+read the directory instead of relying on a fixed list.
 
 ## Current architecture facts
 
@@ -92,8 +88,8 @@ formal accepted ADRs in `docs/adr/`:
   `demo/`.
 - The conformance commands are `lint:bpmn`, `check:roundtrip`, `xsd:gen:check`,
   `xsd:ext`, `check:xsd`, and `check:packages`, aggregated by
-  `check:conformance` and `verify`.
-- The published package is raw ESM and targets Node.js `>=24` for repository
+  `check:conformance` and `validate`.
+- The published package is raw ESM and targets Node.js `>=22.13` for repository
   tooling. There is no library build step; the demo is built with Vite and the
   documentation site (`docs-site/`) with Astro Starlight.
 - Distribution is npmjs.com (staged) and GitHub Packages for every release, through

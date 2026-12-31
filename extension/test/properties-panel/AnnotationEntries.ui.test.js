@@ -476,7 +476,7 @@ describe('terminology properties panel UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit annotation synthetic-1' }));
     fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'synthetic-2' } });
     fireEvent.click(screen.getByText('Save changes'));
-    expect(screen.getByText('ID must be unique across the diagram.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('ID must be unique across the diagram.');
     expect(await serializeXml(context.moddle, context.definitions)).toBe(before);
     fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'synthetic-1' } });
     fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: '' } });
@@ -551,6 +551,286 @@ describe('terminology properties panel UI', () => {
     context.commandStack.undo();
     await waitFor(() => expect(view.container.querySelector('.annotation-form')).toBeNull());
     expect(view.container.querySelectorAll('.annotation-item')).toHaveLength(0);
+  });
+
+  it('keeps a new draft when another property of the element changes', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: 'Synthetic draft' } });
+    fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'loinc' } });
+    const search = getControlByLabel(view.container, 'Search');
+    fireEvent.focus(search);
+    fireEvent.input(search, { target: { value: 'Discharge' } });
+    await waitFor(() => expect(view.container.querySelector('.search-suggestion')).toBeTruthy());
+    fireEvent.mouseDown(view.container.querySelector('.search-suggestion'));
+    await waitFor(() => expect(view.container.querySelectorAll('.selected-coding')).toHaveLength(1));
+
+    // As the general group of the panel does when the name is edited.
+    await act(async () => context.modeling.updateModdleProperties(
+      context.element, context.element.businessObject, { name: 'Synthetic name' }
+    ));
+
+    expect(getControlByLabel(view.container, 'Free text').value).toBe('Synthetic draft');
+    expect(view.container.querySelector('.selected-coding .coding-code').textContent).toBe('18842-5');
+    expect(context.element.businessObject.extensionElements).toBeUndefined();
+  });
+
+  it('keeps an edit draft until the edited annotation itself changes', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    await createAnnotation(view.container, { id: 'synthetic-1', text: 'Synthetic first', codings: [] });
+    await createAnnotation(view.container, { id: 'synthetic-2', text: 'Synthetic second', codings: [] });
+    const [ first, second ] = context.element.businessObject.extensionElements.values[0].values;
+    fireEvent.click(screen.getByRole('button', { name: 'Edit annotation synthetic-1' }));
+    fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: 'Synthetic draft' } });
+
+    // Another annotation of the same element changes.
+    await act(async () => context.modeling.updateModdleProperties(context.element, second, { text: 'Synthetic other' }));
+    expect(getControlByLabel(view.container, 'Free text').value).toBe('Synthetic draft');
+    expect(view.container.querySelectorAll('.annotation-item__text')[1].textContent).toBe('Synthetic other');
+
+    // The edited one changes: the draft no longer fits what is stored.
+    await act(async () => context.modeling.updateModdleProperties(context.element, first, { text: 'Synthetic changed' }));
+    expect(view.container.querySelector('.annotation-form')).toBeNull();
+    expect(view.container.querySelector('.annotation-item__text').textContent).toBe('Synthetic changed');
+  });
+
+  it('keeps an open form when an element selected before changes', async () => {
+    const context = await createProcessContext([
+      { id: 'Task_A', type: 'bpmn:Task' }, { id: 'Task_B', type: 'bpmn:Task' }
+    ]);
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.elements.Task_B }));
+    await createAnnotation(view.container, { id: 'synthetic-b', text: 'Synthetic other', codings: [] });
+    view.rerender(h(AnnotationListEntry, { element: context.elements.Task_A }));
+    await createAnnotation(view.container, { id: 'synthetic-1', text: 'Synthetic first', codings: [] });
+    view.rerender(h(AnnotationListEntry, { element: context.elements.Task_B }));
+    // Once for a new annotation and once for a stored one.
+    fireEvent.click(await screen.findByText('+ Add annotation'));
+    fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: 'Synthetic draft' } });
+
+    await act(async () => context.commandStack.undo()); // changes Task_A
+
+    expect(getControlByLabel(view.container, 'Free text').value).toBe('Synthetic draft');
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit annotation synthetic-b' }));
+    fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: 'Synthetic draft' } });
+
+    await act(async () => context.commandStack.redo()); // changes Task_A
+
+    expect(getControlByLabel(view.container, 'Free text').value).toBe('Synthetic draft');
+  });
+
+  it('rejects the annotation ID of another element', async () => {
+    const context = await createProcessContext([
+      { id: 'Task_A', type: 'bpmn:Task' }, { id: 'Task_B', type: 'bpmn:Task' }
+    ]);
+    setServices(context);
+    await addAnnotationToElement(context, 'Task_A', { id: 'synthetic-1', text: 'Synthetic first', codings: [] });
+    const before = await serializeXml(context.moddle, context.definitions);
+    const view = render(h(AnnotationListEntry, { element: context.elements.Task_B }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'synthetic-1' } });
+    fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: 'Synthetic second' } });
+    // The field shows its error while typing; it is announced when saving is refused.
+    expect(screen.getAllByText('ID must be unique across the diagram.')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByText('Save annotation'));
+
+    expect(screen.getByRole('alert').textContent).toBe('ID must be unique across the diagram.');
+    expect(view.container.querySelector('.annotation-form')).not.toBeNull();
+    expect(await serializeXml(context.moddle, context.definitions)).toBe(before);
+    fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'synthetic-2' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('neither suggests nor accepts the annotation ID of an element without a shape', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    const mt = 'https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1';
+    const { rootElement: definitions } = await context.moddle.fromXML(`
+      <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:mt="${mt}"
+        id="Definitions_1" targetNamespace="https://example.invalid/bpmn">
+        <bpmn:process id="Process_1" isExecutable="false">
+          <bpmn:task id="Task_Synthetic">
+            <bpmn:extensionElements><mt:annotations>
+              <mt:annotation id="mt-ann-1" text="Synthetic task" />
+            </mt:annotations></bpmn:extensionElements>
+          </bpmn:task>
+          <bpmn:dataObjectReference id="DataObjectReference_Synthetic" dataObjectRef="DataObject_Synthetic" />
+          <bpmn:dataObject id="DataObject_Synthetic">
+            <bpmn:extensionElements><mt:annotations>
+              <mt:annotation id="mt-ann-2" text="Synthetic data object" />
+            </mt:annotations></bpmn:extensionElements>
+          </bpmn:dataObject>
+        </bpmn:process>
+      </bpmn:definitions>`);
+    const [ task, reference ] = definitions.rootElements[0].flowElements;
+    // As in bpmn-js: the registry holds the shapes, and the data object has none.
+    context.definitions = definitions;
+    context.elements = {
+      [task.id]: { id: task.id, businessObject: task },
+      [reference.id]: { id: reference.id, businessObject: reference }
+    };
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.elements[reference.id] }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+
+    expect(getControlByLabel(view.container, 'ID').placeholder).toBe('mt-ann-3');
+
+    fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: 'mt-ann-2' } });
+    fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: 'Synthetic reference' } });
+    fireEvent.click(screen.getByText('Save annotation'));
+    expect(screen.getByRole('alert').textContent).toBe('ID must be unique across the diagram.');
+    expect(reference.extensionElements).toBeUndefined();
+
+    fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: '' } });
+    fireEvent.click(screen.getByText('Save annotation'));
+    const ids = [...(await serializeXml(context.moddle, definitions)).matchAll(/<mt:annotation id="([^"]+)"/g)]
+      .map(match => match[1]);
+    expect(ids.sort()).toEqual([ 'mt-ann-1', 'mt-ann-2', 'mt-ann-3' ]);
+  });
+
+  describe('Tab key in the form', () => {
+    async function openForm({ id, text } = {}) {
+      const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+      setServices(context);
+      const view = render(h(AnnotationListEntry, { element: context.element }));
+      fireEvent.click(screen.getByText('+ Add annotation'));
+      if (id) fireEvent.input(getControlByLabel(view.container, 'ID'), { target: { value: id } });
+      if (text) fireEvent.input(getControlByLabel(view.container, 'Free text'), { target: { value: text } });
+
+      return {
+        context,
+        view,
+        // `fireEvent` returns true when the default action was not prevented:
+        // the browser then moves the focus on.
+        pressTab: label => fireEvent.keyDown(getControlByLabel(view.container, label), { key: 'Tab' }),
+        selectTerminology: () => fireEvent.change(
+          getControlByLabel(view.container, 'Terminology'), { target: { value: 'loinc' } }
+        )
+      };
+    }
+
+    it('moves on from the untouched terminology list and saves nothing', async () => {
+      const { context, view, pressTab } = await openForm({ text: 'Synthetic draft' });
+
+      expect(pressTab('Terminology')).toBe(true);
+      expect(getControlByLabel(view.container, 'Free text').value).toBe('Synthetic draft');
+      expect(context.element.businessObject.extensionElements).toBeUndefined();
+    });
+
+    it('moves on from the terminology list and the empty search field of an empty form', async () => {
+      const { view, pressTab, selectTerminology } = await openForm();
+
+      expect(pressTab('Terminology')).toBe(true);
+      selectTerminology();
+      expect(pressTab('Search')).toBe(true);
+      expect(view.container.querySelector('.annotation-form')).not.toBeNull();
+      expect(screen.queryByText('Please provide free text or at least one coding before saving.')).toBeNull();
+    });
+
+    it('saves from the empty search field when there is something to save', async () => {
+      const { context, view, pressTab, selectTerminology } = await openForm({ text: 'Synthetic draft' });
+      selectTerminology();
+
+      expect(pressTab('Search')).toBe(false);
+      expect(view.container.querySelector('.annotation-form')).toBeNull();
+      expect(await serializeXml(context.moddle, context.definitions)).toContain('text="Synthetic draft"');
+    });
+
+    it('moves on from the empty search field when saving fails', async () => {
+      const { context, view, pressTab, selectTerminology } = await openForm({ id: 'invalid id', text: 'Synthetic draft' });
+      selectTerminology();
+
+      expect(pressTab('Search')).toBe(true);
+      expect(view.container.querySelector('.annotation-form')).not.toBeNull();
+      expect(context.element.businessObject.extensionElements).toBeUndefined();
+    });
+  });
+
+  it('closes the form with Escape without saving', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    const text = getControlByLabel(view.container, 'Free text');
+    fireEvent.input(text, { target: { value: 'Synthetic draft' } });
+
+    expect(fireEvent.keyDown(text, { key: 'Escape' })).toBe(false);
+
+    expect(view.container.querySelector('.annotation-form')).toBeNull();
+    expect(screen.getByText('+ Add annotation')).toBeTruthy();
+    expect(context.element.businessObject.extensionElements).toBeUndefined();
+    expect(context.commandStack.canUndo()).toBe(false);
+  });
+
+  it('stops listening to the terminology registry when the panel closes', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    const terminologyRegistry = { listProviders: () => PROVIDERS, search: vi.fn(), on: vi.fn(), off: vi.fn() };
+    setServices(context, { terminologyRegistry });
+    // The diagnostics service listens too, for as long as the modeler lives.
+    terminologyRegistry.on.mockClear();
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    const added = terminologyRegistry.on.mock.calls;
+    expect(added.map(([ event ]) => event)).toEqual([ 'provider:registered', 'provider:unregistered' ]);
+    expect(terminologyRegistry.off).not.toHaveBeenCalled();
+
+    view.unmount();
+
+    // The same events with the same listeners.
+    expect(terminologyRegistry.off.mock.calls).toEqual(added);
+  });
+
+  it('makes the result under the mouse pointer the active one', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'ihe-xds-class' } });
+    const search = getControlByLabel(view.container, 'Search');
+    fireEvent.focus(search);
+    fireEvent.input(search, { target: { value: 'c' } });
+    await waitFor(() => expect(view.container.querySelectorAll('.search-suggestion')).toHaveLength(2));
+    const [ first, second ] = view.container.querySelectorAll('.search-suggestion');
+    expect(first.getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.mouseMove(second);
+
+    expect(first.getAttribute('aria-selected')).toBe('false');
+    expect(second.getAttribute('aria-selected')).toBe('true');
+    expect(second.className).toContain('search-suggestion--active');
+    expect(search.getAttribute('aria-activedescendant')).toBe(second.id);
+  });
+
+  it('announces errors as alerts and search hints in a status region', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByText('Save annotation'));
+
+    expect(screen.getByRole('alert').textContent)
+      .toBe('Please provide free text or at least one coding before saving.');
+
+    // The region exists, empty, before its first message.
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'loinc' } });
+    const status = screen.getByRole('status');
+    expect(status.textContent.trim()).toBe('');
+    // The fixed hint is not read again with every message.
+    expect(status.contains(screen.getByText(/To submit, press Tab in the empty search field\./))).toBe(false);
+
+    const search = getControlByLabel(view.container, 'Search');
+    fireEvent.input(search, { target: { value: 'qqqq' } });
+    await waitFor(() => expect(status.textContent.trim()).toBe('No matching terminology concepts found.'));
+    expect(screen.getByRole('status')).toBe(status);
+
+    fireEvent.input(search, { target: { value: 'Discharge' } });
+    await waitFor(() => expect(status.textContent.trim()).toBe('Showing 1 results'));
   });
 
   it('recreates the staging task terminology annotation via the UI', async () => {
@@ -1280,7 +1560,7 @@ describe('terminology properties panel UI', () => {
     // The field shows its message even if the host shows no findings in the panel.
     const field = searchInput.closest('[data-entry-id="annotation-search"]');
     expect(field.className).toContain('has-error');
-    expect(field.textContent).toContain(message);
+    expect(within(field).getByRole('alert').textContent).toBe(message);
 
     fireEvent.input(searchInput, { target: { value: 'Stage group' } });
 
@@ -1318,20 +1598,25 @@ describe('terminology properties panel UI', () => {
     expect(elementIds()).toEqual([]);
   });
 
-  it('leaves no finding behind when the element gets another id', async () => {
+  it('moves the finding of an open form along when the element gets another id', async () => {
     const context = await createTestContext({ id: 'Task_OldId', type: 'bpmn:Task' });
     setServices(context);
+    const elementIds = () => serviceState.current.findings.getAll().map(({ scope }) => scope.elementId);
     const view = render(h(AnnotationListEntry, { element: context.element }));
     fireEvent.click(screen.getByText('+ Add annotation'));
     fireEvent.click(screen.getByText('Save annotation'));
-    await waitFor(() => expect(getFindings()).toHaveLength(1));
+    await waitFor(() => expect(elementIds()).toEqual([ 'Task_OldId' ]));
 
     // bpmn-js changes the id of the same element object.
     context.element.id = 'Task_NewId';
     await act(async () => context.eventBus.fire('elements.changed', { elements: [ context.element ] }));
 
-    await waitFor(() => expect(getFindings()).toEqual([]));
-    view.unmount();
+    // The form stays open, so its finding stays, under the new id only.
+    await waitFor(() => expect(elementIds()).toEqual([ 'Task_NewId' ]));
+    expect(screen.getByText('Please provide free text or at least one coding before saving.')).toBeTruthy();
+
+    await act(async () => view.unmount());
+    expect(elementIds()).toEqual([]);
   });
 
   it('leads propertiesPanel.showEntry to the search field and to the form message', async () => {
@@ -1919,7 +2204,8 @@ describe('terminology properties panel UI', () => {
     });
     fireEvent.click(screen.getByText('Save annotation'));
 
-    expect(screen.getByText('ID may only contain letters, numbers, dots, underscores, and hyphens.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent)
+      .toBe('ID may only contain letters, numbers, dots, underscores, and hyphens.');
     expect(getControlByLabel(view.container, 'ID').closest('.bio-properties-panel-entry').className).toContain('has-error');
     await waitFor(() => expect(getFindings()).toEqual([
       [
@@ -3533,9 +3819,7 @@ async function createAnnotation(container, config) {
       key: 'Tab'
     });
   } else {
-    fireEvent.keyDown(getControlByLabel(container, 'Terminology'), {
-      key: 'Tab'
-    });
+    fireEvent.click(screen.getByText('Save annotation'));
   }
 
   await waitFor(() => {
