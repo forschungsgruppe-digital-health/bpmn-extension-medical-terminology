@@ -16,6 +16,8 @@ Check these common cases first:
 - request blocked by CORS or redirected: use a redirect-free server whose CORS policy allows
   your origin, or route the requests through a backend you operate; see
   [Troubleshooting](/configuration/terminology-server/#troubleshooting);
+- npm reports "Malicious code in hl7.fhir.r4.core" after the installation: a name collision; see
+  [Audit message after the installation](/compatibility/#audit-message-after-the-installation);
 - plain Node import fails: consume the raw-ESM package through a bundler;
 - annotation edits participate in bpmn-js undo/redo; see
   [properties-panel behavior](/properties-panel/#add-an-annotation).

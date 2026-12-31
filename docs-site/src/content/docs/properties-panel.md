@@ -3,6 +3,10 @@ title: Properties panel
 description: Integrate and use the Medical terminology group in a bpmn-js modeler.
 ---
 
+:::tip[Only want to annotate a diagram?]
+[Annotate a diagram](/annotate/) explains the panel step by step, without code.
+:::
+
 The bpmn-js integration adds a **Medical terminology** group to the properties panel.
 Its global display switches (**Show MT badges** and **Show terminology as BPMN comments**)
 are available on every selected element, while supported BPMN target elements additionally
@@ -59,14 +63,14 @@ See [Configuration](/configuration/) to replace the default providers or work of
 | Category | Elements |
 | --- | --- |
 | Tasks | Task and its standard specialisations |
-| Activities | SubProcess, including derived subprocess types |
+| Activities | SubProcess, including derived subprocess types; not CallActivity |
 | Gateways | ExclusiveGateway, ParallelGateway, InclusiveGateway, EventBasedGateway, ComplexGateway |
 | Data | DataObjectReference, DataStoreReference |
-| Events | StartEvent, EndEvent, IntermediateThrowEvent, IntermediateCatchEvent |
+| Events | StartEvent, EndEvent, IntermediateThrowEvent, IntermediateCatchEvent; not BoundaryEvent |
 | Flows | SequenceFlow |
 
-Other elements may contain `mt:` data in XML, but the panel does not expose an editor for
-them by default. Hosts can customise supported element types through
+Other elements, such as boundary events, call activities, pools, lanes, groups and message flows,
+may contain `mt:` data in XML, but the panel shows only the two switches for them by default. Hosts can customise supported element types through
 `createTerminologyPropertiesPanelModule()` (see [Options](#options)).
 
 ### Custom element types
@@ -139,7 +143,8 @@ in undo and redo.
   nothing and moves the focus back.
 - The arrow keys up and down choose the active result, `Escape` closes the list, and an arrow key up
   or down opens it again. While the list is not shown, `Enter` adds nothing and `Tab` only moves the
-  focus on; in the empty search field, `Tab` saves the annotation.
+  focus on. In the empty search field, `Tab` saves the annotation if it has free text or at least one
+  coding; otherwise it moves the focus on.
 - While the list is shown, the search field shows the rest of the name of the active result in grey
   if the name starts with the typed text.
 - The right arrow takes the name of the active result over into the search field, but only when the
@@ -531,6 +536,15 @@ example above. The demo shows the terminology group in German with this table
 ## Known limitations
 
 - The list requests at most 15 search results and has no paging control.
+- By default there is no editor for boundary events, call activities, pools, lanes, groups and
+  message flows. Add them with [`includeTypes`](#options), for example
+  `['bpmn:BoundaryEvent', 'bpmn:CallActivity']`.
+- A minimal application with the default configuration has about 16.6 MB of JavaScript (2.5 MB
+  with gzip), mostly the bundled HL7 code systems. Measured with the code of
+  [Integration](#integration) and Vite 8.
+- Generated comments can be switched only in a modeler, not in a viewer.
+- If you save a diagram with visible comments, the space inserted for them stays when you open it
+  again ([What switching off restores](#what-switching-off-restores)).
 
-These limitations are tracked in the repository's
+Report other limits in the
 [issue tracker](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues).

@@ -40,10 +40,9 @@ source is connected, different licensing duties apply:
 | **KDL** (`dvmd.kdl.r4` 2026.0.0) | Imported from a dependency and searchable offline | [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html), as stated by DVMD e.V. in the KDL 2026 guide (the package manifest declares no licence). If you ship a bundle that contains it, include the GPL text, the DVMD copyright and no-warranty notice, and a pointer to the source |
 | **Custom packages or servers added by the host** | Configured by the integrating application | Access, redistribution, and bundling rights for every added source |
 
-**Older versions.** This page describes 0.12.0, 1.0.0-rc.3 and later versions. In older versions,
-including 1.0.0-rc.1 and 1.0.0-rc.2, the HL7 bundle still contains SNODENT (166 concepts) and two code systems
-with ADA tooth codes (100 concepts), and the KDL is release 2025.0.1. See
-[Installation](/compatibility/#installation) for how to check your version.
+**Older versions.** `1.0.0-rc.1`, `1.0.0-rc.2` and the versions before `0.12.0` still bundle SNODENT
+and ADA tooth codes, which need their owners' licences; see
+[Upgrading](/upgrading/#0120-and-100-rc3).
 
 **Excerpts from other standards in HL7 Terminology.** These bundled code systems (all under
 `http://terminology.hl7.org/CodeSystem/`) excerpt or adapt other standards. Each keeps its
@@ -171,13 +170,10 @@ only as XML comments, which do not survive an import (see
 - **KDL:** Copyright 2013–2018 DMI GmbH & Co. KG; since 2018 DVMD e.V. GPL-3.0-or-later; the
   KDL is provided without any warranty.
 
-:::note[ATC default changed to ATC-GM in 0.12.0 and 1.0.0-rc.3]
-The built-in `atc` provider uses the German ATC-GM published by BfArM instead of the WHO ATC
-(`http://www.whocc.no/atc`). This is a breaking change for new codings, which carry the ATC-GM
-system URI. Codings already stored with the WHO system remain valid data; for them, and if you
-configure WHO ATC yourself, the terms of the WHO Collaborating Centre for Drug Statistics
-Methodology apply.
-:::
+Codings stored by versions before `0.12.0` can carry the WHO ATC system
+(`http://www.whocc.no/atc`) instead of ATC-GM; for them, and if you configure WHO ATC yourself, the
+terms of the WHO Collaborating Centre for Drug Statistics Methodology apply
+([Upgrading](/upgrading/#0120-and-100-rc3)).
 
 ### Public terminology servers
 
@@ -210,9 +206,9 @@ there (see [Optional live search](#optional-live-search)).
 
 - By default, searches cover only the bundled code systems (HL7 Terminology, IHE XDS, KDL).
   LOINC, ICD-10-GM, OPS, and ATC are searchable only with the optional live search below, and
-  SNOMED CT only when the build also enables `VITE_OPT_IN_SNOMED_EDITION` (gated in the Pages
-  workflows by the repository variable `ALLOW_GH_PAGES_SCT_PREVIEW=true`, off otherwise) and the
-  visitor completes the separate licence self-declaration.
+  SNOMED CT only when the build also enables `VITE_OPT_IN_SNOMED_EDITION` (off in the public demo
+  unless the maintainers have released it) and the visitor completes the separate licence
+  self-declaration.
 - The example diagrams contain a few SNOMED CT, LOINC, OPS, ATC-GM, KDL and IHE XDS codes,
   stored as annotations, for illustration. The SNOMED CT codes refer to the German National
   Edition, release `http://snomed.info/sct/11000274103/version/20260815`. Which International
@@ -244,11 +240,9 @@ there (see [Optional live search](#optional-live-search)).
 
 The live search is **off by default**. A build offers it only for a server named in
 `VITE_OPT_IN_FHIR_BASE_URL` whose operator the consent dialog identifies. The dialog names an
-operator only for `tx.fhir.de`; for any other host the demo offers no live search. The Pages
-workflow takes the server from the repository variable `DEMO_OPT_IN_FHIR_BASE_URL` (or falls back
-to `https://tx.fhir.de/fhir` when `ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'`), and the
-`docs-preview` workflow builds its review artifact from the same variables; while both variables
-are unset or empty (or `false`), neither offers a live search.
+operator only for `tx.fhir.de`; for any other host the demo offers no live search. Whether the
+public demo offers it is a setting of the repository, which the maintainers change only after the
+[demo release gates](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/CONTRIBUTING.md#demo-release-gates).
 
 The demo's banner and dialogs are German when the browser prefers German over English, otherwise
 English, with a DE | EN switch in the banner and in each dialog. The labels below are the English
@@ -296,9 +290,7 @@ search is on. It opens a dialog with three statements, none of them pre-ticked:
 verified and grants no licence. It is kept in the tab's session storage, bound to the server
 host and the edition, and ends with *Lock SNOMED CT* (*SNOMED CT sperren*) or *Turn off live
 search*, and usually when
-the tab is closed (a reopened or duplicated tab may keep it). The Pages and preview workflows pass
-`VITE_OPT_IN_SNOMED_EDITION=11000274103` only when the repository variable
-`ALLOW_GH_PAGES_SCT_PREVIEW` is `'true'` (falling back to disabled when unset or any other value).
+the tab is closed (a reopened or duplicated tab may keep it).
 
 ## bpmn.io watermark
 

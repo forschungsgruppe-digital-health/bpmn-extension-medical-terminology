@@ -402,7 +402,8 @@ What stays in place:
 
 - The names, versions and descriptions of both packages remain in the bundle, because the package
   also imports their `package.json`.
-- The HL7 terminology remains in the bundle (about 14 MB of JSON).
+- The HL7 terminology remains in the bundle. It is the largest part of it
+  ([Known limitations](/properties-panel/#known-limitations)).
 - npm still installs both packages into `node_modules`.
 - `terminologyVitePlugin()` and `fdh-terminology-discover` with automatic discovery add the IHE XDS
   and KDL files again. Select your packages explicitly instead; see
@@ -463,14 +464,9 @@ provider fail with HTTP 404. Do not pin with `system-version`: value sets that f
 version themselves, such as the BfArM value sets, ignore it, and the server silently answers
 from its current release. See [Pin a release](/configuration/terminology-server/#pin-a-release).
 
-:::caution[Changed in 0.12.0 and 1.0.0-rc.3: ATC is ATC-GM]
-The built-in `atc` provider uses the German ATC-GM published by BfArM
-(`http://fhir.de/CodeSystem/bfarm/atc`, value set `http://fhir.de/ValueSet/bfarm/atc`), no longer
-the WHO ATC (`http://www.whocc.no/atc`). New codings therefore carry the ATC-GM system URI.
-Existing codings with the WHO system remain valid data. To keep searching WHO ATC, override the
-provider with `systemUri: 'http://www.whocc.no/atc'` and a `valueSetUri` your server can expand,
-and observe the WHO Collaborating Centre's terms. tx.fhir.de, for example, cannot expand WHO ATC.
-:::
+The built-in `atc` provider is the German ATC-GM published by BfArM. Versions before `0.12.0` used
+the WHO ATC; [Upgrading](/upgrading/#0120-and-100-rc3) describes the change and how to keep
+searching WHO ATC.
 
 ### Add another FHIR CodeSystem explicitly
 
