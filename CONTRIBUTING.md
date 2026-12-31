@@ -153,7 +153,8 @@ changes have been looked at.
 The template describes both commands in its `docs/using-the-template.md`
 (*Getting later template changes*). These are unchanged copies from the
 template, so fix problems there first: `release-please.yml`, `pr-title.yml`,
-`template-status.yml`, `tools/lib/`, `tools/test/` and in `tools/` the scripts
+`template-status.yml`, `tools/lib/`, `tools/test/` (except `peer-matrix.test.mjs`,
+which belongs to this repository) and in `tools/` the scripts
 `template-*.mjs`, `release-*.mjs`, `check-publish.mjs`, `check-versions.mjs` and
 `check-package-conventions.mjs`. `npm run test:tools` runs the template's tests
 of the release tools and workflows. `npm test` covers the main cases of the other
