@@ -170,9 +170,9 @@ only as XML comments, which do not survive an import (see
 - **KDL:** Copyright 2013–2018 DMI GmbH & Co. KG; since 2018 DVMD e.V. GPL-3.0-or-later; the
   KDL is provided without any warranty.
 
-Codings stored by versions before `0.12.0` can carry the WHO ATC system
-(`http://www.whocc.no/atc`) instead of ATC-GM; for them, and if you configure WHO ATC yourself, the
-terms of the WHO Collaborating Centre for Drug Statistics Methodology apply
+Codings stored by versions before `0.12.0`, including `1.0.0-rc.1` and `1.0.0-rc.2`, can carry the
+WHO ATC system (`http://www.whocc.no/atc`) instead of ATC-GM; for them, and if you configure WHO
+ATC yourself, the terms of the WHO Collaborating Centre for Drug Statistics Methodology apply
 ([Upgrading](/upgrading/#0120-and-100-rc3)).
 
 ### Public terminology servers

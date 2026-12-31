@@ -464,9 +464,9 @@ provider fail with HTTP 404. Do not pin with `system-version`: value sets that f
 version themselves, such as the BfArM value sets, ignore it, and the server silently answers
 from its current release. See [Pin a release](/configuration/terminology-server/#pin-a-release).
 
-The built-in `atc` provider is the German ATC-GM published by BfArM. Versions before `0.12.0` used
-the WHO ATC; [Upgrading](/upgrading/#0120-and-100-rc3) describes the change and how to keep
-searching WHO ATC.
+The built-in `atc` provider is the German ATC-GM published by BfArM. Versions before `0.12.0`,
+including `1.0.0-rc.1` and `1.0.0-rc.2`, used the WHO ATC;
+[Upgrading](/upgrading/#0120-and-100-rc3) describes the change and how to keep searching WHO ATC.
 
 ### Add another FHIR CodeSystem explicitly
 

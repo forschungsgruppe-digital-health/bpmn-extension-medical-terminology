@@ -60,8 +60,10 @@ New, without action:
 
 ## 1.0.0-rc.4
 
-Fixes only; nothing to change in a host. A shared `fetchFn` now reaches every configured provider,
-and each FHIR search result keeps its own code system and release.
+Fixes, and one new default: parallel, inclusive, event-based and complex gateways can be annotated.
+Remove them with `excludeTypes` if your application does not want that. A shared `fetchFn` now
+reaches every configured provider, and each FHIR search result keeps its own code system and
+release.
 
 ## 0.12.0 and 1.0.0-rc.3
 
