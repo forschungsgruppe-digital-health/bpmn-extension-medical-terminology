@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   getAnnotations,
+  getDiagramAnnotations,
   addAnnotation,
   createId,
   getUsedIds,
@@ -268,6 +269,25 @@ describe('AnnotationHelper', () => {
 
       expect(first.id).toBe('mt-ann-1');
       expect(second.id).toBe('mt-ann-2');
+    });
+
+    it('reads the annotations of the whole model, also of elements without a shape', () => {
+      const task = { $type: 'bpmn:Task', id: 'Task_1' };
+      const dataObject = { $type: 'bpmn:DataObject', id: 'DataObject_1' };
+      const reference = { $type: 'bpmn:DataObjectReference', id: 'DataObjectReference_1', dataObjectRef: dataObject };
+      const process = { $type: 'bpmn:Process', flowElements: [task, reference, dataObject] };
+      const detached = { $type: 'bpmn:Task', id: 'Task_Detached' };
+      [task, dataObject, reference].forEach(element => { element.$parent = process; });
+
+      const onTask = addAnnotation(task, moddle, { text: 'Task' });
+      const onDataObject = addAnnotation(dataObject, moddle, { text: 'Data object' });
+      const onDetached = addAnnotation(detached, moddle, { text: 'Detached' });
+
+      expect(getDiagramAnnotations(reference)).toEqual([onTask, onDataObject]);
+      expect(getDiagramAnnotations(detached)).toEqual([onDetached]);
+      expect(getDiagramAnnotations(undefined)).toEqual([]);
+      expect(onDataObject.id).toBe('mt-ann-2');
+      expect(addAnnotation(reference, moddle, { text: 'Reference' }).id).toBe('mt-ann-3');
     });
 
     it('removes characters that XML forbids from text and display', () => {
