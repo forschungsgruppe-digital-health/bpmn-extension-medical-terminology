@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.0-rc.6](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v1.0.0-rc.5...terminology-v1.0.0-rc.6) (2027-01-01)
+
+
+### Features
+
+* keep foreign extension data and save files with a foreign mt URI ([#261](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/261)) ([6447845](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/64478456c33e99b73bc78c6356eb3214dd4c05f4))
+
+
+### Bug Fixes
+
+* **deps:** update bpm-plus-diagnostics to 0.1.0-rc.4 ([#199](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/199)) ([6447845](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/64478456c33e99b73bc78c6356eb3214dd4c05f4))
+* repair drafts, Tab keys, IDs and styles of the annotation form ([#260](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/260)) ([6447845](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/64478456c33e99b73bc78c6356eb3214dd4c05f4))
+
+
+### Performance
+
+* drop the unused HTML text from the bundled HL7 code systems ([#264](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/issues/264)) ([6447845](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/64478456c33e99b73bc78c6356eb3214dd4c05f4))
+
+
+### Miscellaneous
+
+* release 1.0.0-rc.6 ([6447845](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/commit/64478456c33e99b73bc78c6356eb3214dd4c05f4))
+
 ## [1.0.0-rc.5](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/compare/terminology-v1.0.0-rc.4...terminology-v1.0.0-rc.5) (2026-12-26)
 
 
