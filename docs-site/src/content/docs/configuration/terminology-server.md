@@ -216,7 +216,7 @@ on the bpmn-js `eventBus`.
 | "… could not be reached" + console CORS error | Server blocks your origin or rejects a preflight header. Check CORS with `curl` below, drop custom headers, or use a same-origin proxy route. |
 | "… redirected the search request" | URL points to a login page or web UI instead of a redirect-free API endpoint. |
 | "… denied access" (HTTP 401 / 403) | Missing/expired credentials or missing account permissions. Configure `fetchFn` or `auth`. |
-| "… could not answer this request" (HTTP 400 / 404) | Unknown `valueSetUri` or dropped pinned release (`valueSetVersion`). Update or remove the pin. |
+| "… could not answer this request" (HTTP 4xx except 401, 403, 408 and 429) | Unknown `valueSetUri` or dropped pinned release (`valueSetVersion`). Update or remove the pin. HTTP 422: the server understands the search but does not run it, for example because it matches too many codes. Enter a more specific term. |
 | "Version unavailable" on new codings | Provider pins a version other than the one the server returns (e.g. ignored `system-version`). Pin with `valueSetVersion` or remove the override. |
 | SNOMED CT missing in panel | Missing `snomedConfig.edition` / `valueSetUri` (FHIR) or `snomedConfig.branch` (Snowstorm). |
 | No request sent for 1–2 characters | [Search throttling](#search-throttling) requires 3 characters by default (`serverSearchMinLength`). |

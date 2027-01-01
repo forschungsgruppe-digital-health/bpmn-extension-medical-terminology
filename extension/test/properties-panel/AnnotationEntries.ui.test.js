@@ -1298,7 +1298,7 @@ describe('terminology properties panel UI', () => {
     expect(screen.queryByText('Please select a coding from the search results or provide free text before saving.')).toBeNull();
   });
 
-  it.each([400, 404])('explains HTTP %i as a configuration problem instead of an outage', async status => {
+  it.each([400, 404, 405, 410, 413, 422])('explains HTTP %i as a configuration problem instead of an outage', async status => {
     const context = await createTestContext({
       id: `Task_SearchConfigError${status}`,
       type: 'bpmn:Task',
@@ -1343,6 +1343,28 @@ describe('terminology properties panel UI', () => {
       operation: 'search',
       providerId: 'loinc'
     });
+  });
+
+  it.each([408, 429, 500, 503])('advises to try again later for HTTP %i', async status => {
+    const context = await createTestContext({ id: 'Task_SearchOutage', type: 'bpmn:Task' });
+    setServices(context, {
+      terminologyRegistry: {
+        listProviders: () => [PROVIDERS[1]],
+        search: vi.fn(async () => {
+          throw new TerminologyRequestError('synthetic outage', {
+            kind: 'server', host: 'terminology.example.test', status
+          });
+        })
+      }
+    });
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    fireEvent.click(screen.getByText('+ Add annotation'));
+    fireEvent.change(getControlByLabel(view.container, 'Terminology'), { target: { value: 'loinc' } });
+    fireEvent.input(getControlByLabel(view.container, 'Search'), { target: { value: 'glucose' } });
+
+    expect(await screen.findByText(
+      `LOINC is currently unavailable (HTTP ${status}). Please try again later.`
+    )).toBeTruthy();
   });
 
   it('exposes the structured provider error to the host while keeping the UI fallback', async () => {
