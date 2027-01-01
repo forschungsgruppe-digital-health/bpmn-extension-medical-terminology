@@ -579,6 +579,18 @@ const TerminologyModule = createDefaultTerminologyModule({
 
 ## Programmatic use without bpmn-js
 
+Node.js cannot load the main entry directly (`ERR_UNSUPPORTED_DIR_IMPORT`). Bundle your script
+first:
+
+```bash
+npx esbuild query.mjs --bundle --platform=node --format=esm --outfile=dist/query.mjs
+node dist/query.mjs
+```
+
+For a server build with Vite, set `ssr: { noExternal: true }`. The descriptor alone needs no
+bundler: import `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/moddle` with
+`{ type: 'json' }`.
+
 ### Query terminology services directly
 
 `createDefaultTerminologyServices()` returns the registry and optional loader without wrapping

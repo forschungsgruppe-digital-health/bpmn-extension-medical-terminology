@@ -76,7 +76,7 @@ createDefaultTerminologyModule({
 ```
 
 - [ ] **Server & Anbieter:** LOINC, OPS und ICD-10-GM in Version `2025` liefern Suchergebnisse ab 3 Zeichen; ATC ist ausgeblendet.
-- [ ] **Panel-Optionen:** Das Diagramm startet ohne `MT`-Badges, die sich über den Schalter im Panel wieder einblenden lassen, und `UserTask` zeigt keinen Annotations-Editor. Optional lässt sich der Editor mit `showAnnotations: false` komplett auf Ansichtsmodus stellen, während bestehende `mt:`-Daten sowie die Badge- und Kommentarschalter erhalten bleiben.
+- [ ] **Panel-Optionen:** Das Diagramm startet ohne `MT`-Badges, die sich über den Schalter im Panel wieder einblenden lassen, und `UserTask` zeigt keinen Annotations-Editor. Optional blendet `showAnnotations: false` die Liste der Annotationen und den Editor im Panel aus. Die gespeicherten `mt:`-Daten, die Badges und beide Schalter bleiben.
 
 ## 3. Eigene Kataloge & Erweiterbarkeit
 

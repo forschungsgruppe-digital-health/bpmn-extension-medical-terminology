@@ -77,15 +77,18 @@ given `system` + `code` combination can only be assigned once per BPMN element (
 reused across different elements in the same diagram); the XML schema itself does not
 constrain duplicate codings.
 
-## Complete example
+## Example
+
+The example shows only the process part. It has no diagram data, so a modeler cannot draw it.
+For a file you can open, use
+[`lung-cancer-staging-annotated.bpmn`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/examples/valid/lung-cancer-staging-annotated.bpmn).
+It contains individual codes from SNOMED CT, LOINC, OPS, ATC-GM, KDL and IHE XDS; see
+[Licensing](/licensing/).
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions
   xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
-  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
-  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
-  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
   xmlns:mt="https://forschungsgruppe-digital-health.github.io/bpmn-extension-medical-terminology/ns/terminology/v1"
   id="Definitions_1"
   targetNamespace="https://example.org/bpmn">
@@ -125,13 +128,14 @@ exchange the XML. It needs to:
 3. read or emit the three elements and attributes above;
 4. preserve BPMN core and BPMN-DI unchanged.
 
-Test the tool's round-trip behaviour with a synthetic annotated file before adopting it.
-Some BPMN editors discard extension content they do not understand.
+Test the tool's round-trip behaviour with a synthetic annotated file such as
+[`lung-cancer-staging-annotated.bpmn`](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/main/examples/valid/lung-cancer-staging-annotated.bpmn)
+before adopting it. Some BPMN editors discard extension content they do not understand.
 
 JavaScript applications based on bpmn-moddle can register the descriptor directly:
 
 ```js
-import BpmnModdle from 'bpmn-moddle';
+import { BpmnModdle } from 'bpmn-moddle';
 import terminologyDescriptor
   from '@forschungsgruppe-digital-health/bpmn-extension-medical-terminology/moddle'
   with { type: 'json' };

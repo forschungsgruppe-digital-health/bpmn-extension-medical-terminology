@@ -18,7 +18,8 @@ Check these common cases first:
   [Troubleshooting](/configuration/terminology-server/#troubleshooting);
 - npm reports "Malicious code in hl7.fhir.r4.core" after the installation: a name collision; see
   [Audit message after the installation](/compatibility/#audit-message-after-the-installation);
-- plain Node import fails: consume the raw-ESM package through a bundler;
+- plain Node import fails: consume the raw-ESM package through a bundler; see
+  [Programmatic use without bpmn-js](/configuration/#programmatic-use-without-bpmn-js);
 - annotation edits participate in bpmn-js undo/redo; see
   [properties-panel behavior](/properties-panel/#add-an-annotation).
 
