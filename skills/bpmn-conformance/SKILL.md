@@ -29,7 +29,9 @@ bash tools/validate-xsd.sh --strict        # fail on a schema-invalid core
 Scope to specific files or directories by appending paths, e.g.
 `node tools/moddle-roundtrip.mjs path/to/file.bpmn`. The same works for
 `tools/lint-bpmn.mjs`, `tools/validate-xsd-ext.mjs` and `tools/validate-xsd.sh`.
-A path that does not exist or holds no diagram fails the check.
+A directory stands for all `.bpmn` files below it, except names that start with a
+dot and linked directories. A path that does not exist or holds no diagram fails
+the check.
 
 ## Division of labour (do not conflate these)
 

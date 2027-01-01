@@ -215,6 +215,13 @@ async function bootstrap() {
 
   showFindings();
 
+  // The canvas remembers its size. Tell it when the size changes, for example
+  // with the window. Otherwise a click on a finding scrolls to a place out of view.
+  if (typeof ResizeObserver === 'function') {
+    const canvas = modeler.get('canvas');
+    new ResizeObserver(() => canvas.resized()).observe(canvas.getContainer());
+  }
+
   const downloadButton = setVisibility('#btn-download', DEMO_FEATURES.showXmlDownload);
   const xmlToggleButton = setVisibility('#btn-xml-toggle', DEMO_FEATURES.showXmlPreview);
 
