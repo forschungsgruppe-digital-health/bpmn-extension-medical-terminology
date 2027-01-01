@@ -57,9 +57,14 @@ export function getSearchErrorMessage(error, provider, translate) {
     );
   }
 
-  // HTTP 400 and 404 point to the configuration (a value set or release the
-  // server does not hold), not to an outage, so retrying would not help.
-  if (error?.kind === 'server' && (error.status === 400 || error.status === 404)) {
+  // HTTP 4xx refuses this one request, often because the server does not hold
+  // the configured value set or release. Retrying helps only after a time limit
+  // (408) or too many requests (429).
+  const isRefused = error?.kind === 'server'
+    && error.status >= 400 && error.status < 500
+    && ![ 408, 429 ].includes(error.status);
+
+  if (isRefused) {
     return translate(
       '{providerName} could not answer this request (HTTP {status}). The configured value set or version may not exist on this server.',
       { providerName, status: error.status }
