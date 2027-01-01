@@ -232,10 +232,12 @@ const CONTENT_PADDING = 10;
  * user. A pool that was moved as a whole moves its coordinate system along.
  */
 export class CommentSpace {
-  constructor(elements, record, isGenerated = () => false) {
+  constructor(elements, record, isGenerated = () => false, isForeignComment = () => false) {
     this.geometry = new Map(elements.map(element => [ element, readGeometry(element) ]));
     this.record = record;
     this._isGenerated = isGenerated;
+    this._isForeignComment = isForeignComment;
+    this._holdsSpace = () => true;
   }
 
   insert(at, size, frameOf) {
@@ -283,8 +285,14 @@ export class CommentSpace {
     this._collapse(strip => strip.at < left + bounds.width && left < strip.at + strip.size);
   }
 
-  /** Give back all inserted space and forget about it. */
+  /**
+   * Give back all inserted space and forget about it. Generated comments of
+   * other extensions hold none of it: their own switch removes them later, and
+   * then nobody would know about the space any more.
+   */
   restore() {
+    this._holdsSpace = element =>
+      ![ element, element.source, element.target ].some(this._isForeignComment);
     this._collapse(() => true);
     this.record = undefined;
   }
@@ -371,7 +379,8 @@ export class CommentSpace {
     const changed = [];
     for (const [ element, current ] of this.geometry) {
       // Labels follow the element they belong to.
-      if (element.labelTarget || is(element, 'bpmn:Lane') || this._isUnchanged(element)) {
+      if (element.labelTarget || is(element, 'bpmn:Lane')
+        || this._isUnchanged(element) || !this._holdsSpace(element)) {
         continue;
       }
       if (current.waypoints) {
@@ -406,7 +415,8 @@ export class CommentSpace {
       }
 
       for (const [ other, current ] of this.geometry) {
-        if (other === element || is(other, 'bpmn:Lane') || is(other, 'bpmn:Group')) {
+        if (other === element || is(other, 'bpmn:Lane') || is(other, 'bpmn:Group')
+          || !this._holdsSpace(other)) {
           continue;
         }
 

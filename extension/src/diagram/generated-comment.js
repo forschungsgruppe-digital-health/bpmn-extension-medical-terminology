@@ -14,6 +14,13 @@ export function isGeneratedComment(businessObject) {
     && businessObject.extensionElements?.values?.some(value => value.$type === GENERATED_COMMENT_TYPE);
 }
 
+/** Comment that another extension generated, such as one with an `fm:GeneratedComment` marker. */
+export function isForeignGeneratedComment(businessObject) {
+  return businessObject?.$type === 'bpmn:TextAnnotation'
+    && Boolean(businessObject.extensionElements?.values?.some(({ $type }) =>
+      $type !== GENERATED_COMMENT_TYPE && /:[gG]eneratedComment$/.test($type)));
+}
+
 /** Comment lines before wrapping. Cheap, unlike the rendered text. */
 export function getGeneratedCommentLines(annotations, registry) {
   return annotations.flatMap(annotation => [
