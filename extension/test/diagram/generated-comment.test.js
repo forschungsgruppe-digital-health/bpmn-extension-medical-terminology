@@ -7,6 +7,7 @@ import {
   getGeneratedCommentDimensions,
   getGeneratedCommentLines,
   getGeneratedCommentText,
+  isForeignGeneratedComment,
   isGeneratedComment
 } from '../../src/diagram/generated-comment.js';
 import { buildDiagram, createDiagramModeler, installSvgStubs } from '../helpers/diagram.js';
@@ -33,6 +34,28 @@ describe('isGeneratedComment', () => {
     } ]
   ])('is not true for %s', (_label, businessObject) => {
     expect(isGeneratedComment(businessObject)).toBeFalsy();
+  });
+});
+
+describe('isForeignGeneratedComment', () => {
+  const withMarker = ($type, element = 'bpmn:TextAnnotation') =>
+    ({ $type: element, extensionElements: { values: [ { $type } ] } });
+
+  it.each([
+    [ 'with a registered descriptor', 'fm:GeneratedComment' ],
+    [ 'without a descriptor', 'fm:generatedComment' ]
+  ])('recognises the marker of another extension %s', (_label, $type) => {
+    expect(isForeignGeneratedComment(withMarker($type))).toBe(true);
+  });
+
+  it.each([
+    [ 'no business object', undefined ],
+    [ 'an own generated comment', withMarker(GENERATED_COMMENT_TYPE) ],
+    [ 'another element with the marker', withMarker('fm:GeneratedComment', 'bpmn:Task') ],
+    [ 'a text annotation of the user', { $type: 'bpmn:TextAnnotation' } ],
+    [ 'other extension data only', withMarker('fm:Other') ]
+  ])('is false for %s', (_label, businessObject) => {
+    expect(isForeignGeneratedComment(businessObject)).toBe(false);
   });
 });
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import '../helpers/jsdom-canvas-text.js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isGeneratedComment } from '../../src/diagram/generated-comment.js';
 import { TERMINOLOGY_ERROR_EVENT } from '../../src/properties-panel/error-contract.js';
 import { getAnnotations } from '../../src/services/AnnotationHelper.js';
@@ -129,6 +129,42 @@ const DENSE = {
     { id: 'Message_3', from: 'Upper_4', to: 'Lower_4', waypoints: [ [ 730.5, 180 ], [ 730.5, 280 ] ] }
   ]
 };
+
+/** Shapes other than pools that one of these shapes lies on. */
+const coveredBy = shapes => shapes.flatMap(shape => all(element =>
+  element !== shape && !element.waypoints && element.width > 0
+    && element.type !== 'bpmn:Participant' && overlaps(shape, element)
+).map(element => element.id));
+
+/**
+ * Text annotations in a free position near their element, below its own comment
+ * or below the pool; nothing is moved for them. With a marker they are comments
+ * of another extension, as the FHIR mapping extension places them.
+ */
+function addNotes(ids, marker) {
+  const moddle = modeler.get('moddle');
+  const modeling = modeler.get('modeling');
+
+  return ids.map(id => {
+    const target = get(id);
+    const candidates = [ 66, 110 ].map(offset => ({
+      x: target.x + target.width + 30, y: target.y + offset, width: 200, height: 24
+    }));
+    const businessObject = moddle.create('bpmn:TextAnnotation', {
+      text: `Synthetic mapping ${id}`,
+      extensionElements: marker && moddle.create('bpmn:ExtensionElements', {
+        values: [ moddle.createAny(marker, 'http://example.org/other-extension') ]
+      })
+    });
+    const note = modeling.createShape(
+      { type: 'bpmn:TextAnnotation', businessObject },
+      candidates.find(bounds => !coveredBy([ bounds ]).length),
+      modeler.get('canvas').getRootElement(), { autoResize: false }
+    );
+    modeling.connect(target, note, { type: 'bpmn:Association' });
+    return note;
+  });
+}
 
 afterEach(() => {
   modeler?.destroy();
@@ -769,6 +805,70 @@ describe('layout after switching comments off', () => {
     switchComments(false);
 
     expect(await exportXml()).toBe(xml);
+  });
+
+  describe('with text annotations in the inserted space', () => {
+    const IDS = [ 'Upper_0', 'Upper_2', 'Lower_1' ];
+    const FOREIGN_MARKER = 'x:generatedComment';
+    const removeNotes = notes => modeler.get('modeling').removeElements(notes);
+
+    beforeEach(async () => {
+      modeler = await createDiagramModeler(buildDiagram(DENSE));
+    });
+
+    it.each([
+      [ 'own, foreign', 'own, foreign' ],
+      [ 'own, foreign', 'foreign, own' ],
+      [ 'foreign, own', 'own, foreign' ],
+      [ 'foreign, own', 'foreign, own' ]
+    ])('restores the layout beside comments of another extension (on: %s, off: %s)', async (on, off) => {
+      const xml = await exportXml();
+      let foreign;
+      const show = { own: () => switchComments(true), foreign: () => { foreign = addNotes(IDS, FOREIGN_MARKER); } };
+      const hide = { own: () => switchComments(false), foreign: () => removeNotes(foreign) };
+
+      on.split(', ').forEach(name => show[name]());
+      off.split(', ').forEach(name => hide[name]());
+
+      expect(await exportXml()).toBe(xml);
+    });
+
+    it('restores the layout around moved shapes beside a comment of another extension', () => {
+      const before = boundsById();
+      switchComments(true);
+      const foreign = addNotes(IDS, FOREIGN_MARKER);
+      const modeling = modeler.get('modeling');
+      modeling.connect(get('Upper_flow_0'), foreign[0], { type: 'bpmn:Association' });
+      modeling.moveElements([ get('Upper_0'), get('Upper_1') ], { x: 0, y: -5 });
+
+      switchComments(false);
+      removeNotes(foreign);
+
+      before.get('Upper_0').y -= 5;
+      before.get('Upper_1').y -= 5;
+      expect(boundsById()).toEqual(before);
+    });
+
+    it('keeps space for text annotations of the user', () => {
+      const { width } = get('Upper');
+      switchComments(true);
+      const notes = addNotes(IDS);
+
+      switchComments(false);
+
+      expect(get('Upper').width).toBeGreaterThan(width);
+      expect(coveredBy(notes)).toEqual([]);
+    });
+
+    it('keeps comments of another extension free while annotations change', () => {
+      switchComments(true);
+      const foreign = addNotes(IDS, FOREIGN_MARKER);
+
+      for (const text of [ 'Short', Array(12).fill('longer synthetic note').join(' '), 'Short' ]) {
+        annotate('Upper_0', text);
+        expect(coveredBy(foreign), text).toEqual([]);
+      }
+    });
   });
 
   it('cannot restore space that was saved with the diagram', async () => {

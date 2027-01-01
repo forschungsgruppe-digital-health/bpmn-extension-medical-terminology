@@ -14,6 +14,7 @@ import {
   getGeneratedCommentDimensions,
   getGeneratedCommentLines,
   getGeneratedCommentText,
+  isForeignGeneratedComment,
   isGeneratedComment
 } from './generated-comment.js';
 
@@ -552,8 +553,12 @@ class CommentUpdate {
       const record = state.spaces.get(root);
       this._originals.set(root, record?.originals || new Map(elements.map(element =>
         [ element, { geometry: readGeometry(element), di: readDi(element) } ])));
-      this._spaces.set(root, new CommentSpace(elements, record, element =>
-        isGeneratedComment(element.businessObject)));
+      this._spaces.set(root, new CommentSpace(
+        elements,
+        record,
+        element => isGeneratedComment(element.businessObject),
+        element => isForeignGeneratedComment(element?.businessObject)
+      ));
     }
     return this._spaces.get(root);
   }
