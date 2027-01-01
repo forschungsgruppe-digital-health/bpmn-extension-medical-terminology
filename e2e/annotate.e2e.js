@@ -65,9 +65,12 @@ function getCoveredShapes(comment) {
   });
 }
 
-/** Contrast ratio (WCAG) of each node's text to the backgrounds painted below it. */
-function getContrasts(nodes) {
-  return nodes.evaluateAll(nodes => {
+/**
+ * Contrast ratio (WCAG) of each node's text, or that of a pseudo element such
+ * as `::placeholder`, to the backgrounds painted below it.
+ */
+function getContrasts(nodes, pseudoElement) {
+  return nodes.evaluateAll((nodes, pseudoElement) => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
     const context = canvas.getContext('2d', { willReadFrequently: true });
     // The canvas resolves every colour notation and blends transparent colours.
@@ -85,10 +88,17 @@ function getContrasts(nodes) {
     return nodes.map(node => {
       paint('white');
       const surface = getAncestors(node).map(item => paint(getComputedStyle(item).backgroundColor)).at(-1);
-      const text = paint(getComputedStyle(node).color);
+      const text = paint(getComputedStyle(node, pseudoElement).color);
       return (Math.max(text, surface) + 0.05) / (Math.min(text, surface) + 0.05);
     });
-  });
+  }, pseudoElement);
+}
+
+async function expectContrast(nodes, count, pseudoElement) {
+  await expect(nodes).toHaveCount(count);
+  for (const contrast of await getContrasts(nodes, pseudoElement)) {
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+  }
 }
 
 /**
@@ -360,34 +370,87 @@ test('reaches the buttons of the form with Tab and keeps a draft when the elemen
   });
 });
 
-test('shows the code system labels and the save button with a contrast of at least 4.5:1', async ({ page }) => {
+test('shows the code system labels, the codes and the save button with a contrast of at least 4.5:1', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Choose an example' }).selectOption('annotated');
   const { panel, search } = await openSearch(page, 'kdl');
-  const expectContrast = async (nodes, count) => {
-    await expect(nodes).toHaveCount(count);
-    for (const contrast of await getContrasts(nodes)) {
-      expect(contrast).toBeGreaterThanOrEqual(4.5);
-    }
-  };
 
   await test.step('in the saved annotation', async () => {
     await expectContrast(panel.locator('.annotation-item--saved .coding-system'), 2);
+    // Its ID and two codes.
+    await expectContrast(panel.locator('.annotation-item--saved .coding-code'), 3);
   });
 
   await test.step('in the results, with an active one', async () => {
     await search.pressSequentially('Entlassungsbericht');
     await expect(panel.locator('.search-suggestion--active')).toHaveCount(1);
     await expectContrast(panel.locator('.search-suggestion .coding-system'), 3);
+    await expectContrast(panel.locator('.search-suggestion .coding-code'), 3);
   });
 
   await test.step('in the form', async () => {
     await search.press('Enter');
     await expectContrast(panel.locator('.selected-coding .coding-system'), 1);
+    await expectContrast(panel.locator('.selected-coding .coding-code'), 1);
 
     const save = panel.getByRole('button', { name: 'Save annotation' });
     await expectContrast(save, 1);
     await save.hover();
     await expectContrast(save, 1);
+  });
+});
+
+test('shows the placeholders of the form with a contrast of at least 4.5:1', async ({ page }) => {
+  const { panel, search } = await openSearch(page, 'kdl');
+  const fields = [
+    panel.getByRole('textbox', { name: 'ID', exact: true }).last(),
+    panel.getByRole('textbox', { name: 'Free text' }),
+    search
+  ];
+
+  for (const field of fields) {
+    await expect(field).toHaveAttribute('placeholder', /\S/);
+    await field.blur();
+    await expectContrast(field, 1, '::placeholder');
+    await field.focus();
+    await expectContrast(field, 1, '::placeholder');
+  }
+});
+
+test('puts the focus into the form when the keyboard opens it and back when it closes', async ({ page }) => {
+  const panel = page.locator('#properties');
+  const add = panel.getByRole('button', { name: '+ Add annotation' });
+  const edit = panel.getByRole('button', { name: 'Edit annotation' });
+  const id = panel.getByRole('textbox', { name: 'ID', exact: true }).last();
+
+  await getShape(page, TASK).click();
+  await panel.getByText('Medical terminology', { exact: true }).click();
+
+  await test.step('Add annotation, and Escape', async () => {
+    for (const key of ['Enter', 'Space']) {
+      await add.press(key);
+      await expect(id).toBeFocused();
+      await expect(id).toHaveValue('');
+      await id.press('Escape');
+      await expect(add).toBeFocused();
+    }
+  });
+
+  await test.step('save', async () => {
+    await add.press('Enter');
+    // Typed at once: no key press may get lost.
+    await page.keyboard.type('synthetic-1');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('Synthetic text');
+    await panel.getByRole('button', { name: 'Save annotation' }).press('Enter');
+    await expect(add).toBeFocused();
+  });
+
+  await test.step('Edit, and Cancel', async () => {
+    await edit.press('Enter');
+    await expect(id).toBeFocused();
+    await expect(id).toHaveValue('synthetic-1');
+    await panel.getByRole('button', { name: 'Cancel' }).press('Enter');
+    await expect(add).toBeFocused();
   });
 });
 
@@ -469,6 +532,7 @@ test('shows the terminology group in the language of the page and keeps an open 
     await expect(group).toHaveAttribute('lang', 'de');
     await expect(group.getByText('Medizinische Terminologie', { exact: true })).toBeVisible();
     await expect(group.getByRole('textbox', { name: 'Freitext' })).toHaveValue('Synthetic text');
+    await expect(group.getByRole('combobox', { name: 'Terminologie' })).toHaveValue('ihe-xds-class');
     await expect(group.getByRole('combobox', { name: 'Suche' })).toHaveValue('dok');
     await expect(group).toContainText('3 von 3 Ergebnissen angezeigt');
   });

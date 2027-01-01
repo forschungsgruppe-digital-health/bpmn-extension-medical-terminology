@@ -481,6 +481,8 @@ example above. The demo shows the terminology group in German with this table
 | `Edit annotation` | Annotation bearbeiten |
 | `Edit annotation {id}` | Annotation {id} bearbeiten |
 | `Remove` | Entfernen |
+| `Remove annotation` | Annotation entfernen |
+| `Remove annotation {id}` | Annotation {id} entfernen |
 | `ID` | ID |
 | `Free text` | Freitext |
 | `Description in natural language...` | Beschreibung in natürlicher Sprache ... |
@@ -492,6 +494,7 @@ example above. The demo shows the terminology group in German with this table
 | `No terminology systems are available right now.` | Derzeit sind keine Terminologiesysteme verfügbar. |
 | `Selected codings` | Ausgewählte Kodierungen |
 | `Remove coding` | Kodierung entfernen |
+| `Remove coding {code}` | Kodierung {code} entfernen |
 | `Version unavailable` | Version nicht verfügbar |
 | `Version unavailable: "{system} {version}" is not installed.` | Version nicht verfügbar: „{system} {version}“ ist nicht installiert. |
 | `Search` | Suche |

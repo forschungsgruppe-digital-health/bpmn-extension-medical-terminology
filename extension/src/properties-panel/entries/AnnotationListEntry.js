@@ -1,5 +1,5 @@
 import { html } from 'htm/preact';
-import { useEffect, useRef, useState } from '@bpmn-io/properties-panel/preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from '@bpmn-io/properties-panel/preact/hooks';
 import { TextAreaEntry, TextFieldEntry, useShowEntryEvent } from '@bpmn-io/properties-panel';
 import { useService } from 'bpmn-js-properties-panel';
 import {
@@ -29,6 +29,9 @@ import { getSearchErrorMessage } from '../search-errors.js';
 import { PropertiesPanelErrorEntry } from './PropertiesPanelErrorEntry.js';
 import { DEFAULT_TERMINOLOGY_PROPERTIES_CONFIG } from '../config.js';
 import { useTranslate } from '../useTranslate.js';
+
+// Connects the list of terminologies with its label.
+const PROVIDER_SELECT_ID = 'bio-properties-panel-annotation-terminology';
 
 // Ids that connect the parts of the search as a WAI-ARIA combobox: the label,
 // the text field and the list of results with its options.
@@ -131,6 +134,7 @@ export function AnnotationListEntry(props) {
   // listener of `elements.changed` reads it; it would see an old state value.
   const editedAnnotation = useRef(null);
   const pendingFocusRestore = useRef(false);
+  const pendingFormFocus = useRef(false);
 
   const bo = element.businessObject;
   const annotations = getAnnotations(bo);
@@ -444,6 +448,11 @@ export function AnnotationListEntry(props) {
     pendingFocusRestore.current = true;
   }
 
+  function openForm() {
+    pendingFormFocus.current = true;
+    setShowForm(true);
+  }
+
   function closeForm(options = {}) {
     if (options.restoreFocus) {
       schedulePanelFocusRestore();
@@ -570,7 +579,7 @@ export function AnnotationListEntry(props) {
         system, code, display, version
       }))
     });
-    setShowForm(true);
+    openForm();
   }
 
   function handleRemove(annotation) {
@@ -921,7 +930,18 @@ export function AnnotationListEntry(props) {
     }
   }, [activeSearchResultIndex, showSearchSuggestions]);
 
-  useEffect(() => {
+  // Opening and closing the form removes the button that had the focus. Layout
+  // effects move the focus on before the next key press arrives.
+  useLayoutEffect(() => {
+    if (!pendingFormFocus.current) {
+      return;
+    }
+
+    pendingFormFocus.current = false;
+    entryContainerRef.current?.querySelector('.annotation-form input')?.focus();
+  });
+
+  useLayoutEffect(() => {
     if (!pendingFocusRestore.current) {
       return;
     }
@@ -959,6 +979,9 @@ export function AnnotationListEntry(props) {
                   type="button"
                   class="annotation-item__remove"
                   title=${translate('Remove')}
+                  aria-label=${ann.id
+                    ? translate('Remove annotation {id}', { id: ann.id })
+                    : translate('Remove annotation')}
                   onClick=${() => handleRemove(ann)}
                 >×</button>
               </div>
@@ -990,7 +1013,7 @@ export function AnnotationListEntry(props) {
           ref=${addButtonRef}
           type="button"
           class="annotation-add-btn"
-          onClick=${() => setShowForm(true)}
+          onClick=${openForm}
         >
           ${translate('+ Add annotation')}
         </button>
@@ -1032,8 +1055,9 @@ export function AnnotationListEntry(props) {
              </div>
             ` : html`
              <div class="form-row">
-               <label class="bio-properties-panel-label">${translate('Terminology')}</label>
+               <label for=${PROVIDER_SELECT_ID} class="bio-properties-panel-label">${translate('Terminology')}</label>
                <select
+                 id=${PROVIDER_SELECT_ID}
                  class="bio-properties-panel-input"
                  value=${selectedProviderValue}
                  onChange=${handlePreset}
@@ -1074,6 +1098,7 @@ export function AnnotationListEntry(props) {
                         type="button"
                         class="selected-coding__remove"
                         title=${translate('Remove coding')}
+                        aria-label=${translate('Remove coding {code}', { code: coding.code })}
                         onClick=${() => handleRemoveCoding(index)}
                       >×</button>
                     </div>

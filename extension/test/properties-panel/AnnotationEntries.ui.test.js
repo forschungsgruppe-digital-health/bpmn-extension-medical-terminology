@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { h } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { render, screen, within, fireEvent, waitFor, cleanup, act } from '@testing-library/preact';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BpmnModdle } from 'bpmn-moddle';
@@ -32,6 +32,7 @@ vi.mock('bpmn-js-properties-panel', () => ({
 
 vi.mock('@bpmn-io/properties-panel/preact/hooks', () => ({
   useEffect,
+  useLayoutEffect,
   useRef,
   useState
 }));
@@ -765,6 +766,63 @@ describe('terminology properties panel UI', () => {
     expect(screen.getByText('+ Add annotation')).toBeTruthy();
     expect(context.element.businessObject.extensionElements).toBeUndefined();
     expect(context.commandStack.canUndo()).toBe(false);
+  });
+
+  it('names the terminology list and says what each remove button removes', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    await createAnnotation(view.container, {
+      id: 'synthetic-1',
+      codings: [
+        { providerId: 'ihe-xds-class', searchTerm: 'Clinical', resultLabel: 'Clinical reports' },
+        { providerId: 'ihe-xds-class', searchTerm: 'Physician', resultLabel: 'Physician letters' }
+      ]
+    });
+    await createAnnotation(view.container, { id: 'synthetic-2', text: 'Synthetic second', codings: [] });
+    const [ , second ] = context.element.businessObject.extensionElements.values[0].values;
+    await act(async () => context.modeling.updateModdleProperties(context.element, second, { id: undefined }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit annotation synthetic-1' }));
+
+    const names = screen.getAllByRole('button', { name: /^Remove|×/ }).map(button => button.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'Remove annotation synthetic-1', 'Remove annotation', 'Remove coding BEF', 'Remove coding BRI'
+    ]);
+    expect(screen.getByRole('combobox', { name: 'Terminology' }).tagName).toBe('SELECT');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove coding BEF' }));
+    expect(screen.queryByRole('button', { name: 'Remove coding BEF' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove annotation' }));
+    expect(screen.queryByText('Synthetic second')).toBeNull();
+  });
+
+  it('puts the focus into the form when it opens and back when it closes', async () => {
+    const context = await createTestContext({ id: 'Task_Synthetic', type: 'bpmn:Task' });
+    setServices(context);
+    const view = render(h(AnnotationListEntry, { element: context.element }));
+    await createAnnotation(view.container, { id: 'synthetic-1', text: 'Synthetic first', codings: [] });
+    await createAnnotation(view.container, { id: 'synthetic-2', text: 'Synthetic second', codings: [] });
+    const press = button => {
+      button.focus();
+      fireEvent.click(button);
+    };
+    const expectFocusInForm = id => {
+      expect(document.activeElement).toBe(getControlByLabel(view.container, 'ID'));
+      expect(document.activeElement.value).toBe(id);
+    };
+
+    press(screen.getByText('+ Add annotation'));
+    expectFocusInForm('');
+
+    // Edit, also while the form is open, for another or for the same annotation.
+    for (const id of [ 'synthetic-1', 'synthetic-2', 'synthetic-2' ]) {
+      press(screen.getByRole('button', { name: `Edit annotation ${id}` }));
+      expectFocusInForm(id);
+    }
+
+    press(screen.getByText('Cancel'));
+    expect(document.activeElement).toBe(screen.getByText('+ Add annotation'));
   });
 
   it('stops listening to the terminology registry when the panel closes', async () => {

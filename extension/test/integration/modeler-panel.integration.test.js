@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { h } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../helpers/jsdom-canvas-text.js';
@@ -21,6 +21,7 @@ vi.mock('bpmn-js-properties-panel', () => ({
 
 vi.mock('@bpmn-io/properties-panel/preact/hooks', () => ({
   useEffect,
+  useLayoutEffect,
   useRef,
   useState
 }));

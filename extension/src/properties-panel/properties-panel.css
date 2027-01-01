@@ -132,7 +132,7 @@
 }
 
 .medical-terminology .coding-code {
-  color: var(--term-panel-accent);
+  color: var(--term-panel-accent-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85em;
 }
