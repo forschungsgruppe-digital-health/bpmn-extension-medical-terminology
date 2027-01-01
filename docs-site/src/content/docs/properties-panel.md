@@ -182,8 +182,9 @@ const TerminologyPanelModule = createTerminologyPropertiesPanelModule({
 });
 ```
 
-- `showAnnotations` (`true` by default) toggles the annotation editor entry while keeping the
-  provider registered.
+- `showAnnotations` (`true` by default) shows the list of annotations and its editor. With `false`
+  the panel shows neither. The stored data, the badges and the two switches stay. There is no
+  read-only list; generated comments show the content in the diagram.
 - `showBadges` (`true` by default) sets the initial visibility of diagram `MT` badges (pass
   `showBadges: false` to start with badges hidden; users can still toggle them at runtime via
   **Show MT badges**).
@@ -297,11 +298,12 @@ modeler.get('eventBus').on(TERMINOLOGY_ERROR_EVENT, ({ element, error, operation
 });
 ```
 
-The same event reports two problems with [generated comments](#generated-comments), without a
-`providerId`:
+The same event reports two problems with [generated comments](#generated-comments). `operation`
+names what failed. Only `search` has a `providerId`:
 
 | `operation` | Meaning |
 | --- | --- |
+| `search` | A search with a terminology provider failed. `providerId` names the provider. |
 | `toggleComments` | The panel switch could not be changed. The diagram and the switch stay as they were. |
 | `refreshComments` | Comments could not be updated after a change. The change itself is kept; the comments are outdated until the next successful update. |
 
